@@ -37,7 +37,8 @@ export function UserStoreSync() {
   }, [data, isLoading, error, setFromQuery]);
 
   useEffect(() => {
-    if (!(data && runtimeConfig.posthogKey)) {
+    // Cookieless mode, which a demo runs in, can't identify users.
+    if (!(data && runtimeConfig.posthogKey) || runtimeConfig.demo) {
       return;
     }
     posthog?.identify(data.id, {

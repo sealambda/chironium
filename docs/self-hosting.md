@@ -107,7 +107,7 @@ Chironium sends sign-in links, invitations, and notifications through [Resend](h
 | `DNS_CLUSTER_QUERY` | unset | DNS name that resolves to all nodes, to cluster several instances. |
 | `POSTHOG_API_KEY` | unset | Enables [PostHog](https://posthog.com) analytics and error tracking. See [Analytics](#analytics). |
 | `POSTHOG_HOST` | `https://eu.i.posthog.com` | PostHog ingestion host. |
-| `DEMO_MODE` | unset | Set to `true` to run a public demo. Never set it on an instance with real data. Refuses to boot with email, Google, OpenID Connect or PostHog set. The sign-in page offers only a "Try the demo" button, which creates a private organization with generated data, and an hourly job deletes demo organizations and users older than 24 hours. |
+| `DEMO_MODE` | unset | Set to `true` to run a public demo. Never set it on an instance with real data. Refuses to boot with email, Google or OpenID Connect set. See [Analytics](#analytics) for PostHog on a demo. The sign-in page offers only a "Try the demo" button, which creates a private organization with generated data, and an hourly job deletes demo organizations and users older than 24 hours. |
 
 ## Analytics
 
@@ -118,6 +118,8 @@ Chironium has no telemetry and sends no analytics unless you set `POSTHOG_API_KE
 - The server reports unhandled errors with stack traces. Error messages can include record values, so treat your PostHog project as holding health data.
 
 Use your own PostHog project, and review your data processing agreements before enabling it.
+
+On a demo instance (`DEMO_MODE`), the browser runs PostHog in cookieless mode: it stores nothing in the browser, PostHog tells visitors apart by a hash of their IP address and browser that changes daily, and it doesn't identify users or record sessions. The server sends no error reports. Turn on cookieless tracking in the PostHog project's settings first, or PostHog drops every event. Use a separate project from your production instance, and mention PostHog in the demo's privacy policy.
 
 ## Operations
 

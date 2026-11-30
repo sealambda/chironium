@@ -10,11 +10,11 @@ A demo mode for running a public Chironium demo. A visitor clicks "Try the demo"
 - Visitors never see each other's data, unless one of them shares an invite code on purpose (N10).
 - Demo data, including anything real a visitor types by mistake, is gone within about 48 hours: kept for 24 hours, then deleted by the next cleanup run.
 - Demo mode can never delete or expose anything on a normal instance.
-- A demo instance never sends email or data to a third party.
+- A demo instance never sends email or data to a third party. Since amended: a demo may send cookieless PostHog analytics (see N2).
 
 ## Decisions
 
-1. **Switch:** `DEMO_MODE=true` turns demo mode on. A demo runs as its own instance with its own database and secrets. It refuses to boot with any email, external sign-in or analytics setting (N2).
+1. **Switch:** `DEMO_MODE=true` turns demo mode on. A demo runs as its own instance with its own database and secrets. It refuses to boot with any email or external sign-in setting (N2).
 2. **One organization per visitor.** The visitor owns it, so they can try everything, including settings and invitations. They can't create a second one (N3), and the app hides "Create organization" (N9).
 3. **Sign-in:** only a "Try the demo" button. It creates a throwaway user `demo-<random>@demo.invalid` and signs them in by setting the session directly. `.invalid` is a reserved domain that can never receive email. Email, Google, OpenID Connect and the developer sign-in are hidden. A visitor who loses their cookie starts a new demo.
 4. **Cleanup:** an hourly Oban cron job (N8) deletes organizations older than 24 hours whose owner and members are all demo users, including each organization's database schema, then deletes demo users older than 24 hours left without an organization.
@@ -29,6 +29,7 @@ Answered before building (the phases below follow each answer):
   - email: `Notifications.email_enabled?/0` reads `email_enabled?`, which is true in production only with `RESEND_API_KEY`. `SendMagicLink`, `Notifications.send` and `NotificationEmailWorker` check it, and the Resend mailer adapter is configured only with that key;
   - Google and OpenID Connect: `:sign_in_providers` stays `nil` for both, so the sign-in page hides them, and `/auth/user/google` and `/auth/user/oidc` have no client secrets to start a flow with;
   - PostHog: `config :posthog, enable:` stays false, so the backend sends nothing and `Layouts.posthog_config/0` renders no `chironium:posthog-*` meta tags, so the SPA never loads PostHog.
+  - **Amended after release:** `POSTHOG_API_KEY` is no longer refused, so the public demo can measure usage. On a demo the SPA runs PostHog with `cookieless_mode: "always"` and `disable_session_recording: true`, skips `identify`, and the server sends no error reports, since those can carry what a visitor typed. No consent banner is needed because nothing is stored in the browser.
 - **N3. More organizations:** in demo mode, the `create` action on `Organization` is forbidden for every actor; `Demo.start/0` seeds with `authorize?: false`.
 - **N4. Global cap:** at most 200 live demos. Past it, `POST /demo` redirects to `/sign-in` with "The demo is full right now. Please try again later."
 - **N5. Per-network limit:** at most 10 new demos per hour from one IPv4 address or one IPv6 /64 network, which is usually one home or office. Without it, one script could fill all 200 slots in minutes and lock everyone out for up to 24 hours. A visitor returning to their own demo doesn't count. The address comes from `x-forwarded-for` past `PortalRateLimit`'s `trusted_proxies`, so the deployment must keep exactly that many proxies appending to it.
@@ -215,7 +216,7 @@ Commit: `docs: document demo mode`
 
 - Deploying a demo instance, and releasing a version that includes demo mode.
 - A pool of pre-seeded organizations. Add it only if starting a demo is too slow.
-- Analytics and a cookie consent banner. A demo instance runs without PostHog (N2).
+- A cookie consent banner. Demo analytics run cookieless (N2).
 - SNOMED: a demo instance should import LOINC only. That's a deployment choice; nothing in the code changes.
 - A 401 from `/gql` for sessions whose user no longer exists (N14).
 
