@@ -2,7 +2,7 @@
   // This IS the single root config; `biome migrate` wrongly set this to false, which made
   // Biome ignore indentStyle and fall back to its tab default. Must stay true.
   "root": true,
-  "$schema": "https://biomejs.dev/schemas/2.6.2/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
   "files": {
     "ignoreUnknown": true,
     // Whitelist processed files — excludes css/ (Biome can't parse Tailwind 4 @custom-variant).
