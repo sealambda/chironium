@@ -48,6 +48,14 @@ if (runtimeConfig.posthogKey) {
     custom_personal_data_properties: ["inviteCode"],
     // biome-ignore lint/style/useNamingConvention: PostHog API option names use snake_case.
     before_send: (event) => event && maskInviteCodes(event),
+    // A public demo shows no consent banner, so it stores nothing in the browser and
+    // never records sessions. The PostHog project must enable cookieless tracking.
+    ...(runtimeConfig.demo && {
+      // biome-ignore lint/style/useNamingConvention: PostHog API option names use snake_case.
+      cookieless_mode: "always",
+      // biome-ignore lint/style/useNamingConvention: PostHog API option names use snake_case.
+      disable_session_recording: true,
+    }),
   });
 }
 

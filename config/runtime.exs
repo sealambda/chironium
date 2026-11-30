@@ -120,16 +120,17 @@ if demo_mode? do
     plugins: [{Oban.Plugins.Cron, crontab: [{"0 * * * *", Chironium.Workers.DemoCleanup}]}]
 end
 
-# Each of these variables is the only switch for one email, sign-in or analytics
-# path, so refusing them keeps a demo from reaching any third party. Test always
+# Each of these variables is the only switch for one email or sign-in path, so
+# refusing them keeps a demo from emailing anyone or signing in through a third
+# party. PostHog is allowed; the browser runs it cookieless on a demo. Test always
 # has email on.
 if demo_mode? and config_env() != :test do
   third_party_vars =
-    ~w(RESEND_API_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET OIDC_ISSUER OIDC_CLIENT_ID OIDC_CLIENT_SECRET POSTHOG_API_KEY)
+    ~w(RESEND_API_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET OIDC_ISSUER OIDC_CLIENT_ID OIDC_CLIENT_SECRET)
     |> Enum.filter(&(System.get_env(&1) not in [nil, ""]))
 
   if third_party_vars != [] do
-    raise "DEMO_MODE is set, so #{Enum.join(third_party_vars, ", ")} must be unset. A demo never sends email or data to third parties."
+    raise "DEMO_MODE is set, so #{Enum.join(third_party_vars, ", ")} must be unset. A demo never sends email or signs in through a third party."
   end
 end
 
@@ -268,7 +269,8 @@ if config_env() == :prod do
 
   config :posthog,
     enable: posthog_enabled,
-    enable_error_tracking: posthog_enabled,
+    # Error reports can carry what a visitor typed, and a demo warns them not to type real data.
+    enable_error_tracking: posthog_enabled and not demo_mode?,
     api_host: System.get_env("POSTHOG_HOST", "https://eu.i.posthog.com"),
     api_key: if(posthog_enabled, do: posthog_api_key, else: "disabled")
 

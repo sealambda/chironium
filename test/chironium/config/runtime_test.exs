@@ -74,8 +74,7 @@ defmodule Chironium.Config.RuntimeTest do
     for vars <- [
           ~w(RESEND_API_KEY),
           ~w(GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET),
-          ~w(OIDC_ISSUER OIDC_CLIENT_ID OIDC_CLIENT_SECRET),
-          ~w(POSTHOG_API_KEY)
+          ~w(OIDC_ISSUER OIDC_CLIENT_ID OIDC_CLIENT_SECRET)
         ] do
       test "with #{Enum.join(vars, ", ")}" do
         System.put_env("DEMO_MODE", "true")
@@ -84,9 +83,30 @@ defmodule Chironium.Config.RuntimeTest do
         error = assert_raise RuntimeError, &read_prod_config/0
 
         assert error.message =~ "DEMO_MODE is set"
-        assert error.message =~ "A demo never sends email or data to third parties."
+        assert error.message =~ "A demo never sends email or signs in through a third party."
         for var <- unquote(vars), do: assert(error.message =~ var)
       end
+    end
+  end
+
+  describe "PostHog" do
+    test "sends error reports outside demo mode" do
+      System.put_env("RESEND_API_KEY", "set")
+      System.put_env("EMAIL_FROM_ADDRESS", "chironium@example.com")
+      System.put_env("POSTHOG_API_KEY", "phc_test")
+
+      posthog = read_prod_config()[:posthog]
+      assert posthog[:enable] == true
+      assert posthog[:enable_error_tracking] == true
+    end
+
+    test "runs in demo mode without error reports" do
+      System.put_env("DEMO_MODE", "true")
+      System.put_env("POSTHOG_API_KEY", "phc_test")
+
+      posthog = read_prod_config()[:posthog]
+      assert posthog[:enable] == true
+      assert posthog[:enable_error_tracking] == false
     end
   end
 

@@ -14,6 +14,7 @@ describe("posthog client", () => {
 
   afterEach(() => {
     document.head.querySelector("meta[name='chironium:posthog-key']")?.remove();
+    document.head.querySelector("meta[name='chironium:demo']")?.remove();
     vi.unstubAllGlobals();
   });
 
@@ -46,6 +47,24 @@ describe("posthog client", () => {
     expect(JSON.stringify(sent)).not.toContain(code);
     expect(sent?.properties.$current_url).toBe(`${host}/app/customers?inviteCode=<MASKED>&tab=1`);
     expect(sent?.timestamp).toBe(timestamp);
+  });
+
+  it("runs cookieless and without session recordings on a demo", async () => {
+    vi.resetModules();
+    const meta = document.createElement("meta");
+    meta.name = "chironium:demo";
+    meta.content = "true";
+    document.head.append(meta);
+
+    const posthog = (await import("posthog-js")).default;
+    await import("@/app/providers/posthog-client");
+
+    // biome-ignore-start lint/style/useNamingConvention: PostHog option names.
+    expect(vi.mocked(posthog.init).mock.calls[0]?.[1]).toMatchObject({
+      cookieless_mode: "always",
+      disable_session_recording: true,
+    });
+    // biome-ignore-end lint/style/useNamingConvention: PostHog option names.
   });
 
   // posthog-js sends the stored initial URL as `person_properties` on every /flags

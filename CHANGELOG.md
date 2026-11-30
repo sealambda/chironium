@@ -4,6 +4,10 @@ All notable changes to Chironium are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Changed
+
+- A demo instance (`DEMO_MODE`) now boots with `POSTHOG_API_KEY` set. The browser runs PostHog in cookieless mode without session recordings or user identification, and the server sends no error reports. Turn on cookieless tracking in the PostHog project first. See the [self-hosting guide](docs/self-hosting.md#analytics).
+
 ## [0.4.0] - 2026-11-27
 
 ### Changed
