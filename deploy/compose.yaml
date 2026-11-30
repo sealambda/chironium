@@ -19,7 +19,7 @@ services:
         condition: service_healthy
 
   postgres:
-    image: pgvector/pgvector:pg18
+    image: pgvector/pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
     restart: unless-stopped
     environment:
       POSTGRES_USER: chironium
@@ -34,7 +34,7 @@ services:
       retries: 15
 
   caddy:
-    image: caddy:2
+    image: caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
     profiles: [caddy]
     restart: unless-stopped
     command: caddy reverse-proxy --from ${PHX_HOST:?Set PHX_HOST in .env.} --to app:4000
