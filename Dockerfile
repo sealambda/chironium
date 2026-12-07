@@ -18,7 +18,7 @@ ENV MISE_CACHE_DIR="/mise/cache"
 ENV MISE_INSTALL_PATH="/usr/local/bin/mise"
 ENV PATH="/mise/shims:$PATH"
 # renovate: datasource=github-releases depName=jdx/mise
-ENV MISE_VERSION="v2026.11.12"
+ENV MISE_VERSION="v2026.11.16"
 RUN curl -fsSL https://mise.run | sh
 
 # prepare build dir
