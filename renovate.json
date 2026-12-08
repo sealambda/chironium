@@ -42,16 +42,21 @@
       "groupName": "Docker images"
     },
     {
-      "description": "Automerge: an update that Renovate does not mark as breaking merges on Renovate's next run after every check passes. A major update waits for approval on the Dependency Dashboard (shared policy).",
+      "description": "Automerge: an update that Renovate does not mark as breaking merges on Renovate's next run after every check passes. A major update waits for approval on the Dependency Dashboard (shared policy). Digest, pin and lock file maintenance updates have no isBreaking, and in JSONata a comparison with a missing field is false, hence $not(isBreaking = true).",
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest", "lockFileMaintenance"],
-      "matchJsonata": ["isBreaking != true"],
+      "matchJsonata": ["$not(isBreaking = true)"],
       "automerge": true
     },
     {
-      "description": "SemVer allows breaking changes in any update of a 0.x version, and a branch merges only when every update in it merges. These updates get one branch of their own, so that they never hold back a group that would merge, and a person merges it.",
+      "description": "The shared policy never merges the hub workflows of sealambda/.github, and the rule above would override it. A separate rule, because a lock file maintenance update has no depName, so a negated matchDepNames in the rule above would never match it.",
+      "matchDepNames": ["sealambda/.github"],
+      "automerge": false
+    },
+    {
+      "description": "Renovate marks as breaking any update of a 0.x version (SemVer allows breaking changes there) and any pre-release. A branch merges only when every update in it merges, so these updates get one branch of their own, which a person merges, and never hold back a group that would merge.",
       "matchJsonata": ["isBreaking = true"],
       "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "Pre-1.0 updates",
+      "groupName": "Unstable updates",
       "automerge": false
     },
     {
