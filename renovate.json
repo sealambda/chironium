@@ -8,6 +8,8 @@
     "erlang": "29"
   },
   "rebaseWhen": "conflicted",
+  "platformAutomerge": false,
+  "automergeStrategy": "rebase",
   "packageRules": [
     {
       "description": "Phoenix ships each JavaScript client both in its Hex package and on npm. assets/package.json pins the npm copy to the version in mix.lock, so both move in one pull request.",
@@ -38,6 +40,19 @@
       "matchDatasources": ["docker"],
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "groupName": "Docker images"
+    },
+    {
+      "description": "Automerge: an update that Renovate does not mark as breaking merges on Renovate's next run after every check passes. A major update waits for approval on the Dependency Dashboard (shared policy).",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest", "lockFileMaintenance"],
+      "matchJsonata": ["isBreaking != true"],
+      "automerge": true
+    },
+    {
+      "description": "SemVer allows breaking changes in any update of a 0.x version, and a branch merges only when every update in it merges. These updates get one branch of their own, so that they never hold back a group that would merge, and a person merges it.",
+      "matchJsonata": ["isBreaking = true"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Pre-1.0 updates",
+      "automerge": false
     },
     {
       "description": "A merge to main deploys to production, so a person merges every security fix, including one that changes only a lock file, unlike in the shared policy. This rule comes last, so that no rule above can turn the merge on.",
