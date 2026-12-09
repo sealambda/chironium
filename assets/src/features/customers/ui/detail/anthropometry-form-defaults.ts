@@ -7,10 +7,11 @@ import {
 import { toDateTimeInputParts } from "@/shared/utils/date-time-input";
 
 export function buildAnthropometryFormDefaults(
-  latestAnthropometry?: AnthropometricSnapshot | null,
+  latestAnthropometry: AnthropometricSnapshot | null | undefined,
+  timeZone: string | undefined,
   value: Date = new Date(),
 ): AnthropometryFormValues {
-  const current = toDateTimeInputParts(value);
+  const current = toDateTimeInputParts(value, timeZone);
 
   return {
     effectiveDateTime: current.date,

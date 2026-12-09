@@ -1,12 +1,15 @@
 import { useEffect, useRef } from "react";
 
-interface FeedShowMoreProps {
+interface InfiniteScrollSentinelProps {
   hasMore: boolean;
-  onShowMore: () => void;
+  onLoadMore: () => void;
 }
 
-/** Invisible sentinel that triggers `onShowMore` when scrolled into view. */
-export function FeedShowMore({ hasMore, onShowMore }: Readonly<FeedShowMoreProps>) {
+/** Invisible marker at the end of a list that calls `onLoadMore` as it scrolls into view. */
+export function InfiniteScrollSentinel({
+  hasMore,
+  onLoadMore,
+}: Readonly<InfiniteScrollSentinelProps>) {
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -18,7 +21,7 @@ export function FeedShowMore({ hasMore, onShowMore }: Readonly<FeedShowMoreProps
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
-          onShowMore();
+          onLoadMore();
         }
       },
       { rootMargin: "200px" },
@@ -26,7 +29,7 @@ export function FeedShowMore({ hasMore, onShowMore }: Readonly<FeedShowMoreProps
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasMore, onShowMore]);
+  }, [hasMore, onLoadMore]);
 
   if (!hasMore) {
     return null;

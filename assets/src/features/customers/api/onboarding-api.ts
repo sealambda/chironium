@@ -71,12 +71,14 @@ interface PostPatientOnboardingContext {
   organizationId: string;
   userId: string;
   userName: string;
+  /** The organization's, for reading entered dates and times. */
+  timeZone: string | undefined;
 }
 
 /** Side-effect mutations to run after the patient record exists. */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one guarded push per optional draft slice; clearer than indirection.
 function postPatientOnboardingTasks(ctx: PostPatientOnboardingContext): Promise<void>[] {
-  const { draft, patientId, personId, organizationId, userId, userName } = ctx;
+  const { draft, patientId, personId, organizationId, userId, userName, timeZone } = ctx;
   const tasks: Promise<void>[] = [];
 
   if (draft.subscription) {
@@ -97,12 +99,19 @@ function postPatientOnboardingTasks(ctx: PostPatientOnboardingContext): Promise<
 
   if (draft.menstrualCycle && hasCycleData(draft.menstrualCycle)) {
     tasks.push(
-      logMenstrualCycle(draft.menstrualCycle, patientId, organizationId, userId, userName),
+      logMenstrualCycle(
+        draft.menstrualCycle,
+        patientId,
+        organizationId,
+        userId,
+        userName,
+        timeZone,
+      ),
     );
   }
 
   if (draft.anthropometry && hasAnthropometryData(draft.anthropometry)) {
-    tasks.push(logAnthropometry(draft.anthropometry, patientId, organizationId));
+    tasks.push(logAnthropometry(draft.anthropometry, patientId, organizationId, timeZone));
   }
 
   if (draft.pathologies && hasPathologiesData(draft.pathologies)) {
@@ -122,7 +131,7 @@ function postPatientOnboardingTasks(ctx: PostPatientOnboardingContext): Promise<
   }
 
   if (draft.notes && hasNoteData(draft.notes)) {
-    tasks.push(createClinicalNoteObservations(draft.notes, patientId, organizationId));
+    tasks.push(createClinicalNoteObservations(draft.notes, patientId, organizationId, timeZone));
   }
 
   return tasks;
@@ -140,6 +149,7 @@ export async function submitOnboarding(
   organizationId: string,
   userId: string,
   userName: string,
+  timeZone: string | undefined,
 ): Promise<void> {
   if (!draft.person) {
     throw new Error("Person data is required to complete onboarding.");
@@ -155,6 +165,7 @@ export async function submitOnboarding(
       organizationId,
       userId,
       userName,
+      timeZone,
     }),
   );
 }

@@ -22,6 +22,10 @@ export const DEFAULT_CUSTOMER_LIST_FILTERS: CustomerListFilters = {
   hideFinishedPlans: false,
 };
 
+export function hasCustomerListFilters(filters: CustomerListFilters): boolean {
+  return filters.assignment !== null || filters.hideFinishedPlans;
+}
+
 function getPersonFilterPreferenceKey(orgId: string): string {
   return `${PERSON_FILTER_PREFERENCE_KEY}_${orgId}`;
 }

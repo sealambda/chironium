@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   ageFromBirthDate,
@@ -83,6 +83,24 @@ describe("ageFromBirthDate", () => {
 
   it("returns null for a future birth date", () => {
     expect(ageFromBirthDate("2030-03-10", reference)).toBeNull();
+  });
+
+  // Reading a birth date as UTC midnight shows the previous day west of UTC, so a
+  // birthday tomorrow looked like today. Madrid, where the tests run, never shows it.
+  describe("west of UTC", () => {
+    beforeAll(() => {
+      vi.stubEnv("TZ", "America/Los_Angeles");
+    });
+
+    afterAll(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("does not count a birthday that is tomorrow", () => {
+      expect(new Date(2026, 0, 1).getTimezoneOffset()).toBe(480); // The zone switch took effect.
+      expect(ageFromBirthDate("1990-12-10", new Date(2026, 11, 9, 12))).toBe(35);
+      expect(ageFromBirthDate("1990-12-09", new Date(2026, 11, 9, 12))).toBe(36);
+    });
   });
 });
 

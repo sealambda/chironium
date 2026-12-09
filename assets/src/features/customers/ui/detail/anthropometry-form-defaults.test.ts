@@ -11,7 +11,7 @@ const CURRENT_DATE = new Date(2026, 3, 30, 14, 7);
 
 describe("anthropometry defaults", () => {
   it("uses current date and time with empty measurements when no latest record exists", () => {
-    expect(buildAnthropometryFormDefaults(null, CURRENT_DATE)).toEqual({
+    expect(buildAnthropometryFormDefaults(null, undefined, CURRENT_DATE)).toEqual({
       effectiveDateTime: "2026-04-30",
       effectiveTime: "14:07",
       weightKg: "",
@@ -36,7 +36,7 @@ describe("anthropometry defaults", () => {
       thigh: 54,
     };
 
-    expect(buildAnthropometryFormDefaults(latest, CURRENT_DATE)).toEqual({
+    expect(buildAnthropometryFormDefaults(latest, undefined, CURRENT_DATE)).toEqual({
       effectiveDateTime: "2026-04-30",
       effectiveTime: "14:07",
       weightKg: "71.5",

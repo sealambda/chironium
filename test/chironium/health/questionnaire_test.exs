@@ -397,6 +397,34 @@ defmodule Chironium.Health.QuestionnaireTest do
     end
   end
 
+  describe "date answers" do
+    test "fall on the answered day in the organization's time zone", ctx do
+      ctx.organization
+      |> Ash.Changeset.for_update(:update, %{timezone: "America/New_York"}, authorize?: false)
+      |> Ash.update!()
+
+      items = [
+        %{
+          "linkId" => "q",
+          "type" => "date",
+          "text" => "Last period",
+          "code" => [%{"system" => @loinc, "code" => "8665-2"}]
+        }
+      ]
+
+      response =
+        create_response(ctx, create_questionnaire(ctx, items), create_patient(ctx), [
+          %{"linkId" => "q", "answer" => [%{"valueDate" => "2026-05-01"}]}
+        ])
+
+      [observation] = observations_from(ctx, response)
+
+      assert observation.value_date_time
+             |> DateTime.shift_zone!("America/New_York")
+             |> DateTime.to_naive() == ~N[2026-05-01 00:00:00]
+    end
+  end
+
   describe "builder measurement list" do
     # The builder hardcodes its measurement picker in `measurements.ts`. A code missing
     # there is never offered; a code missing here is saved as a generic observation no

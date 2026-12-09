@@ -90,6 +90,8 @@ describe("condition mutations", () => {
         abatementDate: "2026-04-15",
       },
       "org-1",
+      // A clinic west of the test runner's Madrid zone: its midnight is a different instant.
+      "America/New_York",
     );
 
     const input = getMutationInput();
@@ -97,8 +99,8 @@ describe("condition mutations", () => {
       clinicalStatus: "RESOLVED",
       verificationStatus: "CONFIRMED",
       code: { text: "Asthma" },
-      onsetDateTime: toLocalStartIso("2026-04-01"),
-      abatementDateTime: toLocalStartIso("2026-04-15"),
+      onsetDateTime: "2026-04-01T00:00:00-04:00",
+      abatementDateTime: "2026-04-15T00:00:00-04:00",
     });
     expect(input).not.toHaveProperty("recordedDate");
   });

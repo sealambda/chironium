@@ -80,6 +80,7 @@ function useOnboardingDraft(
   onCloseRef: React.RefObject<() => void>,
 ) {
   const queryClient = useQueryClient();
+  const timeZone = useOrg().selectedOrg?.timezone;
   const [currentStep, setCurrentStep] = useState(0);
   const [draft, setDraft] = useState<OnboardingDraft>(EMPTY_DRAFT);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -109,13 +110,10 @@ function useOnboardingDraft(
       setError(null);
       setIsSubmitting(true);
       try {
-        await submitOnboarding(finalDraft, organizationId, userId, userName);
+        await submitOnboarding(finalDraft, organizationId, userId, userName, timeZone);
         await Promise.all([
           queryClient.invalidateQueries({
             queryKey: customersQueryKeys.personsPrefix(organizationId),
-          }),
-          queryClient.invalidateQueries({
-            queryKey: customersQueryKeys.subscriptions(organizationId),
           }),
         ]);
         toast.success(
@@ -129,7 +127,7 @@ function useOnboardingDraft(
         onCloseRef.current();
       }
     },
-    [draft, organizationId, userId, userName, queryClient, onCloseRef],
+    [draft, organizationId, userId, userName, timeZone, queryClient, onCloseRef],
   );
 
   return {

@@ -19,10 +19,10 @@ import type { FeedEventKind } from "@/features/customers/types/activity-feed";
 import { AddRecordButton } from "@/features/customers/ui/detail/add-record-button";
 import * as m from "@/paraglide/messages";
 import type { SubscriptionRecord } from "@/shared/types/subscriptions";
+import { InfiniteScrollSentinel } from "@/shared/ui/infinite-scroll-sentinel";
 
 import { ActivityFeedSkeleton } from "./activity-feed-skeleton";
 import { ActivityFeedTimeline } from "./activity-feed-timeline";
-import { FeedShowMore } from "./feed-show-more";
 
 interface ActivityFeedEmptyCardContentProps {
   readonly icon: LucideIcon;
@@ -138,7 +138,7 @@ export function ActivityFeedCard({
           organizationId={organizationId}
           currentSubscriptionId={subscriptions[0]?.id ?? null}
         />
-        <FeedShowMore hasMore={hasMore} onShowMore={showMore} />
+        <InfiniteScrollSentinel hasMore={hasMore} onLoadMore={showMore} />
       </>
     );
   }

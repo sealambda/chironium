@@ -48,8 +48,8 @@ export function parseMenstrualCycleSummary(rawText: string): MenstrualCycleSumma
   return { startDate, endDate, durationDays: null, notes };
 }
 
-function toDateOnly(value: string | null | undefined): string | null {
-  const date = isoToDateInput(value);
+function toDateOnly(value: string | null | undefined, timeZone: string | undefined): string | null {
+  const date = isoToDateInput(value, timeZone);
   return date || null;
 }
 
@@ -101,25 +101,30 @@ function firstNoteSource(
 export function summarizeFirstClassMenstrualCycle(
   starts: readonly ObservationItem[],
   durations: readonly ObservationItem[],
+  timeZone: string | undefined,
 ): MenstrualCycleSummary | null {
   const startRecord = starts[0];
   if (!startRecord) {
     return null;
   }
-  return summarizeMenstrualCycleStart(startRecord, durations);
+  return summarizeMenstrualCycleStart(startRecord, durations, timeZone);
 }
 
 export function summarizeMenstrualCycleStart(
   startRecord: ObservationItem,
   durations: readonly ObservationItem[],
+  timeZone: string | undefined,
 ): MenstrualCycleSummary | null {
-  const startDate = toDateOnly(startRecord.valueDateTime ?? startRecord.effectiveDateTime);
+  const startDate = toDateOnly(
+    startRecord.valueDateTime ?? startRecord.effectiveDateTime,
+    timeZone,
+  );
   if (!startDate) {
     return null;
   }
 
   const matchingDuration = durations.find(
-    (record) => toDateOnly(record.effectiveDateTime) === startDate,
+    (record) => toDateOnly(record.effectiveDateTime, timeZone) === startDate,
   );
   const durationDays = parseDurationDays(matchingDuration?.valueQuantity?.value);
 

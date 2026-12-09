@@ -15,24 +15,6 @@ const ListPatientsForPersonsQuery = graphql(`
   }
 `);
 
-const ListCareTeamsByPractitionerQuery = graphql(`
-  query ListCareTeamsByPractitioner($practitionerId: ID!) {
-    listCareTeams(
-      first: 250
-      filter: {
-        status: { eq: ACTIVE }
-        participants: { active: { eq: true }, practitionerId: { eq: $practitionerId } }
-      }
-    ) {
-      results {
-        subjectPatient {
-          personId
-        }
-      }
-    }
-  }
-`);
-
 const ListCareTeamsForPatientsQuery = graphql(`
   query ListCareTeamsForPatients($filter: CareTeamFilterInput!) {
     listCareTeams(first: 250, filter: $filter) {
@@ -243,20 +225,38 @@ async function reassignOnePatient(
   );
 }
 
+// The lookups below return at most 250 rows, so 50 people leave room for several care
+// teams each.
+const REASSIGN_BATCH_SIZE = 50;
+
 /**
  * For each selected customer (person), resolves or creates a care team, then assigns
  * practitioners. Uses FHIR CareTeam and CareTeamParticipant resources.
  */
 export async function bulkReassignPractitionersToCustomers({
+  personIds,
+  ...params
+}: BulkReassignPractitionersParams): Promise<BulkReassignPractitionersResult> {
+  if (personIds.length === 0 || params.practitionerIds.length === 0) {
+    return { personsSkippedWithoutPatient: [] };
+  }
+
+  const personsSkippedWithoutPatient: string[] = [];
+  for (let start = 0; start < personIds.length; start += REASSIGN_BATCH_SIZE) {
+    const batch = personIds.slice(start, start + REASSIGN_BATCH_SIZE);
+    const result = await reassignBatch({ ...params, personIds: batch });
+    personsSkippedWithoutPatient.push(...result.personsSkippedWithoutPatient);
+  }
+
+  return { personsSkippedWithoutPatient };
+}
+
+async function reassignBatch({
   organizationId,
   personIds,
   practitionerIds,
   replaceExistingAssignments,
 }: BulkReassignPractitionersParams): Promise<BulkReassignPractitionersResult> {
-  if (personIds.length === 0 || practitionerIds.length === 0) {
-    return { personsSkippedWithoutPatient: [] };
-  }
-
   const patientsResult = await requestGraphql({
     document: ListPatientsForPersonsQuery,
     variables: {
@@ -302,24 +302,4 @@ export async function bulkReassignPractitionersToCustomers({
   }
 
   return { personsSkippedWithoutPatient };
-}
-
-/** Returns the person IDs of all patients assigned to the given practitioner via an active care team. */
-export async function fetchPersonIdsByPractitioner(
-  organizationId: string,
-  practitionerId: string,
-): Promise<string[]> {
-  if (!organizationId || !practitionerId) {
-    return [];
-  }
-
-  const result = await requestGraphql({
-    document: ListCareTeamsByPractitionerQuery,
-    variables: { practitionerId },
-    organizationId,
-  });
-
-  return (result.listCareTeams?.results ?? [])
-    .map((team) => team.subjectPatient?.personId)
-    .filter((id): id is string => Boolean(id));
 }

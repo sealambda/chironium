@@ -171,6 +171,23 @@ defmodule Chironium.Generator do
     @seed_goal_descriptions
   end
 
+  # -- Subscriptions --
+
+  def plan(opts \\ []) do
+    {ash_opts, data_opts} = split_opts(opts)
+
+    [
+      defaults: [
+        name: "Monthly",
+        duration: %{value: 1, code: :mo},
+        price_amount: %{amount: "49.99", currency: :EUR}
+      ],
+      overrides: data_opts
+    ]
+    |> Keyword.merge(ash_opts)
+    |> then(&changeset_generator(Chironium.Subscriptions.Plan, :create, &1))
+  end
+
   # -- Health --
 
   def practitioner(opts \\ []) do

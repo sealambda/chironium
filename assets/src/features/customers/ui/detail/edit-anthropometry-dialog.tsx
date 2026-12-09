@@ -43,7 +43,11 @@ export function EditAnthropometryDialog({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const defaults = useMemo(() => isoToDateTimeInputParts(snapshot.date), [snapshot.date]);
+  const timeZone = selectedOrg?.timezone;
+  const defaults = useMemo(
+    () => isoToDateTimeInputParts(snapshot.date, timeZone),
+    [snapshot.date, timeZone],
+  );
   const initialValues = useMemo<AnthropometryFormValues>(
     () => ({
       effectiveDateTime: defaults.date,
@@ -85,6 +89,7 @@ export function EditAnthropometryDialog({
           updateInput,
           patientId ?? "",
           selectedOrg?.id ?? "",
+          timeZone,
         );
         await invalidatePersonDetail(queryClient, personId);
         toast.success(m.anthropometry_edit_success());

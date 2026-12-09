@@ -11,6 +11,7 @@ import {
   updateSubscriptionPause,
 } from "@/features/customers/api/subscriptions-api";
 import * as m from "@/paraglide/messages";
+import { useOrg } from "@/shared/session/use-org";
 import type { SubscriptionPause } from "@/shared/types/subscriptions";
 import {
   AlertDialog,
@@ -38,9 +39,12 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { Textarea } from "@/shared/ui/textarea";
 import { getDateLocale } from "@/shared/utils/date-locale";
-import { toDateInput } from "@/shared/utils/date-time-input";
+import { todayDateInput } from "@/shared/utils/date-time-input";
 
-const todayIso = (): string => toDateInput(new Date());
+/** Today in the organization's time zone, the default date for pausing, cancelling and resuming. */
+function useOrgToday(): string {
+  return todayDateInput(useOrg().selectedOrg?.timezone);
+}
 
 function formatPauseDate(date: string | null | undefined): string {
   if (!date) {
@@ -283,17 +287,18 @@ export function SuspendActionDialog({
   onMutated: () => Promise<void>;
   trigger?: ReactElement;
 }>) {
+  const today = useOrgToday();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const [suspendedAt, setSuspendedAt] = useState(todayIso());
+  const [suspendedAt, setSuspendedAt] = useState(today);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!open) {
       setReason("");
-      setSuspendedAt(todayIso());
+      setSuspendedAt(today);
     }
-  }, [open]);
+  }, [open, today]);
 
   const handleConfirm = async () => {
     setBusy(true);
@@ -363,15 +368,16 @@ export function CancelActionDialog({
   onCloseParent?: () => void;
   trigger?: ReactElement;
 }>) {
+  const today = useOrgToday();
   const [open, setOpen] = useState(false);
-  const [endDate, setEndDate] = useState(todayIso());
+  const [endDate, setEndDate] = useState(today);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!open) {
-      setEndDate(todayIso());
+      setEndDate(today);
     }
-  }, [open]);
+  }, [open, today]);
 
   const handleConfirm = async () => {
     setBusy(true);
@@ -427,15 +433,16 @@ export function ResumeActionDialog({
   onMutated: () => Promise<void>;
   trigger?: ReactElement;
 }>) {
+  const today = useOrgToday();
   const [open, setOpen] = useState(false);
-  const [endDate, setEndDate] = useState(todayIso());
+  const [endDate, setEndDate] = useState(today);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!open) {
-      setEndDate(todayIso());
+      setEndDate(today);
     }
-  }, [open]);
+  }, [open, today]);
 
   const handleConfirm = async () => {
     setBusy(true);

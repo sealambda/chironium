@@ -20,6 +20,7 @@ import {
 } from "@/features/customers/utils/activity-feed-normalizers";
 import { fetchResponsesByPatient } from "@/features/questionnaires/api/questionnaire-responses-api";
 import { fetchTasksForPatient } from "@/features/tasks/api/tasks-api";
+import { useOrg } from "@/shared/session/use-org";
 import type { SubscriptionRecord } from "@/shared/types/subscriptions";
 import { patientResponsesQueryKey, personQueryKeys } from "@/shared/utils/query-keys";
 
@@ -72,6 +73,7 @@ export function useActivityFeed({
   personName,
   enabled = true,
 }: UseActivityFeedParams): UseActivityFeedResult {
+  const timeZone = useOrg().selectedOrg?.timezone;
   const [visibleCount, setVisibleCount] = useState(INITIAL_COUNT);
   const showMore = useCallback(() => setVisibleCount((count) => count + INITIAL_COUNT), []);
 
@@ -109,6 +111,7 @@ export function useActivityFeed({
         questionnaireResponses: responsesQuery.data,
         activeFilter,
         personName,
+        timeZone,
       }),
     [
       observations,
@@ -126,10 +129,14 @@ export function useActivityFeed({
       responsesQuery.data,
       activeFilter,
       personName,
+      timeZone,
     ],
   );
 
-  const allGroups = useMemo(() => groupFeedEventsByDate(allEvents), [allEvents]);
+  const allGroups = useMemo(
+    () => groupFeedEventsByDate(allEvents, timeZone),
+    [allEvents, timeZone],
+  );
 
   const visibleGroups = useMemo<FeedDateGroup[]>(() => {
     let remaining = visibleCount;

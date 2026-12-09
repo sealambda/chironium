@@ -3,8 +3,10 @@ import { Clock, MailCheck, ShieldAlert } from "lucide-react";
 
 import type { InvitationLink } from "@/features/org/api/org-api";
 import * as m from "@/paraglide/messages";
+import { useOrg } from "@/shared/session/use-org";
 import { CopyField, ShareLinkResult } from "@/shared/ui/share-link-result";
 import { getDateLocale } from "@/shared/utils/date-locale";
+import { inZone } from "@/shared/utils/date-time-input";
 import { isEmailEnabled } from "@/shared/utils/email-enabled";
 
 interface InvitationLinkResultProps {
@@ -23,6 +25,8 @@ export function InvitationLinkResult({
   organizationName,
 }: Readonly<InvitationLinkResultProps>) {
   const shareText = m.settings_invite_link_share_text({ organization: organizationName });
+  // The organization's zone, as in the patient portal and the emails.
+  const timeZone = useOrg().selectedOrg?.timezone;
 
   return (
     <div className="ph-no-capture flex flex-col gap-4">
@@ -37,7 +41,10 @@ export function InvitationLinkResult({
           <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
             {m.settings_invite_link_expires({
-              date: format(parseISO(link.expiresAt), "PPp", { locale: getDateLocale() }),
+              date: format(parseISO(link.expiresAt), "PPp", {
+                locale: getDateLocale(),
+                ...inZone(timeZone),
+              }),
             })}
           </span>
         </li>

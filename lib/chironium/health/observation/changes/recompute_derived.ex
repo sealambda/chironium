@@ -19,8 +19,7 @@ defmodule Chironium.Health.Observation.Changes.RecomputeDerived do
   require Ash.Query
   require Logger
 
-  alias Chironium.Accounts.Authorization
-  alias Chironium.Accounts.Organization
+  alias Chironium.Accounts.OrganizationCalendar
   alias Chironium.Health.Observation
   alias Chironium.Repo
 
@@ -74,7 +73,7 @@ defmodule Chironium.Health.Observation.Changes.RecomputeDerived do
         specs = specs_for(observation)
 
         if specs != [] do
-          time_zone = organization_time_zone(changeset.tenant)
+          time_zone = OrganizationCalendar.time_zone(changeset.tenant)
 
           # An edit that moves the date must also clear the derived value on the old day.
           days =
@@ -109,29 +108,10 @@ defmodule Chironium.Health.Observation.Changes.RecomputeDerived do
 
   defp specs_for(_observation), do: []
 
-  defp organization_time_zone(tenant) do
-    with {:ok, organization_id} <- Authorization.organization_id_from_tenant(tenant),
-         {:ok, organization} <- Ash.get(Organization, organization_id, authorize?: false) do
-      organization.timezone
-    else
-      _ -> "Etc/UTC"
-    end
-  end
-
-  # The first instant of `day` in `time_zone`, in UTC; DST can skip or repeat midnight.
-  defp start_of_day(day, time_zone) do
-    case DateTime.new(day, ~T[00:00:00], time_zone) do
-      {:ok, start} -> start
-      {:gap, _before, start} -> start
-      {:ambiguous, start, _later} -> start
-    end
-    |> DateTime.shift_zone!("Etc/UTC")
-  end
-
   defp recompute(spec, subject_id, day, time_zone, tenant) do
     opts = [tenant: tenant, authorize?: false]
-    day_start = start_of_day(day, time_zone)
-    day_end = start_of_day(Date.add(day, 1), time_zone)
+    day_start = OrganizationCalendar.start_of_day(day, time_zone)
+    day_end = OrganizationCalendar.start_of_day(Date.add(day, 1), time_zone)
 
     Repo.transaction(fn ->
       Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [

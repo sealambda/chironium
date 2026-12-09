@@ -258,6 +258,7 @@
   "customer_no_subscription": "Sin suscripción activa",
   "customers_bulk_clear": "Borrar",
   "customers_bulk_reassign": "Reasignar",
+  "customers_bulk_select_all_matching": "Seleccionar los {count}",
   "customers_bulk_selected": "{count} seleccionados",
   "customers_col_contact": "Contacto",
   "customers_col_name": "Nombre",

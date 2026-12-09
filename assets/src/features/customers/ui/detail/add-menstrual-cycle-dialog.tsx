@@ -62,19 +62,14 @@ function initialDurationDays(cycle: MenstrualCycleSummary): string {
   return String(differenceInDays(end, start) + 1);
 }
 
-function defaultValues(cycle?: MenstrualCycleSummary | null): MenstrualCycleFormValues {
-  if (cycle) {
-    return {
-      startDate: cycle.startDate ?? todayDateInput(),
-      durationDays: initialDurationDays(cycle),
-      notes: cycle.notes ?? "",
-    };
-  }
-
+function defaultValues(
+  cycle: MenstrualCycleSummary | null | undefined,
+  timeZone: string | undefined,
+): MenstrualCycleFormValues {
   return {
-    startDate: todayDateInput(),
-    durationDays: "",
-    notes: "",
+    startDate: cycle?.startDate ?? todayDateInput(timeZone),
+    durationDays: cycle ? initialDurationDays(cycle) : "",
+    notes: cycle?.notes ?? "",
   };
 }
 
@@ -206,7 +201,7 @@ export function AddMenstrualCycleDialog({
   const isEditing = mode === "edit";
 
   const form = useForm({
-    defaultValues: defaultValues(isEditing ? initialCycle : null),
+    defaultValues: defaultValues(isEditing ? initialCycle : null, selectedOrg?.timezone),
     onSubmit: async ({ value }) => {
       if (!patientId) {
         toast.error(m.onboarding_error());
@@ -232,6 +227,7 @@ export function AddMenstrualCycleDialog({
             selectedOrg?.id ?? "",
             user?.id ?? "",
             user?.name ?? "",
+            selectedOrg?.timezone,
           );
         } else {
           await logMenstrualCycle(
@@ -240,6 +236,7 @@ export function AddMenstrualCycleDialog({
             selectedOrg?.id ?? "",
             user?.id ?? "",
             user?.name ?? "",
+            selectedOrg?.timezone,
           );
         }
 
@@ -247,7 +244,7 @@ export function AddMenstrualCycleDialog({
         toast.success(m.menstrual_cycle_add_success());
         setOpen(false);
         setPickedEndDate("");
-        form.reset(defaultValues(isEditing ? initialCycle : null));
+        form.reset(defaultValues(isEditing ? initialCycle : null, selectedOrg?.timezone));
       } catch {
         toast.error(m.onboarding_error());
       } finally {
@@ -263,7 +260,7 @@ export function AddMenstrualCycleDialog({
 
     setPickedEndDate("");
     isEditingEndDate.current = false;
-    form.reset(defaultValues(isEditing ? initialCycle : null));
+    form.reset(defaultValues(isEditing ? initialCycle : null, selectedOrg?.timezone));
   }, [
     form,
     initialCycle,
@@ -273,6 +270,7 @@ export function AddMenstrualCycleDialog({
     initialCycle?.endDate,
     initialCycle?.notes,
     initialCycle?.startDate,
+    selectedOrg?.timezone,
   ]);
 
   /** Called when the user picks a date in the End Date picker. */

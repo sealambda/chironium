@@ -39,11 +39,13 @@ defmodule Chironium.Subscriptions.SubscriptionPause do
     # Used internally by the suspend workflow.
     create :open do
       accept [:subscription_id, :start_date, :reason]
+      allow_nil_input [:start_date]
     end
 
     # Manually record a historical pause interval, e.g. for backfilling.
     create :create do
       accept [:subscription_id, :start_date, :end_date, :reason]
+      allow_nil_input [:start_date]
     end
 
     # Used internally by the resume/cancel workflows.
@@ -79,16 +81,21 @@ defmodule Chironium.Subscriptions.SubscriptionPause do
     end
   end
 
+  changes do
+    change {Chironium.Subscriptions.Changes.DefaultToToday, attribute: :start_date},
+      on: [:create]
+  end
+
   validations do
     validate compare(:end_date, greater_than: :start_date),
       message: "must be after the pause start date"
   end
 
   attributes do
+    # Defaults to today in the organization's time zone; see `changes`.
     attribute :start_date, :date do
       allow_nil? false
       public? true
-      default &Date.utc_today/0
     end
 
     attribute :end_date, :date do
@@ -107,5 +114,10 @@ defmodule Chironium.Subscriptions.SubscriptionPause do
       public? true
       allow_nil? false
     end
+  end
+
+  calculations do
+    # Zero while the pause is open; the subscription adds open pauses separately.
+    calculate :closed_days, :integer, expr(fragment("GREATEST(0, ? - ?)", end_date, start_date))
   end
 end

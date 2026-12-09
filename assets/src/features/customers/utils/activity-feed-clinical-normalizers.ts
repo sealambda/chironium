@@ -28,6 +28,8 @@ import type { QuestionnaireResponseRecord } from "@/features/questionnaires/api/
 import { questionnaireRequestStatus } from "@/features/questionnaires/model/questionnaire-request-status";
 import { isQuestionnaireRequestTask, type PatientTask } from "@/features/tasks/api/tasks-api";
 
+import { calendarDateToIso } from "./activity-feed-dates";
+
 export function normalizeObservations(
   page: ObservationsPage | undefined,
   patientName: PatientName,
@@ -116,7 +118,11 @@ export function normalizeMenstrualCycles(
   }));
 }
 
-export function normalizeGoals(goals: GoalRecord[], patientName: PatientName): FeedEvent[] {
+export function normalizeGoals(
+  goals: GoalRecord[],
+  patientName: PatientName,
+  timeZone?: string,
+): FeedEvent[] {
   // Bucket "created" events by minute-precision timestamp so goals set simultaneously appear as one feed event.
   const createdBuckets = new Map<string, { goals: GoalRecord[]; actors: FeedActor[] }>();
 
@@ -127,7 +133,7 @@ export function normalizeGoals(goals: GoalRecord[], patientName: PatientName): F
     );
     const rawDate =
       goal.note?.[0]?.time ??
-      (goal.startDate ? `${goal.startDate}T00:00:00.000Z` : null) ??
+      (goal.startDate ? calendarDateToIso(goal.startDate, timeZone) : null) ??
       nowIso();
     // Truncate to minute precision for bucketing.
     const bucketKey = rawDate.slice(0, 16);

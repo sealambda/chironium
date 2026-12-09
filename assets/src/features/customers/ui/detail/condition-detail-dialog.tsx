@@ -66,7 +66,7 @@ interface ConditionFormValues {
   abatementDate: string;
 }
 
-function itemToFormValues(item: ConditionItem): ConditionFormValues {
+function itemToFormValues(item: ConditionItem, timeZone: string | undefined): ConditionFormValues {
   const clinical = (item.clinicalStatus ?? "ACTIVE") as ClinicalStatus;
   const safeClinical: ClinicalStatus = CLINICAL_STATUSES.includes(clinical) ? clinical : "ACTIVE";
 
@@ -82,8 +82,8 @@ function itemToFormValues(item: ConditionItem): ConditionFormValues {
     name: item.code?.text ?? item.code?.coding?.[0]?.display ?? "",
     clinicalStatus: safeClinical,
     verificationStatus: safeVerification,
-    onsetDate: isoToDateInput(item.onsetDateTime),
-    abatementDate: isoToDateInput(item.abatementDateTime),
+    onsetDate: isoToDateInput(item.onsetDateTime, timeZone),
+    abatementDate: isoToDateInput(item.abatementDateTime, timeZone),
   };
 }
 
@@ -163,11 +163,13 @@ export function ConditionDetailDialog({
   const queryClient = useQueryClient();
   const orgId = organizationId || selectedOrg?.id || "";
   const readOnly = item
-    ? isRemovedVerificationStatus(itemToFormValues(item).verificationStatus)
+    ? isRemovedVerificationStatus(itemToFormValues(item, selectedOrg?.timezone).verificationStatus)
     : false;
 
   const form = useForm({
-    defaultValues: (item ? itemToFormValues(item) : EMPTY_VALUES) as ConditionFormValues,
+    defaultValues: (item
+      ? itemToFormValues(item, selectedOrg?.timezone)
+      : EMPTY_VALUES) as ConditionFormValues,
     onSubmit: async ({ value }) => {
       if (!value.name.trim() || !item) {
         return;
@@ -175,7 +177,7 @@ export function ConditionDetailDialog({
 
       setSaving(true);
       try {
-        await updateCondition(item.id, toApiInput(value), orgId);
+        await updateCondition(item.id, toApiInput(value), orgId, selectedOrg?.timezone);
         toast.success(m.condition_edit_success());
         await invalidatePersonDetail(queryClient, personId);
         setOpen(false);

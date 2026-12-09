@@ -1,24 +1,19 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { RowSelectionState } from "@tanstack/react-table";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { OnChangeFn, RowSelectionState } from "@tanstack/react-table";
 import { Building2, ListFilterIcon, Plus } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { fetchPersonIdsByPractitioner } from "@/features/customers/api/care-team-api";
 import {
-  fetchPersons,
-  mergePersonsWithSubscriptions,
-  type PersonAssignmentFilter,
+  type CustomerListItem,
+  countPersons,
+  fetchPersonPage,
   type PersonListSortOption,
 } from "@/features/customers/api/persons-api";
-import { fetchSubscriptions } from "@/features/customers/api/subscriptions-api";
-import {
-  hasCustomerListFilters,
-  useCustomerListFiltering,
-} from "@/features/customers/hooks/use-customer-list-filtering";
 import {
   type CustomerListFilters,
   DEFAULT_CUSTOMER_LIST_FILTERS,
   getStoredCustomerListFilters,
+  hasCustomerListFilters,
   storeCustomerListFilters,
 } from "@/features/customers/model/person-filter-preferences";
 import {
@@ -37,66 +32,148 @@ import { useCurrentUser } from "@/shared/session/use-current-user";
 import { useOrg } from "@/shared/session/use-org";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { InfiniteScrollSentinel } from "@/shared/ui/infinite-scroll-sentinel";
 import { ListSearchField } from "@/shared/ui/list-search-field";
 import { Loading } from "@/shared/ui/loading";
 import { customersQueryKeys } from "@/shared/utils/query-keys";
+
+const SEARCH_DEBOUNCE_MS = 300;
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(timeout);
+  }, [value, delayMs]);
+
+  return debounced;
+}
+
+function useSearchQuery(search: string) {
+  const query = search.trim();
+  const debouncedSearch = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
+  // Count the pending value too, so clearing a search keeps the box until results refresh.
+  return { debouncedSearch, hasSearchQuery: query.length > 0 || debouncedSearch.length > 0 };
+}
 
 function useCustomersPageData(
   orgId: string | undefined,
   sortOption: PersonListSortOption,
   listFilters: CustomerListFilters,
+  search: string,
 ) {
-  const personAssignmentFilter: PersonAssignmentFilter =
-    listFilters.assignment?.kind === "unassigned" ? "unassigned" : "all";
+  const { data, isLoading, isFetching, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
+    useInfiniteQuery({
+      queryKey: customersQueryKeys.persons(orgId ?? "", sortOption, listFilters, search),
+      queryFn: ({ pageParam }) =>
+        fetchPersonPage(orgId ?? "", {
+          sort: sortOption,
+          filters: listFilters,
+          search,
+          cursor: pageParam,
+        }),
+      initialPageParam: null as string | null,
+      getNextPageParam: (lastPage) => lastPage.nextCursor,
+      enabled: Boolean(orgId),
+      placeholderData: (previousData) => previousData,
+    });
 
-  const {
-    data: persons,
-    isLoading: personsLoading,
-    error: personsError,
-  } = useQuery({
-    queryKey: customersQueryKeys.persons(orgId ?? "", sortOption, personAssignmentFilter),
-    queryFn: () => fetchPersons(orgId ?? "", sortOption, personAssignmentFilter),
-    enabled: Boolean(orgId),
-    placeholderData: (previousData) => previousData,
+  const hasActiveListFilters = hasCustomerListFilters(listFilters);
+
+  const { data: totalCount } = useQuery({
+    queryKey: customersQueryKeys.personsCount(orgId ?? ""),
+    queryFn: () => countPersons(orgId ?? ""),
+    enabled: Boolean(orgId) && hasActiveListFilters,
   });
 
-  const {
-    data: subscriptions = [],
-    isLoading: subscriptionsLoading,
-    error: subscriptionsError,
-  } = useQuery({
-    queryKey: customersQueryKeys.subscriptions(orgId ?? ""),
-    queryFn: () => fetchSubscriptions(orgId ?? ""),
-    enabled: Boolean(orgId),
-  });
+  const customers = useMemo(() => data?.pages.flatMap((page) => page.items) ?? [], [data]);
+  const matchCount = data?.pages[0]?.count ?? 0;
 
-  const { data: practitionerPersonIds } = useQuery({
-    queryKey: customersQueryKeys.practitionerPersonIds(
-      orgId ?? "",
-      listFilters.assignment?.kind === "practitioner" ? listFilters.assignment.id : "",
-    ),
-    queryFn: () =>
-      fetchPersonIdsByPractitioner(
-        orgId ?? "",
-        listFilters.assignment?.kind === "practitioner" ? listFilters.assignment.id : "",
-      ),
-    enabled: Boolean(orgId) && listFilters.assignment?.kind === "practitioner",
-  });
+  const loadNextPage = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      void fetchNextPage();
+    }
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  const isLoading = (personsLoading && !persons) || subscriptionsLoading;
-  const error = personsError ?? subscriptionsError;
+  return {
+    customers,
+    matchCount,
+    hiddenByFiltersCount:
+      hasActiveListFilters && totalCount !== undefined ? totalCount - matchCount : 0,
+    hasActiveListFilters,
+    isLoading,
+    isFetching,
+    error,
+    hasNextPage,
+    loadNextPage,
+  };
+}
 
-  const customers = useMemo(
-    () => mergePersonsWithSubscriptions(persons ?? [], subscriptions),
-    [persons, subscriptions],
+/**
+ * Row selection, plus "every matching customer" mode: ticking every loaded row offers to
+ * select the customers not loaded yet. A new search, filter or organization (`scopeKey`)
+ * is a different set of customers, so it clears the selection: otherwise customers no
+ * longer on screen would stay selected for bulk actions.
+ */
+function useCustomerSelection(
+  customers: CustomerListItem[],
+  {
+    matchCount,
+    hasNextPage,
+    isFetching,
+  }: { matchCount: number; hasNextPage: boolean; isFetching: boolean },
+  scopeKey: string,
+) {
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [allMatching, setAllMatching] = useState(false);
+  const [selectionScope, setSelectionScope] = useState(scopeKey);
+
+  if (selectionScope !== scopeKey) {
+    setSelectionScope(scopeKey);
+    setRowSelection({});
+    setAllMatching(false);
+  }
+
+  const allLoaded = useMemo<RowSelectionState>(
+    () => Object.fromEntries(customers.map(({ person }) => [person.id, true])),
+    [customers],
+  );
+  const selection = allMatching ? allLoaded : rowSelection;
+
+  const onSelectionChange: OnChangeFn<RowSelectionState> = (updater) => {
+    setRowSelection(typeof updater === "function" ? updater(selection) : updater);
+    setAllMatching(false);
+  };
+
+  const selectedIds = useMemo(
+    () => Object.keys(selection).filter((id) => selection[id]),
+    [selection],
   );
 
-  const practitionerPersonIdSet = useMemo(
-    () => (practitionerPersonIds ? new Set(practitionerPersonIds) : null),
-    [practitionerPersonIds],
-  );
+  const everyLoadedSelected =
+    customers.length > 0 && customers.every(({ person }) => rowSelection[person.id]);
+  // Wait for loading to finish rather than for the count to reach `matchCount`: that count
+  // is from the first page and goes stale when a customer is deleted meanwhile. A new sort
+  // briefly reports no next page, but it is still fetching then.
+  const isLoadingSelection = allMatching && (hasNextPage || isFetching);
 
-  return { customers, isLoading, error, practitionerPersonIdSet };
+  return {
+    selection,
+    onSelectionChange,
+    selectedIds,
+    allMatching,
+    selectedCount: isLoadingSelection ? matchCount : selectedIds.length,
+    /** Offered once every loaded row is ticked and more customers match. */
+    selectAllCount: !allMatching && hasNextPage && everyLoadedSelected ? matchCount : undefined,
+    /** Acting on every matching customer waits until they have all loaded. */
+    isLoadingSelection,
+    selectAllMatching: () => setAllMatching(true),
+    clear: () => {
+      setRowSelection({});
+      setAllMatching(false);
+    },
+  };
 }
 
 /**
@@ -113,20 +190,39 @@ export function CustomersPage() {
   const [listFilters, setListFilters] = useState<CustomerListFilters>(
     DEFAULT_CUSTOMER_LIST_FILTERS,
   );
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [search, setSearch] = useState("");
   const [sortOption, setSortOption] = useState<PersonListSortOption>(
     () => getStoredPersonSortPreference() ?? "moreRecent",
   );
 
-  const { customers, isLoading, error, practitionerPersonIdSet } = useCustomersPageData(
-    selectedOrg?.id,
-    sortOption,
-    listFilters,
-  );
+  const { debouncedSearch, hasSearchQuery } = useSearchQuery(search);
+  const {
+    customers,
+    matchCount,
+    hiddenByFiltersCount,
+    hasActiveListFilters,
+    isLoading,
+    isFetching,
+    error,
+    hasNextPage,
+    loadNextPage,
+  } = useCustomersPageData(selectedOrg?.id, sortOption, listFilters, debouncedSearch);
 
-  const { filtered, hasActiveListFilters, hiddenByFiltersCount, hasSearchQuery, showListControls } =
-    useCustomerListFiltering(customers, practitionerPersonIdSet, search, listFilters);
+  const selection = useCustomerSelection(
+    customers,
+    { matchCount, hasNextPage, isFetching },
+    JSON.stringify([selectedOrg?.id, listFilters, debouncedSearch]),
+  );
+  const selectedPersonIds = selection.selectedIds;
+
+  // Selecting every matching customer needs them all loaded, so keep fetching pages.
+  useEffect(() => {
+    if (selection.allMatching) {
+      loadNextPage();
+    }
+  }, [selection.allMatching, loadNextPage]);
+
+  const showListControls = customers.length > 0 || hasActiveListFilters || hasSearchQuery;
 
   const canUseUnassignedFilter = useMemo(() => {
     if (!selectedOrg || !user) {
@@ -143,14 +239,6 @@ export function CustomersPage() {
     );
   }, [selectedOrg, user]);
 
-  const selectedPersonIds = useMemo(
-    () =>
-      Object.entries(rowSelection)
-        .filter(([, selected]) => selected)
-        .map(([id]) => id),
-    [rowSelection],
-  );
-
   const handleSortOptionChange = (nextSortOption: PersonListSortOption) => {
     storePersonSortPreference(nextSortOption);
     setSortOption(nextSortOption);
@@ -161,12 +249,6 @@ export function CustomersPage() {
     void Promise.all([
       queryClient.invalidateQueries({
         queryKey: customersQueryKeys.personsPrefix(orgId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: customersQueryKeys.subscriptions(orgId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: customersQueryKeys.practitionerPersonIdsPrefix(orgId),
       }),
       ...selectedPersonIds.map((personId) => invalidatePersonDetail(queryClient, personId)),
     ]);
@@ -228,7 +310,7 @@ export function CustomersPage() {
             >
               {m.customers_title()}
             </h1>
-            <span className="text-sm text-muted-foreground">({filtered.length})</span>
+            <span className="text-sm text-muted-foreground">({matchCount})</span>
           </div>
           {hiddenByFiltersCount > 0 && !hasSearchQuery ? (
             <p className="text-sm text-muted-foreground">
@@ -281,23 +363,25 @@ export function CustomersPage() {
       ) : null}
 
       <CustomerList
-        items={filtered}
-        isEmpty={customers.length === 0 && !hasActiveListFilters}
-        filterEmptyState={
-          filtered.length === 0 && !hasSearchQuery && hasActiveListFilters ? "filters" : "search"
-        }
+        items={customers}
+        isEmpty={customers.length === 0 && !hasActiveListFilters && !hasSearchQuery}
+        filterEmptyState={!hasSearchQuery && hasActiveListFilters ? "filters" : "search"}
         hideFinishedPlans={listFilters.hideFinishedPlans}
         onAdd={() => setOnboardingOpen(true)}
         onClearFilters={handleClearFilters}
         onShowFinishedPlans={handleShowFinishedPlans}
-        rowSelection={rowSelection}
-        onRowSelectionChange={setRowSelection}
+        rowSelection={selection.selection}
+        onRowSelectionChange={selection.onSelectionChange}
       />
+      <InfiniteScrollSentinel hasMore={hasNextPage} onLoadMore={loadNextPage} />
 
       <CustomerBulkActionBar
-        selectedCount={selectedPersonIds.length}
+        selectedCount={selection.selectedCount}
+        selectAllCount={selection.selectAllCount}
+        onSelectAll={selection.selectAllMatching}
+        reassignDisabled={selection.isLoadingSelection}
         onReassign={() => setReassignOpen(true)}
-        onClear={() => setRowSelection({})}
+        onClear={selection.clear}
       />
 
       <ReassignCustomersDialog

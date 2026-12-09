@@ -181,9 +181,6 @@ function SubscriptionFeedActions({
       queryClient.invalidateQueries({
         queryKey: customersQueryKeys.personsPrefix(organizationId),
       }),
-      queryClient.invalidateQueries({
-        queryKey: customersQueryKeys.subscriptions(organizationId),
-      }),
     ]);
   };
 

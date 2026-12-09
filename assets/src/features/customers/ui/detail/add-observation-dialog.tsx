@@ -19,8 +19,8 @@ interface AddObservationDialogProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-function defaultObservationValues() {
-  const current = toDateTimeInputParts();
+function defaultObservationValues(timeZone: string | undefined) {
+  const current = toDateTimeInputParts(new Date(), timeZone);
 
   return {
     body: "",
@@ -47,6 +47,7 @@ export function AddObservationDialog({
   const [effectiveTime, setEffectiveTime] = useState("");
   const didResetOnOpen = useRef(false);
   const { selectedOrg } = useOrg();
+  const timeZone = selectedOrg?.timezone;
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -60,11 +61,11 @@ export function AddObservationDialog({
     }
 
     didResetOnOpen.current = true;
-    const defaults = defaultObservationValues();
+    const defaults = defaultObservationValues(timeZone);
     setBody(defaults.body);
     setEffectiveDate(defaults.effectiveDate);
     setEffectiveTime(defaults.effectiveTime);
-  }, [open]);
+  }, [open, timeZone]);
 
   const handleSubmit = async () => {
     if (!body.trim() || !patientId) {
@@ -80,11 +81,12 @@ export function AddObservationDialog({
         [{ body: body.trim(), effectiveDate, effectiveTime }],
         patientId,
         selectedOrg?.id ?? "",
+        timeZone,
       );
       await invalidatePersonDetail(queryClient, personId);
       toast.success(m.observations_add_success());
       setOpen(false);
-      const defaults = defaultObservationValues();
+      const defaults = defaultObservationValues(timeZone);
       setBody(defaults.body);
       setEffectiveDate(defaults.effectiveDate);
       setEffectiveTime(defaults.effectiveTime);

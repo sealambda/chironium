@@ -11,6 +11,8 @@ defmodule Chironium.Subscriptions.Subscription do
       AshArchival.Resource
     ]
 
+  alias Chironium.Subscriptions.Changes.DefaultToToday
+
   postgres do
     table "subscriptions"
   end
@@ -49,7 +51,13 @@ defmodule Chironium.Subscriptions.Subscription do
   end
 
   actions do
-    defaults [:read, :destroy, create: [:subscriber_id, :plan_id, :start_date]]
+    defaults [:read, :destroy]
+
+    create :create do
+      primary? true
+      accept [:subscriber_id, :plan_id, :start_date]
+      allow_nil_input [:start_date]
+    end
 
     create :create_with_new_subscriber do
       argument :subscriber, :map do
@@ -57,6 +65,7 @@ defmodule Chironium.Subscriptions.Subscription do
       end
 
       accept [:start_date]
+      allow_nil_input [:start_date]
       change manage_relationship(:subscriber, type: :create)
     end
 
@@ -75,11 +84,10 @@ defmodule Chironium.Subscriptions.Subscription do
         allow_nil? true
       end
 
-      argument :suspended_at, :date do
-        default &Date.utc_today/0
-        allow_nil? false
-      end
+      # Empty means today in the organization's time zone.
+      argument :suspended_at, :date
 
+      change {DefaultToToday, argument: :suspended_at}
       validate Chironium.Subscriptions.Validations.ValidateSuspendedAt
 
       change transition_state(:suspended)
@@ -89,11 +97,10 @@ defmodule Chironium.Subscriptions.Subscription do
     update :cancel do
       require_atomic? false
 
-      argument :end_date, :date do
-        default &Date.utc_today/0
-        allow_nil? false
-      end
+      # Empty means today in the organization's time zone.
+      argument :end_date, :date
 
+      change {DefaultToToday, argument: :end_date}
       change Chironium.Subscriptions.Changes.ClosePause
       change transition_state(:canceled)
     end
@@ -101,11 +108,10 @@ defmodule Chironium.Subscriptions.Subscription do
     update :resume do
       require_atomic? false
 
-      argument :end_date, :date do
-        default &Date.utc_today/0
-        allow_nil? false
-      end
+      # Empty means today in the organization's time zone.
+      argument :end_date, :date
 
+      change {DefaultToToday, argument: :end_date}
       validate Chironium.Subscriptions.Validations.ValidateResumedAt
 
       change transition_state(:active)
@@ -130,11 +136,15 @@ defmodule Chironium.Subscriptions.Subscription do
     end
   end
 
+  changes do
+    change {DefaultToToday, attribute: :start_date}, on: [:create]
+  end
+
   attributes do
+    # Defaults to today in the organization's time zone; see `changes`.
     attribute :start_date, :date do
       allow_nil? false
       public? true
-      default &Date.utc_today/0
     end
   end
 
@@ -157,6 +167,14 @@ defmodule Chironium.Subscriptions.Subscription do
   calculations do
     calculate :effective_end_date, :date, Chironium.Subscriptions.Calculations.EffectiveEndDate do
       public? true
+    end
+  end
+
+  aggregates do
+    sum :closed_paused_days, :pauses, :closed_days
+
+    first :open_pause_start_date, :pauses, :start_date do
+      filter expr(is_nil(end_date))
     end
   end
 end

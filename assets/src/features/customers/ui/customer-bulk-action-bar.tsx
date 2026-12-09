@@ -6,12 +6,20 @@ import { cn } from "@/shared/utils/utils";
 
 interface CustomerBulkActionBarProps {
   readonly selectedCount: number;
+  /** Total matching customers to offer selecting; omit to hide the offer. */
+  readonly selectAllCount?: number;
+  readonly onSelectAll: () => void;
+  /** True while the customers being acted on are still loading. */
+  readonly reassignDisabled: boolean;
   readonly onReassign: () => void;
   readonly onClear: () => void;
 }
 
 export function CustomerBulkActionBar({
   selectedCount,
+  selectAllCount,
+  onSelectAll,
+  reassignDisabled,
   onReassign,
   onClear,
 }: Readonly<CustomerBulkActionBarProps>) {
@@ -28,6 +36,18 @@ export function CustomerBulkActionBar({
         <p className="min-w-0 shrink truncate text-sm font-medium text-foreground tabular-nums">
           {m.customers_bulk_selected({ count: selectedCount })}
         </p>
+        {selectAllCount === undefined ? null : (
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            className="shrink-0 px-0"
+            onClick={onSelectAll}
+            data-testid="customers-select-all-matching-button"
+          >
+            {m.customers_bulk_select_all_matching({ count: selectAllCount })}
+          </Button>
+        )}
         <span aria-hidden className="h-6 w-px shrink-0 bg-border" />
         <Button
           type="button"
@@ -36,6 +56,8 @@ export function CustomerBulkActionBar({
             "size-9 p-0 md:h-9 md:w-auto md:min-w-0 md:justify-start md:gap-1.5 md:px-4",
           )}
           onClick={onReassign}
+          disabled={reassignDisabled}
+          aria-busy={reassignDisabled}
           aria-label={m.customers_bulk_reassign()}
           data-testid="customers-reassign-button"
         >

@@ -24,12 +24,15 @@ describe("menstrual cycle selectors", () => {
   it("keeps the original local cycle start date after storing a UTC-normalized DateTime", () => {
     const localMidnightIso = new Date(2026, 4, 12, 0, 0).toISOString();
 
-    const summary = selectLatestMenstrualCycle([
-      buildObservation({
-        effectiveDateTime: localMidnightIso,
-        valueDateTime: localMidnightIso,
-      }),
-    ]);
+    const summary = selectLatestMenstrualCycle(
+      [
+        buildObservation({
+          effectiveDateTime: localMidnightIso,
+          valueDateTime: localMidnightIso,
+        }),
+      ],
+      undefined,
+    );
 
     expect(summary?.startDate).toBe("2026-05-12");
   });

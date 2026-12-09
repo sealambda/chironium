@@ -122,7 +122,8 @@ const ABATED_STATUSES: ReadonlySet<ConditionClinicalStatus> = new Set([
   "RESOLVED",
 ]);
 
-function buildConditionInput(data: ConditionFormInput) {
+/** Dates are read as calendar days in `timeZone`, the organization's. */
+function buildConditionInput(data: ConditionFormInput, timeZone: string | undefined) {
   const abated = ABATED_STATUSES.has(data.clinicalStatus);
   return {
     clinicalStatus: data.clinicalStatus,
@@ -130,8 +131,8 @@ function buildConditionInput(data: ConditionFormInput) {
     code: { text: data.name },
     // Send explicit null for cleared dates (and for abatement when status flips back to active),
     // since graphql-request omits `undefined` and would otherwise leave previous values intact.
-    onsetDateTime: toDateTimeStart(data.onsetDate) ?? null,
-    abatementDateTime: abated ? (toDateTimeStart(data.abatementDate) ?? null) : null,
+    onsetDateTime: toDateTimeStart(data.onsetDate, timeZone) ?? null,
+    abatementDateTime: abated ? (toDateTimeStart(data.abatementDate, timeZone) ?? null) : null,
   };
 }
 
@@ -140,10 +141,11 @@ export async function updateCondition(
   id: string,
   data: ConditionFormInput,
   organizationId: string,
+  timeZone: string | undefined,
 ): Promise<void> {
   const result = await requestGraphql({
     document: UpdateConditionMutation,
-    variables: { id, input: buildConditionInput(data) },
+    variables: { id, input: buildConditionInput(data, timeZone) },
     organizationId,
   });
   unwrapMutationResult(result.updateCondition, "Failed to update condition.");

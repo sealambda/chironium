@@ -87,6 +87,45 @@ defmodule Chironium.CRM.PersonVisibilityTest do
       assert MapSet.equal?(visible_ids, MapSet.new([patient_assigned.person_id]))
     end
 
+    test "practitioner can filter by finished plans and load the latest plan", ctx do
+      practitioner_user = generate(user())
+      create_membership(ctx.organization.id, practitioner_user.id, :member)
+
+      practitioner = create_practitioner(ctx, "Dr Plans")
+      grant_practitioner(ctx, practitioner_user.id, practitioner.id)
+
+      patient = create_patient_with_person(ctx)
+      care_team = create_care_team(ctx, patient, :active, "Plans team")
+      add_participant(ctx, care_team, practitioner)
+
+      plan = generate(plan(tenant: ctx.tenant, authorize?: false))
+
+      subscription =
+        Chironium.Subscriptions.Subscription
+        |> Ash.Changeset.for_create(
+          :create,
+          %{subscriber_id: patient.person_id, plan_id: plan.id},
+          tenant: ctx.tenant,
+          authorize?: false
+        )
+        |> Ash.create!()
+
+      actor = enrich_actor(practitioner_user, ctx.tenant)
+
+      [person] =
+        Chironium.CRM.Person
+        |> Ash.Query.for_read(:list, %{hide_finished_plans: true},
+          actor: actor,
+          tenant: ctx.tenant
+        )
+        |> Ash.Query.load(:latest_subscription)
+        |> Ash.read!(page: [limit: 100])
+        |> Map.fetch!(:results)
+
+      assert person.id == patient.person_id
+      assert person.latest_subscription.id == subscription.id
+    end
+
     test "practitioner sees nothing when their care team is inactive", ctx do
       practitioner_user = generate(user())
       create_membership(ctx.organization.id, practitioner_user.id, :member)

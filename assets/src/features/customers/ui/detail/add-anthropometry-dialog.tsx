@@ -51,7 +51,7 @@ export function AddAnthropometryDialog({
   const queryClient = useQueryClient();
 
   const form = useForm({
-    defaultValues: buildAnthropometryFormDefaults(latestAnthropometry),
+    defaultValues: buildAnthropometryFormDefaults(latestAnthropometry, selectedOrg?.timezone),
     onSubmit: async ({ value }) => {
       const input = toAnthropometryValuesInput(value);
       if (!hasAnthropometryValues(input)) {
@@ -66,11 +66,11 @@ export function AddAnthropometryDialog({
 
       setSaving(true);
       try {
-        await logAnthropometry(data, patientId, selectedOrg?.id ?? "");
+        await logAnthropometry(data, patientId, selectedOrg?.id ?? "", selectedOrg?.timezone);
         await invalidatePersonDetail(queryClient, personId);
         toast.success(m.anthropometry_add_success());
         setOpen(false);
-        form.reset(buildAnthropometryFormDefaults(latestAnthropometry));
+        form.reset(buildAnthropometryFormDefaults(latestAnthropometry, selectedOrg?.timezone));
       } catch {
         toast.error(m.onboarding_error());
       } finally {
@@ -90,7 +90,7 @@ export function AddAnthropometryDialog({
     }
 
     didResetOnOpen.current = true;
-    form.reset(buildAnthropometryFormDefaults(latestAnthropometry));
+    form.reset(buildAnthropometryFormDefaults(latestAnthropometry, selectedOrg?.timezone));
   }, [form, latestAnthropometry, open]);
 
   const initialShowMore = hasAdvancedAnthropometryValues(latestAnthropometry);

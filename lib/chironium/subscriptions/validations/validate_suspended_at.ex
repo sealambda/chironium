@@ -3,16 +3,18 @@ defmodule Chironium.Subscriptions.Validations.ValidateSuspendedAt do
   Validates the `:suspended_at` argument on the `:suspend` action:
 
   - Must not be before the subscription's `start_date`.
-  - Must not be in the future.
+  - Must not be in the future, by the organization's calendar.
   """
 
   use Ash.Resource.Validation
+
+  alias Chironium.Accounts.OrganizationCalendar
 
   @impl true
   def validate(changeset, _opts, _context) do
     suspended_at = Ash.Changeset.get_argument(changeset, :suspended_at)
     start_date = changeset.data.start_date
-    today = Date.utc_today()
+    today = OrganizationCalendar.today(changeset.tenant)
 
     cond do
       is_nil(suspended_at) ->
