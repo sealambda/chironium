@@ -31,14 +31,12 @@ import {
   DialogTrigger,
 } from "@/shared/ui/dialog";
 import { getDateLocale } from "@/shared/utils/date-locale";
-import { toDateInput } from "@/shared/utils/date-time-input";
+import { todayDateInput } from "@/shared/utils/date-time-input";
 import {
   customersQueryKeys,
   personQueryKeys,
   subscriptionPlansQueryKey,
 } from "@/shared/utils/query-keys";
-
-const todayIso = (): string => toDateInput(new Date());
 
 type BadgeVariant = "success" | "warning" | "secondary" | "destructive" | "outline";
 
@@ -118,7 +116,7 @@ export function EditSubscriptionDialog({
   const initialValues = useMemo(
     () => ({
       planId: currentSubscription?.plan?.id ?? "",
-      startDate: currentSubscription?.startDate ?? todayIso(),
+      startDate: currentSubscription?.startDate ?? todayDateInput(selectedOrg?.timezone),
     }),
     [currentSubscription],
   );
@@ -139,9 +137,6 @@ export function EditSubscriptionDialog({
       }),
       queryClient.invalidateQueries({
         queryKey: customersQueryKeys.personsPrefix(organizationId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: customersQueryKeys.subscriptions(organizationId),
       }),
     ]);
   };

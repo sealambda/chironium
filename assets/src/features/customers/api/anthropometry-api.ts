@@ -94,9 +94,10 @@ export async function logAnthropometry(
   data: AnthropometryFormData,
   subjectId: string,
   organizationId: string,
+  timeZone: string | undefined,
 ): Promise<void> {
   const effectiveDateTime =
-    toDateTimeInput(data.effectiveDate, data.effectiveTime) ?? new Date().toISOString();
+    toDateTimeInput(data.effectiveDate, data.effectiveTime, timeZone) ?? new Date().toISOString();
 
   const fields: {
     key: AnthropometryMeasureKey;
@@ -238,9 +239,10 @@ export async function updateAnthropometryEntry(
   data: AnthropometryUpdateInput,
   subjectId: string,
   organizationId: string,
+  timeZone: string | undefined,
 ): Promise<void> {
   const effectiveDateTime =
-    toDateTimeInput(data.effectiveDate, data.effectiveTime) ||
+    toDateTimeInput(data.effectiveDate, data.effectiveTime, timeZone) ||
     snapshot.date ||
     new Date().toISOString();
   const updates: Promise<void>[] = [];

@@ -10,8 +10,10 @@ import {
 import type { FeedActor } from "@/features/customers/types/feed-actor";
 import { formatDayLabelFromIso } from "@/features/customers/utils/activity-feed-dates";
 import * as m from "@/paraglide/messages";
+import { useOrg } from "@/shared/session/use-org";
 import { Avatar, AvatarFallback, AvatarGroup } from "@/shared/ui/avatar";
 import { getDateLocale } from "@/shared/utils/date-locale";
+import { inZone } from "@/shared/utils/date-time-input";
 import { getInitials } from "@/shared/utils/name-utils";
 import { cn } from "@/shared/utils/utils";
 
@@ -47,9 +49,9 @@ export function FeedEventCard({
   isFuture = false,
   children,
 }: Readonly<FeedEventCardProps>) {
-  const locale = getDateLocale();
-  const relative = formatDayLabelFromIso(date);
-  const absolute = format(parseISO(date), "PP", { locale });
+  const timeZone = useOrg().selectedOrg?.timezone;
+  const relative = formatDayLabelFromIso(date, timeZone);
+  const absolute = format(parseISO(date), "PP", { locale: getDateLocale(), ...inZone(timeZone) });
 
   const primaryActor = actors?.[0];
   const showAvatarGroup = (actors?.length ?? 0) > 1;

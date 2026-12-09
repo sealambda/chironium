@@ -1,15 +1,39 @@
+import type { CustomerListFilters } from "@/features/customers/model/person-filter-preferences";
 import { graphql, type ResultOf } from "@/graphql";
 import { unwrapMutationResult } from "@/shared/api/error-utils";
 import { requestGraphql } from "@/shared/api/graphql";
-import type { SubscriptionListItem } from "@/shared/types/subscriptions";
+import {
+  type SubscriptionListItem,
+  SubscriptionListItemFragment,
+} from "@/shared/types/subscriptions";
 
 import type { PersonFormData } from "./patients-api";
 
 // ─── Queries ─────────────────────────────────────────────────────────
 
-const ListPersonsQuery = graphql(`
-  query ListPersons($first: Int, $sort: [PersonSortInput], $unassigned: Boolean) {
-    listPersons(first: $first, sort: $sort, unassigned: $unassigned) {
+const ListPersonsQuery = graphql(
+  `
+  query ListPersons(
+    $first: Int
+    $after: String
+    $sort: [PersonSortInput]
+    $unassigned: Boolean
+    $practitionerId: ID
+    $hideFinishedPlans: Boolean
+    $search: String
+    $withCount: Boolean!
+  ) {
+    listPersons(
+      first: $first
+      after: $after
+      sort: $sort
+      unassigned: $unassigned
+      practitionerId: $practitionerId
+      hideFinishedPlans: $hideFinishedPlans
+      search: $search
+    ) {
+      count @include(if: $withCount)
+      endKeyset
       results {
         id
         name {
@@ -22,7 +46,20 @@ const ListPersonsQuery = graphql(`
         }
         birthDate
         gender
+        latestSubscription {
+          ...SubscriptionListItem
+        }
       }
+    }
+  }
+`,
+  [SubscriptionListItemFragment],
+);
+
+const CountPersonsQuery = graphql(`
+  query CountPersons {
+    listPersons(first: 1) {
+      count
     }
   }
 `);
@@ -36,7 +73,6 @@ export const personListSortOption = [
   "familyNameDesc",
 ] as const;
 export type PersonListSortOption = (typeof personListSortOption)[number];
-export type PersonAssignmentFilter = "all" | "unassigned";
 
 const SORT_MORE_RECENT_FIRST = [{ field: "ID" as const, order: "DESC" as const }];
 const SORT_LESS_RECENT_FIRST = [{ field: "ID" as const, order: "ASC" as const }];
@@ -91,64 +127,81 @@ const UpdatePersonMutation = graphql(`
 
 // ─── Types ───────────────────────────────────────────────────────────
 
-/** A person record from the list query. */
-export type Person = NonNullable<
+type PersonListRow = NonNullable<
   NonNullable<ResultOf<typeof ListPersonsQuery>["listPersons"]>["results"]
 >[number];
 
-/** A person optionally enriched with their most recent subscription. */
+/** A person's demographics and contact details, shared by the list and detail views. */
+export type Person = Omit<PersonListRow, "latestSubscription">;
+
+/** A person with their most recent subscription, if any. */
 export interface CustomerListItem {
   person: Person;
   subscription?: SubscriptionListItem;
 }
 
+/** One page of the customers list. */
+export interface PersonPage {
+  items: CustomerListItem[];
+  /** Total matches across all pages; only the first page asks for it. */
+  count: number | null;
+  /** Cursor for the next page; null on the last page. */
+  nextCursor: string | null;
+}
+
 // ─── Functions ───────────────────────────────────────────────────────
 
-/** Fetch all persons for the organization. */
-export async function fetchPersons(
-  organizationId: string,
-  sort: PersonListSortOption = "moreRecent",
-  assignmentFilter: PersonAssignmentFilter = "all",
-): Promise<Person[]> {
-  if (!organizationId) {
-    return [];
-  }
+const PERSONS_PAGE_SIZE = 50;
 
+/** Fetch one page of persons matching the list filters and search, starting after `cursor`. */
+export async function fetchPersonPage(
+  organizationId: string,
+  {
+    sort,
+    filters,
+    search,
+    cursor,
+  }: {
+    sort: PersonListSortOption;
+    filters: CustomerListFilters;
+    search: string;
+    cursor: string | null;
+  },
+): Promise<PersonPage> {
+  const { assignment } = filters;
   const result = await requestGraphql({
     document: ListPersonsQuery,
     variables: {
-      first: 250,
+      first: PERSONS_PAGE_SIZE,
+      after: cursor ?? undefined,
       sort: getPersonApiSort(sort),
-      unassigned: assignmentFilter === "unassigned" ? true : undefined,
+      unassigned: assignment?.kind === "unassigned" || undefined,
+      practitionerId: assignment?.kind === "practitioner" ? assignment.id : undefined,
+      hideFinishedPlans: filters.hideFinishedPlans || undefined,
+      search: search || undefined,
+      withCount: cursor === null,
     },
     organizationId,
   });
 
-  return result.listPersons?.results ?? [];
+  const persons = result.listPersons?.results ?? [];
+  const endKeyset = result.listPersons?.endKeyset ?? null;
+
+  return {
+    items: persons.map(({ latestSubscription, ...person }) => ({
+      person,
+      subscription: latestSubscription ?? undefined,
+    })),
+    count: result.listPersons?.count ?? null,
+    // A short page is the last one, so skip the extra empty request.
+    nextCursor: persons.length < PERSONS_PAGE_SIZE ? null : endKeyset,
+  };
 }
 
-/**
- * Merge a flat persons list with a flat subscriptions list while preserving
- * the original persons ordering from the backend. Where a person has multiple
- * subscriptions, the most-recent one (first in list when sorted START_DATE DESC)
- * is kept.
- */
-export function mergePersonsWithSubscriptions(
-  persons: Person[],
-  subscriptions: SubscriptionListItem[],
-): CustomerListItem[] {
-  // Index subscriptions by subscriberId for O(1) lookup; keep only the most recent.
-  const subsByPersonId = new Map<string, SubscriptionListItem>();
-  for (const sub of subscriptions) {
-    if (sub.subscriberId && !subsByPersonId.has(sub.subscriberId)) {
-      subsByPersonId.set(sub.subscriberId, sub);
-    }
-  }
-
-  return persons.map((person) => ({
-    person,
-    subscription: subsByPersonId.get(person.id),
-  }));
+/** Count every person in the organization, ignoring list filters. */
+export async function countPersons(organizationId: string): Promise<number> {
+  const result = await requestGraphql({ document: CountPersonsQuery, organizationId });
+  return result.listPersons?.count ?? 0;
 }
 
 /** Update a person's demographics and contact info. */

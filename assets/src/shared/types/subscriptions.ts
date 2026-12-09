@@ -2,25 +2,18 @@ import { graphql, type ResultOf } from "@/graphql";
 
 // ─── Queries ─────────────────────────────────────────────────────────
 
-export const ListSubscriptionsQuery = graphql(`
-  query ListSubscriptions($first: Int) {
-    listSubscriptions(
-      first: $first
-      sort: [{ field: START_DATE, order: DESC }]
-    ) {
-      results {
-        id
-        state
-        startDate
-        effectiveEndDate
-        subscriberId
-        plan {
-          id
-          duration {
-            value
-            code
-          }
-        }
+/** Fields the customers list needs to show a person's latest plan. */
+export const SubscriptionListItemFragment = graphql(`
+  fragment SubscriptionListItem on PlanSubscription @_unmask {
+    id
+    state
+    startDate
+    effectiveEndDate
+    plan {
+      id
+      duration {
+        value
+        code
       }
     }
   }
@@ -196,10 +189,8 @@ export const DeleteSubscriptionPauseMutation = graphql(`
 
 // ─── Types ───────────────────────────────────────────────────────────
 
-/** Subscription with state, start date, subscriber ID, and plan duration. Used for list merging. */
-export type SubscriptionListItem = NonNullable<
-  NonNullable<ResultOf<typeof ListSubscriptionsQuery>["listSubscriptions"]>["results"]
->[number];
+/** Subscription with state, start date, and plan duration, as shown in the customers list. */
+export type SubscriptionListItem = ResultOf<typeof SubscriptionListItemFragment>;
 
 /** Subscription record with state, start date, and plan duration. */
 export type SubscriptionRecord = NonNullable<

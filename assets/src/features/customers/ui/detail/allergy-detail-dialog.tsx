@@ -48,7 +48,10 @@ interface AllergyFormValues {
   onsetPeriodEnd: string;
 }
 
-function itemToFormValues(item: AllergyIntoleranceItem): AllergyFormValues {
+function itemToFormValues(
+  item: AllergyIntoleranceItem,
+  timeZone: string | undefined,
+): AllergyFormValues {
   let onsetMode: AllergyFormValues["onsetMode"] = "none";
   if (item.onsetDateTime) {
     onsetMode = "date";
@@ -65,11 +68,11 @@ function itemToFormValues(item: AllergyIntoleranceItem): AllergyFormValues {
     verificationStatus:
       (item.verificationStatus as AllergyFormValues["verificationStatus"]) ?? "CONFIRMED",
     onsetMode,
-    onsetDateTime: isoToDateInput(item.onsetDateTime),
+    onsetDateTime: isoToDateInput(item.onsetDateTime, timeZone),
     onsetAgeValue: item.onsetAge?.value === undefined ? "" : String(item.onsetAge.value),
     onsetAgeUnit: "A",
-    onsetPeriodStart: isoToDateInput(item.onsetPeriod?.start),
-    onsetPeriodEnd: isoToDateInput(item.onsetPeriod?.end),
+    onsetPeriodStart: isoToDateInput(item.onsetPeriod?.start, timeZone),
+    onsetPeriodEnd: isoToDateInput(item.onsetPeriod?.end, timeZone),
   };
 }
 
@@ -143,7 +146,8 @@ export function AllergyDetailDialog({
   const orgId = organizationId || selectedOrg?.id || "";
 
   const form = useForm({
-    defaultValues: mode === "edit" && item ? itemToFormValues(item) : EMPTY_VALUES,
+    defaultValues:
+      mode === "edit" && item ? itemToFormValues(item, selectedOrg?.timezone) : EMPTY_VALUES,
     onSubmit: async ({ value }) => {
       if (!value.name.trim()) {
         return;
@@ -156,10 +160,15 @@ export function AllergyDetailDialog({
             toast.error(m.onboarding_error());
             return;
           }
-          await createAllergyIntolerance(toApiInput(value), patientId, orgId);
+          await createAllergyIntolerance(
+            toApiInput(value),
+            patientId,
+            orgId,
+            selectedOrg?.timezone,
+          );
           toast.success(m.allergy_intolerance_add_success());
         } else if (item) {
-          await updateAllergyIntolerance(item.id, toApiInput(value), orgId);
+          await updateAllergyIntolerance(item.id, toApiInput(value), orgId, selectedOrg?.timezone);
           toast.success(m.allergy_intolerance_edit_success());
         }
         await invalidatePersonDetail(queryClient, personId);

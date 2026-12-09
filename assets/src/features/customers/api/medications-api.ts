@@ -136,9 +136,10 @@ export async function updateMedication(
   id: string,
   data: MedicationFormInput,
   organizationId: string,
+  timeZone: string | undefined,
 ): Promise<void> {
-  const start = toDateTimeStart(data.startDate) ?? null;
-  const end = data.course === "past" ? (toDateTimeEnd(data.endDate) ?? null) : null;
+  const start = toDateTimeStart(data.startDate, timeZone) ?? null;
+  const end = data.course === "past" ? (toDateTimeEnd(data.endDate, timeZone) ?? null) : null;
   const hasPeriod = start !== null || end !== null;
 
   const result = await requestGraphql({

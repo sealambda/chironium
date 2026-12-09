@@ -5,6 +5,8 @@ import type { FeedActor } from "@/features/customers/types/feed-actor";
 import { actorFromVersions, uniqueActors } from "@/features/customers/types/feed-actor";
 import type { SubscriptionRecord } from "@/shared/types/subscriptions";
 
+import { calendarDateToIso } from "./activity-feed-dates";
+
 const SUBSCRIPTION_ENDING_HORIZON_DAYS = 90;
 
 type SubscriptionPause = NonNullable<SubscriptionRecord["pauses"]>[number];
@@ -22,7 +24,11 @@ function latestClosedPause(pauses: readonly SubscriptionPause[]): SubscriptionPa
   }, null);
 }
 
-function pauseEvents(subscription: SubscriptionRecord, actor: SubscriptionActor): FeedEvent[] {
+function pauseEvents(
+  subscription: SubscriptionRecord,
+  actor: SubscriptionActor,
+  timeZone: string | undefined,
+): FeedEvent[] {
   const pauses = subscription.pauses ?? [];
   const latestClosed = latestClosedPause(pauses);
   const events: FeedEvent[] = [];
@@ -31,7 +37,7 @@ function pauseEvents(subscription: SubscriptionRecord, actor: SubscriptionActor)
     events.push({
       kind: "subscription",
       id: `${pause.id}-paused`,
-      date: `${pause.startDate}T00:00:00.000Z`,
+      date: calendarDateToIso(pause.startDate, timeZone),
       actors: uniqueActors([actor]),
       variant: "paused",
       payload: subscription,
@@ -46,7 +52,7 @@ function pauseEvents(subscription: SubscriptionRecord, actor: SubscriptionActor)
     events.push({
       kind: "subscription",
       id: `${pause.id}-${isCancellation ? "cancelled" : "resumed"}`,
-      date: `${pause.endDate}T00:00:00.000Z`,
+      date: calendarDateToIso(pause.endDate, timeZone),
       actors: uniqueActors([actor]),
       variant: isCancellation ? "cancelled" : "resumed",
       payload: subscription,
@@ -61,12 +67,13 @@ function finishEvent(
   subscription: SubscriptionRecord,
   actor: SubscriptionActor,
   horizon: Date,
+  timeZone: string | undefined,
 ): FeedEvent | null {
   if (subscription.state !== "active" || !subscription.effectiveEndDate) {
     return null;
   }
 
-  const endIso = `${subscription.effectiveEndDate}T00:00:00.000Z`;
+  const endIso = calendarDateToIso(subscription.effectiveEndDate, timeZone);
   if (parseISO(endIso) > horizon) {
     return null;
   }
@@ -84,6 +91,7 @@ function finishEvent(
 export function normalizeSubscriptions(
   subscriptions: SubscriptionRecord[],
   personName: string | null | undefined,
+  timeZone?: string,
 ): FeedEvent[] {
   const horizon = addDays(new Date(), SUBSCRIPTION_ENDING_HORIZON_DAYS);
   const events: FeedEvent[] = [];
@@ -107,16 +115,16 @@ export function normalizeSubscriptions(
       events.push({
         kind: "subscription",
         id: `${subscription.id}-started`,
-        date: `${subscription.startDate}T00:00:00.000Z`,
+        date: calendarDateToIso(subscription.startDate, timeZone),
         actors: uniqueActors([actor]),
         variant: "started",
         payload: subscription,
       });
     }
 
-    events.push(...pauseEvents(subscription, actor));
+    events.push(...pauseEvents(subscription, actor, timeZone));
 
-    const finished = finishEvent(subscription, actor, horizon);
+    const finished = finishEvent(subscription, actor, horizon, timeZone);
     if (finished) {
       events.push(finished);
     }

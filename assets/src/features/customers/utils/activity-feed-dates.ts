@@ -1,27 +1,34 @@
-import { format, formatDistanceStrict, isToday, parseISO, startOfDay } from "date-fns";
+import { formatDistanceStrict, parseISO } from "date-fns";
 
 import * as m from "@/paraglide/messages";
 import { getDateLocale } from "@/shared/utils/date-locale";
+import { isoToDateInput, toDateTimeStart, todayDateInput } from "@/shared/utils/date-time-input";
 
-export function toIsoDateString(isoTimestamp: string) {
-  return format(parseISO(isoTimestamp), "yyyy-MM-dd");
+/**
+ * Places a calendar date ("2026-10-20") at its midnight in `timeZone`, so the feed shows it on
+ * that day. A UTC timestamp keeps the feed's sorting a plain string comparison.
+ */
+export function calendarDateToIso(date: string, timeZone: string | undefined) {
+  return new Date(toDateTimeStart(date, timeZone) ?? date).toISOString();
 }
 
-function formatRelativeDayFromIso(isoTimestamp: string) {
-  const today = startOfDay(new Date());
-  const target = startOfDay(parseISO(toIsoDateString(isoTimestamp)));
+/** The calendar day of a timestamp in `timeZone`, or in the browser's zone without one. */
+export function toIsoDateString(isoTimestamp: string, timeZone?: string) {
+  return isoToDateInput(isoTimestamp, timeZone);
+}
 
-  return formatDistanceStrict(target, today, {
+/** Returns the localized "Today" label for dates that fall on today, or a relative day string otherwise. */
+export function formatDayLabelFromIso(isoTimestamp: string, timeZone?: string): string {
+  const day = toIsoDateString(isoTimestamp, timeZone);
+  const today = todayDateInput(timeZone);
+  if (day === today) {
+    return m.activity_today();
+  }
+
+  // Both are plain calendar dates, so comparing them as local midnights counts whole days.
+  return formatDistanceStrict(parseISO(day), parseISO(today), {
     addSuffix: true,
     unit: "day",
     locale: getDateLocale(),
   });
-}
-
-/** Returns the localized "Today" label for dates that fall on today, or a relative day string otherwise. */
-export function formatDayLabelFromIso(isoTimestamp: string): string {
-  if (isToday(parseISO(toIsoDateString(isoTimestamp)))) {
-    return m.activity_today();
-  }
-  return formatRelativeDayFromIso(isoTimestamp);
 }

@@ -111,7 +111,7 @@ export function AddConditionsDialog({
   const { selectedOrg } = useOrg();
   const queryClient = useQueryClient();
 
-  const today = todayDateInput();
+  const today = todayDateInput(selectedOrg?.timezone);
   const needsAbatementDate = isAbatedStatus(clinicalStatus);
   const dateErrors = getConditionDateErrors({
     onsetDate,
@@ -142,8 +142,10 @@ export function AddConditionsDialog({
       await createConditionsFromTags(tags.tags, patientId, selectedOrg?.id ?? "", {
         clinicalStatus,
         verificationStatus: "CONFIRMED",
-        onsetDateTime: toDateTimeStart(onsetDate),
-        abatementDateTime: needsAbatementDate ? toDateTimeStart(abatementDate) : undefined,
+        onsetDateTime: toDateTimeStart(onsetDate, selectedOrg?.timezone),
+        abatementDateTime: needsAbatementDate
+          ? toDateTimeStart(abatementDate, selectedOrg?.timezone)
+          : undefined,
       });
 
       await invalidatePersonDetail(queryClient, personId);

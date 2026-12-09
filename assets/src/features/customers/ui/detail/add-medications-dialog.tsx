@@ -69,9 +69,10 @@ function buildEffectivePeriod(
   courseState: MedicationCourseState,
   startDate: string,
   endDate: string,
+  timeZone: string | undefined,
 ): MedicationCreateOptions["effectivePeriod"] {
-  const start = toDateTimeStart(startDate);
-  const end = courseState === "past" ? toDateTimeEnd(endDate) : undefined;
+  const start = toDateTimeStart(startDate, timeZone);
+  const end = courseState === "past" ? toDateTimeEnd(endDate, timeZone) : undefined;
 
   if (!start && !end) {
     return undefined;
@@ -108,7 +109,7 @@ export function AddMedicationsDialog({
   const { selectedOrg } = useOrg();
   const queryClient = useQueryClient();
 
-  const today = todayDateInput();
+  const today = todayDateInput(selectedOrg?.timezone);
   const dateErrors = getMedicationDateErrors({
     courseState,
     startDate,
@@ -137,7 +138,12 @@ export function AddMedicationsDialog({
     try {
       await createMedicationsFromTags(tags.tags, patientId, selectedOrg?.id ?? "", {
         status: "RECORDED",
-        effectivePeriod: buildEffectivePeriod(courseState, startDate, endDate),
+        effectivePeriod: buildEffectivePeriod(
+          courseState,
+          startDate,
+          endDate,
+          selectedOrg?.timezone,
+        ),
       });
 
       await invalidatePersonDetail(queryClient, personId);

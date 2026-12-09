@@ -1,5 +1,3 @@
-import { isFuture, isToday, parseISO } from "date-fns";
-
 import type { AllergyIntoleranceItem } from "@/features/customers/api/allergy-intolerance-api";
 import type { AnthropometricSnapshot } from "@/features/customers/api/anthropometry-api";
 import type { ConditionItem } from "@/features/customers/api/condition-api";
@@ -40,6 +38,7 @@ import { normalizeSubscriptions } from "@/features/customers/utils/activity-feed
 import type { QuestionnaireResponseRecord } from "@/features/questionnaires/api/questionnaire-responses-api";
 import type { PatientTask } from "@/features/tasks/api/tasks-api";
 import type { SubscriptionRecord } from "@/shared/types/subscriptions";
+import { todayDateInput } from "@/shared/utils/date-time-input";
 
 interface BuildActivityFeedEventsInput {
   observations: ObservationsPage | undefined;
@@ -59,6 +58,8 @@ interface BuildActivityFeedEventsInput {
   personName?: string | null;
   /** Reference time for statuses that depend on it, such as an expired link. */
   now?: Date;
+  /** The organization's, which decides the day plan and goal dates fall on. */
+  timeZone?: string;
 }
 
 export function buildActivityFeedEvents({
@@ -78,12 +79,13 @@ export function buildActivityFeedEvents({
   activeFilter,
   personName,
   now = new Date(),
+  timeZone,
 }: BuildActivityFeedEventsInput): FeedEvent[] {
   const events = [
     ...normalizeObservations(observations, personName),
     ...normalizeTasks(tasks, personName, now),
-    ...normalizeGoals(goals, personName),
-    ...normalizeSubscriptions(subscriptions, personName),
+    ...normalizeGoals(goals, personName, timeZone),
+    ...normalizeSubscriptions(subscriptions, personName, timeZone),
     ...normalizeAnthropometry(anthropometry, personName),
     ...normalizeConditions(conditions, personName),
     ...normalizeAllergyIntolerances(allergyIntolerances, personName),
@@ -99,12 +101,14 @@ export function buildActivityFeedEvents({
   return filtered.sort((left, right) => right.date.localeCompare(left.date));
 }
 
-export function groupFeedEventsByDate(events: FeedEvent[]): FeedDateGroup[] {
+/** Groups events by their day in `timeZone`, the organization's. */
+export function groupFeedEventsByDate(events: FeedEvent[], timeZone?: string): FeedDateGroup[] {
   const map = new Map<string, FeedDateGroup>();
+  const todayDate = todayDateInput(timeZone);
 
   for (const event of events) {
-    const isoDate = toIsoDateString(event.date);
-    const today = isToday(parseISO(isoDate));
+    const isoDate = toIsoDateString(event.date, timeZone);
+    const today = isoDate === todayDate;
     const group = map.get(isoDate);
 
     if (group) {
@@ -114,10 +118,10 @@ export function groupFeedEventsByDate(events: FeedEvent[]): FeedDateGroup[] {
 
     map.set(isoDate, {
       isoDate,
-      label: formatDayLabelFromIso(isoDate),
+      label: formatDayLabelFromIso(isoDate, timeZone),
       events: [event],
       isToday: today,
-      isFuture: !today && isFuture(parseISO(isoDate)),
+      isFuture: isoDate > todayDate,
     });
   }
 

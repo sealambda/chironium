@@ -31,17 +31,18 @@ export function EditObservationDialog({
   const [effectiveDate, setEffectiveDate] = useState("");
   const [effectiveTime, setEffectiveTime] = useState("");
   const { selectedOrg } = useOrg();
+  const timeZone = selectedOrg?.timezone;
   const queryClient = useQueryClient();
 
   // Reset form to the observation's raw markdown each time the dialog opens.
   useEffect(() => {
     if (open) {
       setBody(observation.valueString ?? "");
-      const defaults = isoToDateTimeInputParts(observation.effectiveDateTime);
+      const defaults = isoToDateTimeInputParts(observation.effectiveDateTime, timeZone);
       setEffectiveDate(defaults.date);
       setEffectiveTime(defaults.time);
     }
-  }, [open, observation]);
+  }, [open, observation, timeZone]);
 
   const handleSubmit = async () => {
     if (!body.trim()) {
@@ -54,6 +55,7 @@ export function EditObservationDialog({
         observation.id,
         { body: body.trim(), effectiveDate, effectiveTime },
         selectedOrg?.id ?? "",
+        timeZone,
       );
       await invalidatePersonDetail(queryClient, personId);
       toast.success(m.observations_edit_success());

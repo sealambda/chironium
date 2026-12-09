@@ -6,9 +6,7 @@ import {
   CreateSubscriptionMutation,
   DeleteSubscriptionPauseMutation,
   ListSubscriptionPlansQuery,
-  ListSubscriptionsQuery,
   ResumeSubscriptionMutation,
-  type SubscriptionListItem,
   type SubscriptionPlan,
   type SubscriptionRecord,
   SubscriptionsByPersonQuery,
@@ -29,21 +27,6 @@ type UpdateSubscriptionPauseInput = NonNullable<
 >;
 
 // ─── Functions ───────────────────────────────────────────────────────
-
-/** Fetch all subscriptions for an organization, sorted by start date descending. */
-export async function fetchSubscriptions(organizationId: string): Promise<SubscriptionListItem[]> {
-  if (!organizationId) {
-    return [];
-  }
-
-  const result = await requestGraphql({
-    document: ListSubscriptionsQuery,
-    variables: { first: 250 },
-    organizationId,
-  });
-
-  return result.listSubscriptions?.results ?? [];
-}
 
 /** Fetch subscription history for a person, sorted by newest record first. */
 export async function fetchSubscriptionsByPerson(

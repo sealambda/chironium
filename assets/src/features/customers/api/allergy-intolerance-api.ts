@@ -134,7 +134,8 @@ export interface AllergyIntoleranceFormInput {
   onsetPeriod?: { start?: string; end?: string };
 }
 
-function buildAllergyInput(data: AllergyIntoleranceFormInput) {
+/** Dates are read as calendar days in `timeZone`, the organization's. */
+function buildAllergyInput(data: AllergyIntoleranceFormInput, timeZone: string | undefined) {
   // Always include all three onset fields so switching modes (especially to `none`)
   // clears the previously-set onset values instead of silently keeping them.
   let onsetDateTime: string | null = null;
@@ -142,7 +143,7 @@ function buildAllergyInput(data: AllergyIntoleranceFormInput) {
   let onsetPeriod: { start: string | null; end: string | null } | null = null;
 
   if (data.onsetMode === "date") {
-    onsetDateTime = toDateTimeStart(data.onsetDateTime ?? "") ?? null;
+    onsetDateTime = toDateTimeStart(data.onsetDateTime ?? "", timeZone) ?? null;
   } else if (data.onsetMode === "age" && data.onsetAge?.value) {
     onsetAge = {
       value: data.onsetAge.value,
@@ -151,8 +152,8 @@ function buildAllergyInput(data: AllergyIntoleranceFormInput) {
     };
   } else if (data.onsetMode === "period") {
     onsetPeriod = {
-      start: toDateTimeStart(data.onsetPeriod?.start ?? "") ?? null,
-      end: toDateTimeEnd(data.onsetPeriod?.end ?? "") ?? null,
+      start: toDateTimeStart(data.onsetPeriod?.start ?? "", timeZone) ?? null,
+      end: toDateTimeEnd(data.onsetPeriod?.end ?? "", timeZone) ?? null,
     };
   }
 
@@ -174,10 +175,11 @@ export async function createAllergyIntolerance(
   data: AllergyIntoleranceFormInput,
   patientId: string,
   organizationId: string,
+  timeZone: string | undefined,
 ): Promise<void> {
   const result = await requestGraphql({
     document: CreateAllergyIntoleranceMutation,
-    variables: { input: { ...buildAllergyInput(data), patientId } },
+    variables: { input: { ...buildAllergyInput(data, timeZone), patientId } },
     organizationId,
   });
   unwrapMutationResult(
@@ -193,10 +195,11 @@ export async function updateAllergyIntolerance(
   id: string,
   data: AllergyIntoleranceFormInput,
   organizationId: string,
+  timeZone: string | undefined,
 ): Promise<void> {
   const result = await requestGraphql({
     document: UpdateAllergyIntoleranceMutation,
-    variables: { id, input: buildAllergyInput(data) },
+    variables: { id, input: buildAllergyInput(data, timeZone) },
     organizationId,
   });
   unwrapMutationResult(result.updateAllergyIntolerance, "Failed to update record.");

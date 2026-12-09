@@ -7,8 +7,9 @@ import { subscriptionSchema } from "@/features/customers/model/onboarding-schema
 import type { SubscriptionFormData } from "@/features/customers/model/subscription-form";
 import { SubscriptionFormFields } from "@/features/customers/ui/subscription/subscription-form-fields";
 import * as m from "@/paraglide/messages";
+import { useOrg } from "@/shared/session/use-org";
 import type { SubscriptionPlan } from "@/shared/types/subscriptions";
-import { toDateInput } from "@/shared/utils/date-time-input";
+import { todayDateInput } from "@/shared/utils/date-time-input";
 import { subscriptionPlansQueryKey } from "@/shared/utils/query-keys";
 
 import { StepLayout } from "./step-layout";
@@ -31,6 +32,7 @@ export function SubscriptionStep({
   onBack,
   onSaveDraft,
 }: SubscriptionStepProps) {
+  const today = todayDateInput(useOrg().selectedOrg?.timezone);
   const { data: plans = [], isLoading: plansLoading } = useQuery<SubscriptionPlan[]>({
     queryKey: subscriptionPlansQueryKey(organizationId),
     queryFn: () => fetchSubscriptionPlans(organizationId),
@@ -40,7 +42,7 @@ export function SubscriptionStep({
   const form = useForm({
     defaultValues: {
       planId: initialData?.planId ?? "",
-      startDate: initialData?.startDate ?? toDateInput(new Date()),
+      startDate: initialData?.startDate ?? today,
     },
     validators: { onSubmit: subscriptionSchema },
     onSubmit: ({ value }) => {
@@ -56,7 +58,7 @@ export function SubscriptionStep({
     },
   });
   const [planId, setPlanId] = useState(initialData?.planId ?? "");
-  const [startDate, setStartDate] = useState(initialData?.startDate ?? toDateInput(new Date()));
+  const [startDate, setStartDate] = useState(initialData?.startDate ?? today);
 
   const handleBack = () => {
     const v = form.state.values;

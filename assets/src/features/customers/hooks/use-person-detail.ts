@@ -69,12 +69,12 @@ export function usePersonDetail(personId: string) {
     [patientObservations, selectedOrg?.timezone],
   );
   const menstrualCycleData = useMemo(
-    () => selectLatestMenstrualCycle(patientObservations),
-    [patientObservations],
+    () => selectLatestMenstrualCycle(patientObservations, selectedOrg?.timezone),
+    [patientObservations, selectedOrg?.timezone],
   );
   const menstrualCycleHistoryData = useMemo(
-    () => selectMenstrualCycleHistory(patientObservations),
-    [patientObservations],
+    () => selectMenstrualCycleHistory(patientObservations, selectedOrg?.timezone),
+    [patientObservations, selectedOrg?.timezone],
   );
   const foodPreferencesHistoryData = useMemo(
     () => selectFoodPreferencesHistory(patientObservations),

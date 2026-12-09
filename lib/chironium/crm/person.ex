@@ -50,11 +50,24 @@ defmodule Chironium.CRM.Person do
     end
 
     read :list do
-      pagination keyset?: true
+      pagination keyset?: true, countable: true
 
       argument :unassigned, :boolean do
         description "When true, returns only persons with no active practitioner assignment."
         default false
+      end
+
+      argument :practitioner_id, :uuid do
+        description "Returns only persons assigned to this practitioner through an active care team."
+      end
+
+      argument :hide_finished_plans, :boolean do
+        description "When true, excludes persons whose most recent plan has finished."
+        default false
+      end
+
+      argument :search, :string do
+        description "Returns only persons whose display name contains this text, ignoring case."
       end
 
       filter expr(
@@ -68,7 +81,32 @@ defmodule Chironium.CRM.Person do
                  )
                else
                  true
-               end
+               end and
+                 if is_nil(^arg(:practitioner_id)) do
+                   true
+                 else
+                   exists(
+                     patients,
+                     exists(
+                       care_teams,
+                       status == :active and
+                         exists(
+                           participants,
+                           active == true and practitioner_id == ^arg(:practitioner_id)
+                         )
+                     )
+                   )
+                 end and
+                 if ^arg(:hide_finished_plans) do
+                   not plan_finished
+                 else
+                   true
+                 end and
+                 if is_nil(^arg(:search)) do
+                   true
+                 else
+                   contains(name_search_key, string_downcase(^arg(:search)))
+                 end
              )
     end
   end
@@ -118,6 +156,14 @@ defmodule Chironium.CRM.Person do
   relationships do
     # Not exposed publicly; used by PersonVisibleToActor to traverse care-team chains at the DB level.
     has_many :patients, Chironium.Health.Patient
+
+    has_one :latest_subscription, Chironium.Subscriptions.Subscription do
+      description "The person's subscription with the most recent start date."
+      public? true
+      from_many? true
+      destination_attribute :subscriber_id
+      sort start_date: :desc, id: :desc
+    end
   end
 
   calculations do
@@ -134,5 +180,26 @@ defmodule Chironium.CRM.Person do
       description "Lowercased key used to sort people by family name."
       public? true
     end
+
+    # Mirrors formatPersonName on the client: the first name's text, else given names and family.
+    calculate :name_search_key,
+              :string,
+              expr(
+                fragment(
+                  """
+                  lower(COALESCE(
+                    NULLIF((?)[1]->>'text', ''),
+                    concat_ws(' ',
+                      (SELECT string_agg(g, ' ') FROM jsonb_array_elements_text((?)[1]->'given') AS g),
+                      (?)[1]->>'family')
+                  ))
+                  """,
+                  name,
+                  name,
+                  name
+                )
+              )
+
+    calculate :plan_finished, :boolean, Chironium.CRM.Person.Calculations.PlanFinished
   end
 end

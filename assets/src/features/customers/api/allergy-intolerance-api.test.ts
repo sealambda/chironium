@@ -53,6 +53,7 @@ describe("allergy intolerance mutations", () => {
       },
       "patient-1",
       "org-1",
+      undefined,
     );
 
     expect(getMutationInput()).toMatchObject({
@@ -87,6 +88,7 @@ describe("allergy intolerance mutations", () => {
         },
       },
       "org-1",
+      undefined,
     );
 
     expect(getMutationInput()).toMatchObject({

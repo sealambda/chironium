@@ -35,6 +35,7 @@ describe("submitOnboarding", () => {
       "org_1",
       "user_1",
       "Rae Sun",
+      undefined,
     );
 
     expect(createPatientWithPerson).toHaveBeenCalledTimes(1);

@@ -3,8 +3,10 @@ import { Clock, MailCheck } from "lucide-react";
 
 import type { QuestionnaireLink } from "@/features/questionnaires/api/questionnaire-requests-api";
 import * as m from "@/paraglide/messages";
+import { useOrg } from "@/shared/session/use-org";
 import { ShareLinkResult } from "@/shared/ui/share-link-result";
 import { getDateLocale } from "@/shared/utils/date-locale";
+import { inZone } from "@/shared/utils/date-time-input";
 
 interface QuestionnaireLinkResultProps {
   link: QuestionnaireLink;
@@ -15,6 +17,8 @@ interface QuestionnaireLinkResultProps {
 /** A questionnaire link with its delivery and expiry notes. */
 export function QuestionnaireLinkResult({ link, replaced = false }: QuestionnaireLinkResultProps) {
   const title = link.questionnaireTitle || m.questionnaire_untitled();
+  // The organization's zone, as in the patient portal and the emails.
+  const timeZone = useOrg().selectedOrg?.timezone;
 
   return (
     <ShareLinkResult
@@ -35,7 +39,10 @@ export function QuestionnaireLinkResult({ link, replaced = false }: Questionnair
           <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
             {m.questionnaire_link_expires({
-              date: format(parseISO(link.expiresAt), "PPp", { locale: getDateLocale() }),
+              date: format(parseISO(link.expiresAt), "PPp", {
+                locale: getDateLocale(),
+                ...inZone(timeZone),
+              }),
             })}
           </span>
         </li>

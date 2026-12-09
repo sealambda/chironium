@@ -1,54 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  bulkReassignPractitionersToCustomers,
-  fetchPersonIdsByPractitioner,
-} from "@/features/customers/api/care-team-api";
+import { bulkReassignPractitionersToCustomers } from "@/features/customers/api/care-team-api";
 
 const requestGraphqlMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/shared/api/graphql", () => ({
   requestGraphql: requestGraphqlMock,
 }));
-
-describe("fetchPersonIdsByPractitioner", () => {
-  afterEach(() => {
-    requestGraphqlMock.mockReset();
-  });
-
-  it("returns personIds from care teams for the given practitioner", async () => {
-    requestGraphqlMock.mockResolvedValueOnce({
-      listCareTeams: {
-        results: [
-          { subjectPatient: { personId: "person-1" } },
-          { subjectPatient: { personId: "person-2" } },
-          { subjectPatient: null },
-        ],
-      },
-    });
-
-    const result = await fetchPersonIdsByPractitioner("org-1", "prac-1");
-
-    expect(result).toEqual(["person-1", "person-2"]);
-  });
-
-  it("returns an empty array when there are no matching care teams", async () => {
-    requestGraphqlMock.mockResolvedValueOnce({
-      listCareTeams: { results: [] },
-    });
-
-    const result = await fetchPersonIdsByPractitioner("org-1", "prac-1");
-
-    expect(result).toEqual([]);
-  });
-
-  it("returns an empty array when organizationId is empty", async () => {
-    const result = await fetchPersonIdsByPractitioner("", "prac-1");
-
-    expect(requestGraphqlMock).not.toHaveBeenCalled();
-    expect(result).toEqual([]);
-  });
-});
 
 describe("care team bulk reassignment", () => {
   afterEach(() => {
@@ -156,5 +114,42 @@ describe("care team bulk reassignment", () => {
       return vars?.input?.practitionerId === "prac-b";
     });
     expect(creates).toHaveLength(1);
+  });
+
+  it("looks people up in batches so no lookup hits the 250-row limit", async () => {
+    type Vars = { filter?: { personId?: { in: string[] }; subjectPatientId?: { in: string[] } } };
+    requestGraphqlMock.mockImplementation(({ variables }: { variables: Vars }) => {
+      const personIds = variables.filter?.personId?.in;
+      if (personIds) {
+        return Promise.resolve({
+          listPatients: { results: personIds.map((id) => ({ id: `patient-${id}`, personId: id })) },
+        });
+      }
+      const patientIds = variables.filter?.subjectPatientId?.in ?? [];
+      return Promise.resolve({
+        listCareTeams: {
+          results: patientIds.map((id) => ({
+            id: `team-${id}`,
+            status: "ACTIVE",
+            subjectPatientId: id,
+            participants: [{ id: `part-${id}`, practitionerId: "prac-b" }],
+          })),
+        },
+      });
+    });
+
+    const personIds = Array.from({ length: 120 }, (_, i) => `person-${i}`);
+    const result = await bulkReassignPractitionersToCustomers({
+      organizationId: "org-1",
+      personIds,
+      practitionerIds: ["prac-b"],
+      replaceExistingAssignments: false,
+    });
+
+    const batchSizes = requestGraphqlMock.mock.calls
+      .map((call) => (call[0] as { variables: Vars }).variables.filter?.personId?.in.length)
+      .filter((size) => size !== undefined);
+    expect(batchSizes).toEqual([50, 50, 20]);
+    expect(result.personsSkippedWithoutPatient).toEqual([]);
   });
 });

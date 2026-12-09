@@ -64,13 +64,14 @@ export async function logMenstrualCycle(
   organizationId: string,
   userId: string,
   userName: string,
+  timeZone: string | undefined,
 ): Promise<void> {
   const startDate = data.startDate.trim();
   if (!startDate) {
     return;
   }
 
-  const effectiveDateTime = toDateTimeInput(startDate, null);
+  const effectiveDateTime = toDateTimeInput(startDate, null, timeZone);
   if (!effectiveDateTime) {
     throw new Error(`Menstrual period start date "${startDate}" is not a valid date.`);
   }
@@ -118,6 +119,7 @@ export async function updateMenstrualCycle(
   organizationId: string,
   userId: string,
   userName: string,
+  timeZone: string | undefined,
 ): Promise<void> {
   const startDate = data.startDate.trim();
   if (!startDate) {
@@ -129,7 +131,7 @@ export async function updateMenstrualCycle(
     throw new Error("Menstrual cycle update failed: missing period-start observation id.");
   }
 
-  const effectiveDateTime = toDateTimeInput(startDate, null);
+  const effectiveDateTime = toDateTimeInput(startDate, null, timeZone);
   if (!effectiveDateTime) {
     throw new Error(`Menstrual period start date "${startDate}" is not a valid date.`);
   }
@@ -204,6 +206,7 @@ export async function createClinicalNoteObservations(
   notes: ClinicalNoteFormData[],
   subjectId: string,
   organizationId: string,
+  timeZone: string | undefined,
 ): Promise<void> {
   const validNotes = notes.filter((n) => n.body.trim());
 
@@ -216,7 +219,7 @@ export async function createClinicalNoteObservations(
             status: "FINAL",
             code: { text: CODES.clinicalNote },
             valueString: note.body.trim(),
-            effectiveDateTime: toDateTimeInput(note.effectiveDate, note.effectiveTime),
+            effectiveDateTime: toDateTimeInput(note.effectiveDate, note.effectiveTime, timeZone),
             subjectId,
           },
         },
@@ -249,13 +252,15 @@ export function selectObservationsList(
   };
 }
 
+/** Days follow `timeZone`, the organization's. */
 export function selectLatestMenstrualCycle(
   observations: readonly ObservationItem[] | null | undefined,
+  timeZone: string | undefined,
 ): MenstrualCycleSummary | null {
   const records = newestFirst(observations ?? []);
   const starts = records.filter((item) => item.observationType === "MENSTRUAL_PERIOD_START");
   const durations = records.filter((item) => item.observationType === "MENSTRUAL_PERIOD_DURATION");
-  const specializedSummary = summarizeFirstClassMenstrualCycle(starts, durations);
+  const specializedSummary = summarizeFirstClassMenstrualCycle(starts, durations, timeZone);
   if (specializedSummary) {
     return specializedSummary;
   }
@@ -286,6 +291,7 @@ export function selectLatestMenstrualCycle(
  */
 export function selectMenstrualCycleHistory(
   observations: readonly ObservationItem[] | null | undefined,
+  timeZone: string | undefined,
 ): MenstrualCycleEntry[] {
   const records = newestFirst(observations ?? []);
   const starts = records.filter((item) => item.observationType === "MENSTRUAL_PERIOD_START");
@@ -295,7 +301,7 @@ export function selectMenstrualCycleHistory(
   const entries: MenstrualCycleEntry[] = [];
 
   for (const start of starts) {
-    const summary = summarizeMenstrualCycleStart(start, durations);
+    const summary = summarizeMenstrualCycleStart(start, durations, timeZone);
     if (!summary) {
       continue;
     }
@@ -337,6 +343,7 @@ export async function updateClinicalNoteObservation(
   id: string,
   data: ClinicalNoteFormData,
   organizationId: string,
+  timeZone: string | undefined,
 ): Promise<void> {
   const result = await requestGraphql({
     document: UpdateObservationMutation,
@@ -344,7 +351,7 @@ export async function updateClinicalNoteObservation(
       id,
       input: {
         valueString: data.body.trim(),
-        effectiveDateTime: toDateTimeInput(data.effectiveDate, data.effectiveTime),
+        effectiveDateTime: toDateTimeInput(data.effectiveDate, data.effectiveTime, timeZone),
       },
     },
     organizationId,

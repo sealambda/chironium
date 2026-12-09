@@ -1,7 +1,5 @@
-import type {
-  PersonAssignmentFilter,
-  PersonListSortOption,
-} from "@/features/customers/api/persons-api";
+import type { PersonListSortOption } from "@/features/customers/api/persons-api";
+import type { CustomerListFilters } from "@/features/customers/model/person-filter-preferences";
 
 /** Accessible organizations list (org picker / store). */
 export const ORG_QUERY_KEY = ["orgs", "accessible"] as const;
@@ -50,23 +48,18 @@ export const customersQueryKeys = {
   persons(
     organizationId: string,
     sortOption: PersonListSortOption,
-    assignmentFilter: PersonAssignmentFilter,
+    filters: CustomerListFilters,
+    search: string,
   ) {
-    return ["customers", "persons", organizationId, sortOption, assignmentFilter] as const;
+    return ["customers", "persons", organizationId, sortOption, filters, search] as const;
   },
-  /** Any persons list query for the org (all sort variants). */
+  /** Unfiltered person total for the org. */
+  personsCount(organizationId: string) {
+    return ["customers", "persons", organizationId, "count"] as const;
+  },
+  /** Every persons query for the org: all pages, filters and the total. */
   personsPrefix(organizationId: string) {
     return ["customers", "persons", organizationId] as const;
-  },
-  subscriptions(organizationId: string) {
-    return ["customers", "subscriptions", organizationId] as const;
-  },
-  practitionerPersonIds(organizationId: string, practitionerId: string) {
-    return ["customers", "practitioner-persons", organizationId, practitionerId] as const;
-  },
-  /** Any practitioner-persons query for the org (all practitioner variants). */
-  practitionerPersonIdsPrefix(organizationId: string) {
-    return ["customers", "practitioner-persons", organizationId] as const;
   },
 };
 

@@ -2,6 +2,8 @@
 // intentionally free of i18n / React imports so it can be unit-tested in
 // isolation. User-facing labels live in the components that consume it.
 
+import { parseISO } from "date-fns";
+
 // ─── Atwater constants ───────────────────────────────────────────────
 
 /** Energy density of each macronutrient in kcal per gram (Atwater factors). */
@@ -79,7 +81,8 @@ export function ageFromBirthDate(
   birthDate: string,
   referenceDate: Date = new Date(),
 ): number | null {
-  const birth = new Date(birthDate);
+  // parseISO reads a plain date as local midnight; `new Date` reads it as UTC midnight.
+  const birth = parseISO(birthDate);
   if (Number.isNaN(birth.getTime())) {
     return null;
   }

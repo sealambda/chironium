@@ -46,10 +46,14 @@ function nameOf(item: MedicationItem): string {
   return item.medication?.text ?? item.medication?.coding?.[0]?.display ?? "";
 }
 
-function itemToFormValues(item: MedicationItem): MedicationFormValues {
+function itemToFormValues(
+  item: MedicationItem,
+  timeZone: string | undefined,
+): MedicationFormValues {
   const start =
-    isoToDateInput(item.effectivePeriod?.start) || isoToDateInput(item.effectiveDateTime);
-  const end = isoToDateInput(item.effectivePeriod?.end);
+    isoToDateInput(item.effectivePeriod?.start, timeZone) ||
+    isoToDateInput(item.effectiveDateTime, timeZone);
+  const end = isoToDateInput(item.effectivePeriod?.end, timeZone);
   const course: Course = end ? "past" : "current";
 
   return {
@@ -97,7 +101,9 @@ export function MedicationDetailDialog({
   const orgId = organizationId || selectedOrg?.id || "";
 
   const form = useForm({
-    defaultValues: (item ? itemToFormValues(item) : EMPTY_VALUES) as MedicationFormValues,
+    defaultValues: (item
+      ? itemToFormValues(item, selectedOrg?.timezone)
+      : EMPTY_VALUES) as MedicationFormValues,
     onSubmit: async ({ value }) => {
       if (!value.name.trim() || !item) {
         return;
@@ -105,7 +111,7 @@ export function MedicationDetailDialog({
 
       setSaving(true);
       try {
-        await updateMedication(item.id, toApiInput(value), orgId);
+        await updateMedication(item.id, toApiInput(value), orgId, selectedOrg?.timezone);
         toast.success(m.medication_edit_success());
         await invalidatePersonDetail(queryClient, personId);
         setOpen(false);

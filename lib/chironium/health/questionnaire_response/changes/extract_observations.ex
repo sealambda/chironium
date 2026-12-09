@@ -17,6 +17,7 @@ defmodule Chironium.Health.QuestionnaireResponse.Changes.ExtractObservations do
   require Ash.Query
   require Logger
 
+  alias Chironium.Accounts.OrganizationCalendar
   alias Chironium.Health.Observation
   alias Chironium.Health.Questionnaire
   alias Chironium.Health.QuestionnaireResponse.ObservationExtractionMap
@@ -116,7 +117,7 @@ defmodule Chironium.Health.QuestionnaireResponse.Changes.ExtractObservations do
 
   # Route to a typed `log_*` action so the value lands in the matching card.
   defp create_typed(%{action: action, kind: :date}, answer, response, opts) do
-    case to_datetime(answer["valueDate"] || answer["valueDateTime"]) do
+    case to_datetime(answer["valueDate"] || answer["valueDateTime"], opts[:tenant]) do
       nil ->
         :skip
 
@@ -153,7 +154,7 @@ defmodule Chironium.Health.QuestionnaireResponse.Changes.ExtractObservations do
   defp create_generic([], _answer, _response, _opts), do: :skip
 
   defp create_generic([_ | _] = codings, answer, response, opts) do
-    case generic_value(answer) do
+    case generic_value(answer, opts[:tenant]) do
       nil ->
         :skip
 
@@ -189,15 +190,15 @@ defmodule Chironium.Health.QuestionnaireResponse.Changes.ExtractObservations do
   end
 
   # Exactly one `value[x]` for the generic Observation.
-  defp generic_value(%{"valueQuantity" => quantity}) when is_map(quantity),
+  defp generic_value(%{"valueQuantity" => quantity}, _tenant) when is_map(quantity),
     do: %{value_quantity: quantity}
 
-  defp generic_value(%{"valueCoding" => coding}) when is_map(coding),
+  defp generic_value(%{"valueCoding" => coding}, _tenant) when is_map(coding),
     do: %{value_codeable_concept: %{coding: [coding]}}
 
-  defp generic_value(answer) do
+  defp generic_value(answer, tenant) do
     cond do
-      datetime = to_datetime(answer["valueDateTime"] || answer["valueDate"]) ->
+      datetime = to_datetime(answer["valueDateTime"] || answer["valueDate"], tenant) ->
         %{value_date_time: datetime}
 
       number = to_plain_number(answer["valueDecimal"] || answer["valueInteger"]) ->
@@ -239,20 +240,25 @@ defmodule Chironium.Health.QuestionnaireResponse.Changes.ExtractObservations do
 
   defp to_string_value(_), do: nil
 
-  defp to_datetime(nil), do: nil
+  defp to_datetime(nil, _tenant), do: nil
 
-  defp to_datetime(value) when is_binary(value) do
+  defp to_datetime(value, tenant) when is_binary(value) do
     case DateTime.from_iso8601(value) do
       {:ok, datetime, _offset} ->
         datetime
 
       _ ->
         case Date.from_iso8601(value) do
-          {:ok, date} -> DateTime.new!(date, ~T[00:00:00], "Etc/UTC")
-          _ -> nil
+          # A plain date is that day in the organization's time zone; UTC midnight is the
+          # previous evening anywhere west of UTC.
+          {:ok, date} ->
+            OrganizationCalendar.start_of_day(date, OrganizationCalendar.time_zone(tenant))
+
+          _ ->
+            nil
         end
     end
   end
 
-  defp to_datetime(_), do: nil
+  defp to_datetime(_, _tenant), do: nil
 end
