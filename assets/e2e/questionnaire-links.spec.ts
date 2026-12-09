@@ -2,9 +2,9 @@ import { expect, type Page, test } from "@playwright/test";
 
 import {
   bootstrapSession,
-  createCustomer,
   createOrg,
-  openCustomerDetail,
+  createPatient,
+  openPatientDetail,
   TIMEOUT_MS,
 } from "./helpers";
 
@@ -59,9 +59,9 @@ test("a patient answers a questionnaire sent as a link", async ({ page, browser 
 
   await bootstrapSession(page, `e2e-links-${runId}@local.test`);
   await createOrg(page, `E2E Links Org ${runId}`);
-  await createCustomer(page, fullName);
+  await createPatient(page, fullName);
   await createActiveQuestionnaire(page);
-  await openCustomerDetail(page, fullName);
+  await openPatientDetail(page, fullName);
   const link = await sendQuestionnaire(page);
 
   // The patient opens the link on their own device: no staff session.

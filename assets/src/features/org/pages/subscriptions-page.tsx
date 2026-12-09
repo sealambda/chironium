@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Building2, CreditCard, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { fetchSubscriptionPlans } from "@/features/customers/api/subscriptions-api";
 import { fetchOrganizationSettings } from "@/features/org/api/org-api";
 import { AddSubscriptionPlanDialog } from "@/features/org/ui/add-subscription-plan-dialog";
 import {
@@ -11,6 +10,7 @@ import {
 } from "@/features/org/ui/subscription-plan-columns";
 import { SubscriptionPlansTable } from "@/features/org/ui/subscription-plans-table";
 import { canManageOrgMembers } from "@/features/org/utils/settings-member-table-model";
+import { fetchSubscriptionPlans } from "@/features/patients/api/subscriptions-api";
 import * as m from "@/paraglide/messages";
 import { useCurrentUser } from "@/shared/session/use-current-user";
 import { useOrg } from "@/shared/session/use-org";
@@ -22,7 +22,7 @@ import { orgSettingsQueryKey, subscriptionPlansQueryKey } from "@/shared/utils/q
 
 /**
  * Lists subscription plans for the selected organization with a desktop table
- * and mobile cards, matching the customers list layout.
+ * and mobile cards, matching the patients list layout.
  */
 export function SubscriptionsPage() {
   const { user: currentUser } = useCurrentUser();

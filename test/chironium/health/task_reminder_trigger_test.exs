@@ -128,7 +128,7 @@ defmodule Chironium.Health.TaskReminderTriggerTest do
       run_trigger()
 
       assert [%{args: %{"params" => %{"task_url" => url}}}] = reminder_jobs()
-      assert url == "#{ChironiumWeb.Endpoint.url()}/app/customers/#{ctx.patient.person_id}"
+      assert url == "#{ChironiumWeb.Endpoint.url()}/app/patients/#{ctx.patient.person_id}"
     end
 
     test "creates no paper trail version", ctx do

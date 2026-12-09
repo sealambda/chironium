@@ -8,7 +8,7 @@ export const emailRequiredSchema = z.email({
 });
 
 /**
- * Shared optional email schema (allows empty string), used by the customer onboarding form.
+ * Shared optional email schema (allows empty string), used by the patient onboarding form.
  * Keep this in sync with `emailRequiredSchema` to avoid duplicated validation rules.
  */
 export const emailOptionalSchema = z.union([emailRequiredSchema, z.literal("")]);

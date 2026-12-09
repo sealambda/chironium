@@ -212,6 +212,9 @@ defmodule ChironiumWeb.Router do
   scope "/", ChironiumWeb do
     pipe_through [:browser, :require_authenticated_user]
 
+    # Reminder emails and bookmarks from before the rename still link here.
+    get "/app/customers/*path", PageController, :legacy_customers
+
     get "/", PageController, :app
     get "/*path", PageController, :app
   end

@@ -5,8 +5,8 @@ import { Check, CircleCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { QuestionnaireRequestStatusBadge } from "@/features/customers/ui/detail/activity-feed/questionnaire-request-event";
-import { invalidatePatientTasks } from "@/features/customers/utils/person-detail-cache";
+import { QuestionnaireRequestStatusBadge } from "@/features/patients/ui/detail/activity-feed/questionnaire-request-event";
+import { invalidatePatientTasks } from "@/features/patients/utils/person-detail-cache";
 import type { QuestionnaireLink } from "@/features/questionnaires/api/questionnaire-requests-api";
 import { questionnaireRequestStatus } from "@/features/questionnaires/model/questionnaire-request-status";
 import { QuestionnaireLinkDialog } from "@/features/questionnaires/ui/request/questionnaire-link-dialog";
@@ -98,8 +98,8 @@ function PendingRow({
         <div className="flex min-w-0 flex-col gap-1">
           {personId ? (
             <Link
-              to="/customers/$customerId"
-              params={{ customerId: personId }}
+              to="/patients/$personId"
+              params={{ personId }}
               className="truncate font-medium text-foreground hover:underline"
             >
               {patientName}

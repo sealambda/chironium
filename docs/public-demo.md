@@ -18,7 +18,7 @@ A demo mode for running a public Chironium demo. A visitor clicks "Try the demo"
 2. **One organization per visitor.** The visitor owns it, so they can try everything, including settings and invitations. They can't create a second one (N3), and the app hides "Create organization" (N9).
 3. **Sign-in:** only a "Try the demo" button. It creates a throwaway user `demo-<random>@demo.invalid` and signs them in by setting the session directly. `.invalid` is a reserved domain that can never receive email. Email, Google, OpenID Connect and the developer sign-in are hidden. A visitor who loses their cookie starts a new demo.
 4. **Cleanup:** an hourly Oban cron job (N8) deletes organizations older than 24 hours whose owner and members are all demo users, including each organization's database schema, then deletes demo users older than 24 hours left without an organization.
-5. **Banner:** every app page and every patient portal page (N6) shows "Demo: your data is deleted after 24 hours. Don't enter real client data." and a "Made by Sealambda" link to `https://sealambda.com`.
+5. **Banner:** every app page and every patient portal page (N6) shows "Demo: your data is deleted after 24 hours. Don't enter real patient data." and a "Made by Sealambda" link to `https://sealambda.com`.
 6. **Database settings:** without `DATABASE_URL`, production connects over the PostgreSQL Unix socket as user `chironium` to database `chironium`. Add `DATABASE_NAME` and `DATABASE_USERNAME`, both defaulting to `chironium`, so a demo can share a PostgreSQL server with another instance.
 7. **Limits:** at most 200 live demos (N4, N12), and at most 10 new demos per hour from one network (N5).
 

@@ -35,7 +35,7 @@ describe("posthog client", () => {
       event: "$pageview",
       timestamp,
       properties: {
-        $current_url: `${host}/app/customers?inviteCode=${code}&tab=1`,
+        $current_url: `${host}/app/patients?inviteCode=${code}&tab=1`,
         $referrer: `${host}/auth?returnTo=%2Fapp%3FinviteCode%3D${code}`,
       },
       $set_once: { $initial_current_url: `${host}/app?inviteCode=${code}` },
@@ -45,7 +45,7 @@ describe("posthog client", () => {
     const sent = beforeSend(event);
 
     expect(JSON.stringify(sent)).not.toContain(code);
-    expect(sent?.properties.$current_url).toBe(`${host}/app/customers?inviteCode=<MASKED>&tab=1`);
+    expect(sent?.properties.$current_url).toBe(`${host}/app/patients?inviteCode=<MASKED>&tab=1`);
     expect(sent?.timestamp).toBe(timestamp);
   });
 

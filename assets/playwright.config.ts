@@ -11,7 +11,7 @@ const playwrightSecret =
  * E2E runs against the Phoenix origin (session cookies); the SPA lives under `/app/*`.
  *
  * Prerequisite: `pnpm --dir assets e2e:install` (once).
- * Global setup creates an owner session; scenarios create orgs, invitations, and customers in-flow.
+ * Global setup creates an owner session; scenarios create orgs, invitations, and patients in-flow.
  *
  * Default local secret matches dev.exs when `PLAYWRIGHT_E2E_SECRET` is unset (see global-setup).
  */

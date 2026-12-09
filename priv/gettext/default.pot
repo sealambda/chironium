@@ -189,7 +189,7 @@ msgstr ""
 
 #: lib/chironium_web/components/layouts/portal_root.html.heex:32
 #, elixir-autogen, elixir-format
-msgid "Demo: your data is deleted after 24 hours. Don't enter real client data."
+msgid "Demo: your data is deleted after 24 hours. Don't enter real patient data."
 msgstr ""
 
 #: lib/chironium_web/live/sign_in_live.ex:270

@@ -37,7 +37,7 @@ defmodule Chironium.Health.Changes.SendTaskReminder do
           task_description: task.description || "Untitled task",
           task_priority: task.priority && to_string(task.priority),
           patient_name: patient_name,
-          task_url: ChironiumWeb.AppUrl.url("/customers/#{patient.person_id}"),
+          task_url: ChironiumWeb.AppUrl.url("/patients/#{patient.person_id}"),
           locale: locale
         })
       end

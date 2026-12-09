@@ -6,7 +6,7 @@ import {
   type ConceptSearchContext,
   searchTerminologySuggestions,
   type TerminologySuggestion,
-} from "@/features/customers/api/terminology-api";
+} from "@/features/patients/api/terminology-api";
 import * as m from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 import { FieldLabel } from "@/shared/ui/field";

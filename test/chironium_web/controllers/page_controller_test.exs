@@ -31,6 +31,13 @@ defmodule ChironiumWeb.PageControllerTest do
              ~s(<meta name="chironium:demo" content="true")
   end
 
+  test "redirects links from before customers became patients", %{conn: conn} do
+    assert conn |> get("/app/customers") |> redirected_to() == "/app/patients"
+
+    assert conn |> get("/app/customers/abc123?tab=feed") |> redirected_to() ==
+             "/app/patients/abc123?tab=feed"
+  end
+
   # Elsewhere the bundle throws: 'Root element with id "root" not found.'
   test "loads the React bundle on the SPA shell only", %{conn: conn} do
     assert conn |> get(~p"/app") |> html_response(200) =~ ~r{assets/main[-.]}

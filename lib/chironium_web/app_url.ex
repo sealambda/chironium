@@ -5,7 +5,7 @@ defmodule ChironiumWeb.AppUrl do
 
   @doc """
   The endpoint URL plus the app's base path (`:app_url`, `/app` by default),
-  `path` and `query`, for example `https://<host>/app/customers/<person_id>`.
+  `path` and `query`, for example `https://<host>/app/patients/<person_id>`.
   """
   @spec url(String.t(), Enumerable.t()) :: String.t()
   def url(path \\ "", query \\ %{}) do

@@ -62,9 +62,9 @@ module.exports = {
           "^src/features/$1/", // same feature
           "^src/features/tasks/api/tasks-api\\.ts$", // public: task events in activity feed
           "^src/features/practitioners/api/practitioners-api\\.ts$", // public: practitioner lookups
-          "^src/features/customers/api/subscriptions-api\\.ts$", // public: org subscriptions page
-          "^src/features/customers/utils/person-detail-cache\\.ts$", // public: refresh a person after mutations
-          "^src/features/customers/ui/detail/activity-feed/questionnaire-request-event\\.tsx$", // public: request summary on the pending page
+          "^src/features/patients/api/subscriptions-api\\.ts$", // public: org subscriptions page
+          "^src/features/patients/utils/person-detail-cache\\.ts$", // public: refresh a person after mutations
+          "^src/features/patients/ui/detail/activity-feed/questionnaire-request-event\\.tsx$", // public: request summary on the pending page
           // Public: questionnaire requests and responses in the activity feed and pending page.
           "^src/features/questionnaires/api/questionnaire-(requests|responses)-api\\.ts$",
           "^src/features/questionnaires/model/questionnaire-request-status\\.ts$",

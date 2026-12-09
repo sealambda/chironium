@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { invalidatePersonDetail } from "@/features/customers/utils/person-detail-cache";
+import { invalidatePersonDetail } from "@/features/patients/utils/person-detail-cache";
 import { submitResponse } from "@/features/questionnaires/api/questionnaire-responses-api";
 import {
   fetchQuestionnaire,
