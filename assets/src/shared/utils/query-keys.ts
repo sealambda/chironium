@@ -1,5 +1,5 @@
-import type { PersonListSortOption } from "@/features/customers/api/persons-api";
-import type { CustomerListFilters } from "@/features/customers/model/person-filter-preferences";
+import type { PersonListSortOption } from "@/features/patients/api/persons-api";
+import type { PatientListFilters } from "@/features/patients/model/person-filter-preferences";
 
 /** Accessible organizations list (org picker / store). */
 export const ORG_QUERY_KEY = ["orgs", "accessible"] as const;
@@ -19,7 +19,7 @@ export function subscriptionPlansQueryKey(organizationId: string) {
   return ["subscription-plans", organizationId] as const;
 }
 
-/** Practitioners list for bulk customer reassignment. */
+/** Practitioners list for bulk patient reassignment. */
 export function practitionersBulkReassignQueryKey(organizationId: string) {
   return ["practitioners", organizationId, "bulk-reassign"] as const;
 }
@@ -43,23 +43,23 @@ export function patientResponsesQueryKey(organizationId: string, patientId: stri
   return ["questionnaire-responses", organizationId, patientId] as const;
 }
 
-/** Customers list and related org-scoped customer caches. */
-export const customersQueryKeys = {
+/** Patients list and related org-scoped patient caches. */
+export const patientsQueryKeys = {
   persons(
     organizationId: string,
     sortOption: PersonListSortOption,
-    filters: CustomerListFilters,
+    filters: PatientListFilters,
     search: string,
   ) {
-    return ["customers", "persons", organizationId, sortOption, filters, search] as const;
+    return ["patients", "persons", organizationId, sortOption, filters, search] as const;
   },
   /** Unfiltered person total for the org. */
   personsCount(organizationId: string) {
-    return ["customers", "persons", organizationId, "count"] as const;
+    return ["patients", "persons", organizationId, "count"] as const;
   },
   /** Every persons query for the org: all pages, filters and the total. */
   personsPrefix(organizationId: string) {
-    return ["customers", "persons", organizationId] as const;
+    return ["patients", "persons", organizationId] as const;
   },
 };
 

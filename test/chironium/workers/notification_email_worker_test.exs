@@ -84,7 +84,7 @@ defmodule Chironium.Workers.NotificationEmailWorkerTest do
           "task_description" => "Follow-up blood work",
           "task_priority" => "urgent",
           "patient_name" => "Jane Doe",
-          "task_url" => "https://app.chironium.app/app/customers/abc123",
+          "task_url" => "https://app.chironium.app/app/patients/abc123",
           "locale" => "en"
         }
       }
@@ -106,7 +106,7 @@ defmodule Chironium.Workers.NotificationEmailWorkerTest do
           "task_description" => "Follow-up blood work",
           "task_priority" => "urgent",
           "patient_name" => "Jane Doe",
-          "task_url" => "https://app.chironium.app/app/customers/abc123"
+          "task_url" => "https://app.chironium.app/app/patients/abc123"
         }
       }
 
@@ -128,7 +128,7 @@ defmodule Chironium.Workers.NotificationEmailWorkerTest do
           "recipient_name" => "Dr. Ana",
           "task_description" => "Call back",
           "patient_name" => "Luis",
-          "task_url" => "https://example.com/app/customers/1",
+          "task_url" => "https://example.com/app/patients/1",
           "locale" => "en"
         }
       }

@@ -9,7 +9,7 @@ Personal trainers, nutritionists, and physicians use Chironium to follow the peo
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/detail-dark.webp">
-  <img alt="A customer's clinical summary with anthropometric measurements, cycle tracking, pathologies, allergies, and supplements." src="docs/images/detail-light.webp">
+  <img alt="A patient's clinical summary with anthropometric measurements, cycle tracking, pathologies, allergies, and supplements." src="docs/images/detail-light.webp">
 </picture>
 
 > [!NOTE]
@@ -24,19 +24,19 @@ Personal trainers, nutritionists, and physicians use Chironium to follow the peo
 
 ## Features
 
-- **Customer profiles and onboarding.** A guided multi-step wizard, contact details, and an activity feed of every clinical record.
+- **Patient profiles and onboarding.** A guided multi-step wizard, contact details, and an activity feed of every clinical record.
 - **Anthropometry.** Weight, height, and body circumferences, with BMI and waist-to-hip ratio calculated automatically.
 - **Clinical history.** Conditions, allergies and intolerances, medications and supplements, with autocomplete over the SNOMED CT release you [import](docs/terminology.md).
 - **Nutrition plans.** Calorie and macronutrient targets with live balance checks.
 - **Menstrual cycle tracking,** questionnaires, clinical notes, goals, and tasks.
-- **Care teams and subscriptions.** Assign practitioners to customers and track plan progress and renewals.
+- **Care teams and subscriptions.** Assign practitioners to patients and track plan progress and renewals.
 - **Multi-tenant organizations.** Each organization's data is isolated, with role-based permissions for its members.
 - **Standards-based.** Records are modeled on HL7 FHIR resources and available through a GraphQL API. Chironium is not a FHIR server: it has no FHIR REST API yet.
 - **Localized.** English and Spanish, with locale-aware dates and units.
 
 ## Not there yet
 
-Chironium does not replace a full clinic suite. It has no appointment scheduling, invoicing or payments, file attachments, bulk import of existing customers, or PDF export. Records can be archived but not permanently erased. Email goes through [Resend](https://resend.com) only, and the published container image is built for amd64 only.
+Chironium does not replace a full clinic suite. It has no appointment scheduling, invoicing or payments, file attachments, bulk import of existing patients, or PDF export. Records can be archived but not permanently erased. Email goes through [Resend](https://resend.com) only, and the published container image is built for amd64 only.
 
 ## Development quick start
 

@@ -9,7 +9,7 @@ interface ListSearchFieldProps {
 }
 
 /**
- * Search control used in list pages (e.g. customers).
+ * Search control used in list pages (e.g. patients).
  */
 export function ListSearchField({ value, onChange, placeholder }: ListSearchFieldProps) {
   return (

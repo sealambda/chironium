@@ -4,7 +4,7 @@ defmodule Chironium.Subscriptions.Checks.SubscriptionVisibleToActor do
   patient in an active care team that the acting practitioner participates in.
 
   Used for direct `listSubscriptions` queries, where `AccessedFromRelationship`
-  does not apply (e.g., the customers list on the web app). Produces a
+  does not apply (e.g., the patients list on the web app). Produces a
   fully DB-side EXISTS chain: subscription → subscriber → patient → active
   care team → active participant held by one of the actor's granted
   practitioner IDs.

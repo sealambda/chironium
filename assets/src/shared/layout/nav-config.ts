@@ -13,8 +13,8 @@ export interface NavItem {
 
 export const navItems: NavItem[] = [
   {
-    to: "/customers",
-    label: m.nav_customers,
+    to: "/patients",
+    label: m.nav_patients,
     icon: Users,
   },
   {

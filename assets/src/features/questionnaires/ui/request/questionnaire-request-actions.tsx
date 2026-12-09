@@ -3,7 +3,7 @@ import { Ban, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { invalidatePatientTasks } from "@/features/customers/utils/person-detail-cache";
+import { invalidatePatientTasks } from "@/features/patients/utils/person-detail-cache";
 import {
   type QuestionnaireLink,
   reissueQuestionnaireLink,

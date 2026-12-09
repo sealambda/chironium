@@ -1,6 +1,6 @@
 defmodule Chironium.Subscriptions.Calculations.EffectiveEndDate do
   @moduledoc """
-  The plan's end date shifted forward by every paused day, so customers never lose
+  The plan's end date shifted forward by every paused day, so patients never lose
   service time to pauses.
 
   Closed pauses add `end_date - start_date` days. The open pause adds the days up to

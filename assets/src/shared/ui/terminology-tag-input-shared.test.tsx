@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { searchTerminologySuggestions } from "@/features/customers/api/terminology-api";
+import { searchTerminologySuggestions } from "@/features/patients/api/terminology-api";
 
 import { useTerminologyTagSearchField } from "./terminology-tag-input-shared";
 
-vi.mock("@/features/customers/api/terminology-api", () => ({
+vi.mock("@/features/patients/api/terminology-api", () => ({
   searchTerminologySuggestions: vi.fn(),
 }));
 

@@ -189,8 +189,8 @@ msgstr "No se pudo iniciar la demo. Inténtalo de nuevo."
 
 #: lib/chironium_web/components/layouts/portal_root.html.heex:32
 #, elixir-autogen, elixir-format
-msgid "Demo: your data is deleted after 24 hours. Don't enter real client data."
-msgstr "Demo: tus datos se eliminan pasadas 24 horas. No introduzcas datos reales de clientes."
+msgid "Demo: your data is deleted after 24 hours. Don't enter real patient data."
+msgstr "Demo: tus datos se eliminan pasadas 24 horas. No introduzcas datos reales de pacientes."
 
 #: lib/chironium_web/live/sign_in_live.ex:270
 #, elixir-autogen, elixir-format

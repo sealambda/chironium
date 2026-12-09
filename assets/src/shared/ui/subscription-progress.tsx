@@ -88,7 +88,7 @@ export function SubscriptionProgress({
           x
         </div>
         <div className="absolute inset-0 flex items-center">
-          <span className="text-sm text-muted-foreground">{m.customer_no_subscription()}</span>
+          <span className="text-sm text-muted-foreground">{m.patient_no_subscription()}</span>
         </div>
       </div>
     );

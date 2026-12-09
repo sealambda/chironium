@@ -26,10 +26,10 @@ vi.mock("@tanstack/react-router", () => ({
     className,
   }: {
     children: ReactNode;
-    params: { customerId: string };
+    params: { personId: string };
     className?: string;
   }) => (
-    <a href={`/customers/${params.customerId}`} className={className}>
+    <a href={`/patients/${params.personId}`} className={className}>
       {children}
     </a>
   ),
@@ -51,7 +51,7 @@ vi.mock("@/features/questionnaires/api/questionnaire-requests-api", async (impor
   reissueQuestionnaireLink,
 }));
 
-vi.mock("@/features/customers/utils/person-detail-cache", () => ({
+vi.mock("@/features/patients/utils/person-detail-cache", () => ({
   invalidatePatientTasks: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -105,7 +105,7 @@ describe("PendingPage", () => {
 
     expect(within(questionnaireRow).getByRole("link", { name: "Ana López" })).toHaveAttribute(
       "href",
-      "/customers/person-1",
+      "/patients/person-1",
     );
     expect(within(questionnaireRow).getByText("Questionnaire: Weekly check-in")).toBeVisible();
     expect(within(questionnaireRow).getByText("Overdue")).toBeVisible();

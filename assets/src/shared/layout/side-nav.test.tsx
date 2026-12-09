@@ -27,7 +27,7 @@ describe("NavItemLink", () => {
 
   it("shows the pending count and names it for screen readers", () => {
     render(
-      <NavItemLink item={pendingItem} currentPath="/customers" pendingCount={7} variant="mobile" />,
+      <NavItemLink item={pendingItem} currentPath="/patients" pendingCount={7} variant="mobile" />,
     );
 
     expect(screen.getByTestId("nav-pending-count")).toHaveTextContent("7");
@@ -36,7 +36,7 @@ describe("NavItemLink", () => {
 
   it("hides the count at zero", () => {
     render(
-      <NavItemLink item={pendingItem} currentPath="/customers" pendingCount={0} variant="mobile" />,
+      <NavItemLink item={pendingItem} currentPath="/patients" pendingCount={0} variant="mobile" />,
     );
 
     expect(screen.queryByTestId("nav-pending-count")).toBeNull();
@@ -47,7 +47,7 @@ describe("NavItemLink", () => {
     render(
       <NavItemLink
         item={{ ...pendingItem, showsPendingCount: false }}
-        currentPath="/customers"
+        currentPath="/patients"
         pendingCount={3}
         variant="mobile"
       />,

@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 
 import {
   bootstrapSession,
-  createCustomer,
   createOrg,
-  openCustomerDetail,
+  createPatient,
+  openPatientDetail,
   TIMEOUT_MS,
 } from "./helpers";
 
@@ -17,8 +17,8 @@ test("a reminder due today shows on the Pending page until it is done", async ({
 
   await bootstrapSession(page, `e2e-pending-${runId}@local.test`);
   await createOrg(page, `E2E Pending Org ${runId}`);
-  await createCustomer(page, fullName);
-  await openCustomerDetail(page, fullName);
+  await createPatient(page, fullName);
+  await openPatientDetail(page, fullName);
 
   const addRecordButton = page.getByTestId("add-record-button").first();
   await expect(addRecordButton).toBeVisible({ timeout: TIMEOUT_MS });

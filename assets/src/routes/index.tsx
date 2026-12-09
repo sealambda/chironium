@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 /**
- * Index route redirects to customers, preserving search params.
+ * Index route redirects to patients, preserving search params.
  * Preserving search is required for deep links such as invitation emails
  * (`/app?inviteCode=XYZ`), where downstream layouts (e.g. the pending
  * invitations dialog) read the code from the URL.
@@ -10,6 +10,6 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
  */
 export const Route = createFileRoute("/")({
   beforeLoad: ({ search }) => {
-    throw redirect({ to: "/customers", search });
+    throw redirect({ to: "/patients", search });
   },
 });

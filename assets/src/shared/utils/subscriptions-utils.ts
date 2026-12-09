@@ -47,7 +47,7 @@ export function formatDurationWithUnit(value: number, code: DurationUnit): strin
 
 export function getTranslatedPlanLabel(plan: PlanLike | null | undefined): string {
   if (!plan) {
-    return m.customer_no_subscription();
+    return m.patient_no_subscription();
   }
 
   const parts: string[] = [];
@@ -69,7 +69,7 @@ export function getTranslatedPlanLabel(plan: PlanLike | null | undefined): strin
     return plan.id;
   }
 
-  return m.customer_no_subscription();
+  return m.patient_no_subscription();
 }
 
 /**

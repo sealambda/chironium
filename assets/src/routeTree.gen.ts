@@ -11,13 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
-import { Route as AppCustomersRouteImport } from './routes/_app/customers'
+import { Route as AppPatientsRouteImport } from './routes/_app/patients'
 import { Route as AppPendingRouteImport } from './routes/_app/pending'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppQuestionnairesRouteImport } from './routes/_app/questionnaires'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSubscriptionsRouteImport } from './routes/_app/subscriptions'
-import { Route as AppCustomersCustomerIdRouteImport } from './routes/_app/customers_.$customerId'
+import { Route as AppPatientsPersonIdRouteImport } from './routes/_app/patients_.$personId'
 import { Route as AppQuestionnairesQuestionnaireIdRouteImport } from './routes/_app/questionnaires_.$questionnaireId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,9 +29,9 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppCustomersRoute = AppCustomersRouteImport.update({
-  id: '/customers',
-  path: '/customers',
+const AppPatientsRoute = AppPatientsRouteImport.update({
+  id: '/patients',
+  path: '/patients',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPendingRoute = AppPendingRouteImport.update({
@@ -59,9 +59,9 @@ const AppSubscriptionsRoute = AppSubscriptionsRouteImport.update({
   path: '/subscriptions',
   getParentRoute: () => AppRoute,
 } as any)
-const AppCustomersCustomerIdRoute = AppCustomersCustomerIdRouteImport.update({
-  id: '/customers_/$customerId',
-  path: '/customers/$customerId',
+const AppPatientsPersonIdRoute = AppPatientsPersonIdRouteImport.update({
+  id: '/patients_/$personId',
+  path: '/patients/$personId',
   getParentRoute: () => AppRoute,
 } as any)
 const AppQuestionnairesQuestionnaireIdRoute =
@@ -73,73 +73,73 @@ const AppQuestionnairesQuestionnaireIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/customers': typeof AppCustomersRoute
+  '/patients': typeof AppPatientsRoute
   '/pending': typeof AppPendingRoute
   '/profile': typeof AppProfileRoute
   '/questionnaires': typeof AppQuestionnairesRoute
   '/settings': typeof AppSettingsRoute
   '/subscriptions': typeof AppSubscriptionsRoute
-  '/customers/$customerId': typeof AppCustomersCustomerIdRoute
+  '/patients/$personId': typeof AppPatientsPersonIdRoute
   '/questionnaires/$questionnaireId': typeof AppQuestionnairesQuestionnaireIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/customers': typeof AppCustomersRoute
+  '/patients': typeof AppPatientsRoute
   '/pending': typeof AppPendingRoute
   '/profile': typeof AppProfileRoute
   '/questionnaires': typeof AppQuestionnairesRoute
   '/settings': typeof AppSettingsRoute
   '/subscriptions': typeof AppSubscriptionsRoute
-  '/customers/$customerId': typeof AppCustomersCustomerIdRoute
+  '/patients/$personId': typeof AppPatientsPersonIdRoute
   '/questionnaires/$questionnaireId': typeof AppQuestionnairesQuestionnaireIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
-  '/_app/customers': typeof AppCustomersRoute
+  '/_app/patients': typeof AppPatientsRoute
   '/_app/pending': typeof AppPendingRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/questionnaires': typeof AppQuestionnairesRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/subscriptions': typeof AppSubscriptionsRoute
-  '/_app/customers_/$customerId': typeof AppCustomersCustomerIdRoute
+  '/_app/patients_/$personId': typeof AppPatientsPersonIdRoute
   '/_app/questionnaires_/$questionnaireId': typeof AppQuestionnairesQuestionnaireIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/customers'
+    | '/patients'
     | '/pending'
     | '/profile'
     | '/questionnaires'
     | '/settings'
     | '/subscriptions'
-    | '/customers/$customerId'
+    | '/patients/$personId'
     | '/questionnaires/$questionnaireId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/customers'
+    | '/patients'
     | '/pending'
     | '/profile'
     | '/questionnaires'
     | '/settings'
     | '/subscriptions'
-    | '/customers/$customerId'
+    | '/patients/$personId'
     | '/questionnaires/$questionnaireId'
   id:
     | '__root__'
     | '/'
     | '/_app'
-    | '/_app/customers'
+    | '/_app/patients'
     | '/_app/pending'
     | '/_app/profile'
     | '/_app/questionnaires'
     | '/_app/settings'
     | '/_app/subscriptions'
-    | '/_app/customers_/$customerId'
+    | '/_app/patients_/$personId'
     | '/_app/questionnaires_/$questionnaireId'
   fileRoutesById: FileRoutesById
 }
@@ -164,11 +164,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/customers': {
-      id: '/_app/customers'
-      path: '/customers'
-      fullPath: '/customers'
-      preLoaderRoute: typeof AppCustomersRouteImport
+    '/_app/patients': {
+      id: '/_app/patients'
+      path: '/patients'
+      fullPath: '/patients'
+      preLoaderRoute: typeof AppPatientsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/pending': {
@@ -206,11 +206,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSubscriptionsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/customers_/$customerId': {
-      id: '/_app/customers_/$customerId'
-      path: '/customers/$customerId'
-      fullPath: '/customers/$customerId'
-      preLoaderRoute: typeof AppCustomersCustomerIdRouteImport
+    '/_app/patients_/$personId': {
+      id: '/_app/patients_/$personId'
+      path: '/patients/$personId'
+      fullPath: '/patients/$personId'
+      preLoaderRoute: typeof AppPatientsPersonIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/questionnaires_/$questionnaireId': {
@@ -224,24 +224,24 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
-  AppCustomersRoute: typeof AppCustomersRoute
+  AppPatientsRoute: typeof AppPatientsRoute
   AppPendingRoute: typeof AppPendingRoute
   AppProfileRoute: typeof AppProfileRoute
   AppQuestionnairesRoute: typeof AppQuestionnairesRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSubscriptionsRoute: typeof AppSubscriptionsRoute
-  AppCustomersCustomerIdRoute: typeof AppCustomersCustomerIdRoute
+  AppPatientsPersonIdRoute: typeof AppPatientsPersonIdRoute
   AppQuestionnairesQuestionnaireIdRoute: typeof AppQuestionnairesQuestionnaireIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppCustomersRoute: AppCustomersRoute,
+  AppPatientsRoute: AppPatientsRoute,
   AppPendingRoute: AppPendingRoute,
   AppProfileRoute: AppProfileRoute,
   AppQuestionnairesRoute: AppQuestionnairesRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSubscriptionsRoute: AppSubscriptionsRoute,
-  AppCustomersCustomerIdRoute: AppCustomersCustomerIdRoute,
+  AppPatientsPersonIdRoute: AppPatientsPersonIdRoute,
   AppQuestionnairesQuestionnaireIdRoute: AppQuestionnairesQuestionnaireIdRoute,
 }
 

@@ -2,7 +2,7 @@ import { graphql, type ResultOf } from "@/graphql";
 
 // ─── Queries ─────────────────────────────────────────────────────────
 
-/** Fields the customers list needs to show a person's latest plan. */
+/** Fields the patients list needs to show a person's latest plan. */
 export const SubscriptionListItemFragment = graphql(`
   fragment SubscriptionListItem on PlanSubscription @_unmask {
     id
@@ -189,7 +189,7 @@ export const DeleteSubscriptionPauseMutation = graphql(`
 
 // ─── Types ───────────────────────────────────────────────────────────
 
-/** Subscription with state, start date, and plan duration, as shown in the customers list. */
+/** Subscription with state, start date, and plan duration, as shown in the patients list. */
 export type SubscriptionListItem = ResultOf<typeof SubscriptionListItemFragment>;
 
 /** Subscription record with state, start date, and plan duration. */

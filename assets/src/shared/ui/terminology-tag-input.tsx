@@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
 import type {
   ConceptSearchContext,
   TerminologySuggestion,
-} from "@/features/customers/api/terminology-api";
+} from "@/features/patients/api/terminology-api";
 import type { TerminologyTag } from "@/shared/types/terminology";
 import { Button } from "@/shared/ui/button";
 import { Field } from "@/shared/ui/field";

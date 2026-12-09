@@ -56,7 +56,7 @@ defmodule ChironiumWeb.PortalTest do
       html = conn |> get(path) |> html_response(200)
 
       assert html =~ ~s(data-testid="demo-banner")
-      assert html =~ Plug.HTML.html_escape("Don't enter real client data.")
+      assert html =~ Plug.HTML.html_escape("Don't enter real patient data.")
       assert html =~ ~s(href="https://sealambda.com" target="_blank")
     end
 

@@ -100,7 +100,7 @@ console.info("[Auth] User authenticated:", userId);
 throw new Error("Invalid input");
 
 // Good
-throw new Error(`Customer email "${email}" is not a valid email address.`);
+throw new Error(`Patient email "${email}" is not a valid email address.`);
 ```
 
 ### UI Text
@@ -115,13 +115,13 @@ throw new Error(`Customer email "${email}" is not a valid email address.`);
 
 Following the FHIR standard, all body-related observations (weight, height, BMI, circumferences) are grouped under a single domain concept: **anthropometry** (or **anthropometric data**). Do not split these into separate "body metrics" and "body measurements" categories. Use a flat `AnthropometricSnapshot` interface with all fields optional — no nested `measurements` object.
 
-- API file: `features/customers/api/anthropometry-api.ts`
-- Card component: `features/customers/ui/detail/anthropometry-card.tsx`
+- API file: `features/patients/api/anthropometry-api.ts`
+- Card component: `features/patients/ui/detail/anthropometry-card.tsx`
 - i18n prefix: `anthropometry_*`
 
 ## Design Patterns
 
-Patterns established during the customers feature refactor. Follow these for consistency.
+Patterns established during the patients feature refactor. Follow these for consistency.
 
 ### Single Responsive Component
 
@@ -143,9 +143,9 @@ Zero `text-[Xpx]` or custom CSS. Use only standard Tailwind typography tokens (`
 
 If a file has zero importers, delete it. Verify with `grep` before deletion to confirm no references exist.
 
-### Customer Feature
+### Patient Feature
 
-The customers feature supports viewing person profiles, managing subscriptions, and onboarding new customers via a multi-step wizard.
+The patients feature supports viewing person profiles, managing subscriptions, and onboarding new patients via a multi-step wizard.
 
 ## TypeScript Import Conventions
 
@@ -160,24 +160,24 @@ All TypeScript/TSX imports must follow this order, separated by blank lines:
 `../` parent-relative imports are **never** allowed. Convert all `../` imports to `@/`.
 
 **`./` is only valid when the target file is in the same directory as the importing file.**
-Imports that descend into subdirectories (e.g., `"./handlers/customer-detail"`) must use `@/`.
+Imports that descend into subdirectories (e.g., `"./handlers/patient-detail"`) must use `@/`.
 
 ```typescript
 // Correct.
 import { useQuery } from "@tanstack/react-query";
 
 import { useOrg } from "@/features/org/hooks/use-org";
-import { fetchCustomerList } from "@/features/customers/api/customers-api";
+import { fetchPatientList } from "@/features/patients/api/patients-api";
 
-import { CustomerCard } from "./customer-card";
+import { PatientCard } from "./patient-card";
 ```
 
 ```typescript
 // Wrong — never use ../ paths.
-import { CustomerCard } from "../ui/customer-card";
+import { PatientCard } from "../ui/patient-card";
 
 // Wrong — ./handlers/ is a subdirectory, not a sibling file.
-import { customerDetailHandlers } from "./handlers/customer-detail";
+import { patientDetailHandlers } from "./handlers/patient-detail";
 ```
 
 ### Tooling

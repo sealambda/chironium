@@ -13,7 +13,7 @@ import {
   getPlaywrightE2EEnv,
 } from "./playwright-session";
 
-function tableCustomerName(page: Page, fullName: string) {
+function tablePatientName(page: Page, fullName: string) {
   return page.getByRole("table").getByText(fullName, { exact: true }).first();
 }
 
@@ -159,13 +159,13 @@ async function makePractitioner(page: Page, email: string, givenName: string, fa
   await expect(dialog).toBeHidden({ timeout: TIMEOUT_MS });
 }
 
-async function createCustomer(page: Page, fullName: string) {
-  await page.goto("/app/customers");
-  await expect(page.getByTestId("customers-heading")).toBeVisible({
+async function createPatient(page: Page, fullName: string) {
+  await page.goto("/app/patients");
+  await expect(page.getByTestId("patients-heading")).toBeVisible({
     timeout: TIMEOUT_MS,
   });
-  await page.getByTestId("customers-new-button-header").click();
-  const onboardingDialog = page.getByTestId("customer-onboarding-dialog");
+  await page.getByTestId("patients-new-button-header").click();
+  const onboardingDialog = page.getByTestId("patient-onboarding-dialog");
   await expect(onboardingDialog).toBeVisible({ timeout: TIMEOUT_MS });
 
   const [givenName, familyName] = fullName.split(" ");
@@ -185,26 +185,26 @@ async function createCustomer(page: Page, fullName: string) {
   await onboardingDialog.getByTestId("onboarding-next-button").click();
   await onboardingDialog.getByTestId("onboarding-next-button").click();
   await onboardingDialog.getByTestId("onboarding-finish-button").click();
-  await expect(page.getByTestId("toast-customer-onboarding-complete")).toBeVisible({
+  await expect(page.getByTestId("toast-patient-onboarding-complete")).toBeVisible({
     timeout: TIMEOUT_MS,
   });
   await expect(onboardingDialog).toBeHidden({ timeout: TIMEOUT_MS });
-  await expect(tableCustomerName(page, `${givenName} ${familyName}`)).toBeVisible({
+  await expect(tablePatientName(page, `${givenName} ${familyName}`)).toBeVisible({
     timeout: TIMEOUT_MS,
   });
 }
 
 test.describe.configure({ mode: "serial" });
 
-test("full invite and customer assignment lifecycle", async ({ browser, page }) => {
+test("full invite and patient assignment lifecycle", async ({ browser, page }) => {
   test.setTimeout(120_000);
 
   const runId = Date.now().toString();
   const managerEmail = `e2e-manager-${runId}@local.test`;
   const memberEmail = `e2e-member-${runId}@local.test`;
-  const firstCustomer = "Alice Alpha";
-  const secondCustomer = "Brenda Beta";
-  const memberOwnedCustomer = "Miriam Member";
+  const firstPatient = "Alice Alpha";
+  const secondPatient = "Brenda Beta";
+  const memberOwnedPatient = "Miriam Member";
 
   await createOrgAsOwner(page, runId);
   const managerInvitation = await inviteUser(page, managerEmail, "manager");
@@ -221,68 +221,68 @@ test("full invite and customer assignment lifecycle", async ({ browser, page }) 
   await makePractitioner(page, managerEmail, "Manager", "Practitioner");
   await makePractitioner(page, memberEmail, "Member", "Practitioner");
 
-  await createCustomer(page, firstCustomer);
-  await createCustomer(page, secondCustomer);
+  await createPatient(page, firstPatient);
+  await createPatient(page, secondPatient);
 
-  await page.goto("/app/customers");
-  await page.getByTestId("customers-select-all-checkbox").click();
-  await page.getByTestId("customers-reassign-button").click();
+  await page.goto("/app/patients");
+  await page.getByTestId("patients-select-all-checkbox").click();
+  await page.getByTestId("patients-reassign-button").click();
   await selectPractitionerInReassignDialog(page, ReassignPractitionerSortIndex.First);
   await page.getByTestId("reassign-replace-checkbox").click();
   await page.getByTestId("reassign-apply-button").click();
 
-  await managerCtx.page.goto("/app/customers");
-  await expect(tableCustomerName(managerCtx.page, firstCustomer)).toBeVisible({
+  await managerCtx.page.goto("/app/patients");
+  await expect(tablePatientName(managerCtx.page, firstPatient)).toBeVisible({
     timeout: TIMEOUT_MS,
   });
-  await expect(tableCustomerName(managerCtx.page, secondCustomer)).toBeVisible({
+  await expect(tablePatientName(managerCtx.page, secondPatient)).toBeVisible({
     timeout: TIMEOUT_MS,
   });
 
   await managerCtx.page
     .getByRole("row")
-    .filter({ hasText: firstCustomer })
-    .locator('[data-testid^="customers-row-checkbox-"]')
+    .filter({ hasText: firstPatient })
+    .locator('[data-testid^="patients-row-checkbox-"]')
     .first()
     .click();
-  await managerCtx.page.getByTestId("customers-reassign-button").click();
+  await managerCtx.page.getByTestId("patients-reassign-button").click();
   await selectPractitionerInReassignDialog(managerCtx.page, ReassignPractitionerSortIndex.Second);
   await managerCtx.page.getByTestId("reassign-apply-button").click();
-  await expect(tableCustomerName(managerCtx.page, firstCustomer)).toBeVisible({
+  await expect(tablePatientName(managerCtx.page, firstPatient)).toBeVisible({
     timeout: TIMEOUT_MS,
   });
-  await expect(tableCustomerName(managerCtx.page, secondCustomer)).toBeVisible({
-    timeout: TIMEOUT_MS,
-  });
-
-  await memberCtx.page.goto("/app/customers");
-  await expect(tableCustomerName(memberCtx.page, firstCustomer)).toBeVisible({
-    timeout: TIMEOUT_MS,
-  });
-  await expect(tableCustomerName(memberCtx.page, secondCustomer)).not.toBeVisible({
+  await expect(tablePatientName(managerCtx.page, secondPatient)).toBeVisible({
     timeout: TIMEOUT_MS,
   });
 
-  await managerCtx.page.goto("/app/customers");
-  await managerCtx.page.getByTestId("customers-select-all-checkbox").click();
-  await managerCtx.page.getByTestId("customers-reassign-button").click();
+  await memberCtx.page.goto("/app/patients");
+  await expect(tablePatientName(memberCtx.page, firstPatient)).toBeVisible({
+    timeout: TIMEOUT_MS,
+  });
+  await expect(tablePatientName(memberCtx.page, secondPatient)).not.toBeVisible({
+    timeout: TIMEOUT_MS,
+  });
+
+  await managerCtx.page.goto("/app/patients");
+  await managerCtx.page.getByTestId("patients-select-all-checkbox").click();
+  await managerCtx.page.getByTestId("patients-reassign-button").click();
   await selectPractitionerInReassignDialog(managerCtx.page, ReassignPractitionerSortIndex.First);
   await managerCtx.page.getByTestId("reassign-replace-checkbox").click();
   await managerCtx.page.getByTestId("reassign-apply-button").click();
 
-  await memberCtx.page.goto("/app/customers");
-  await expect(memberCtx.page.getByTestId("customers-heading")).toBeVisible({
+  await memberCtx.page.goto("/app/patients");
+  await expect(memberCtx.page.getByTestId("patients-heading")).toBeVisible({
     timeout: TIMEOUT_MS,
   });
-  await expect(tableCustomerName(memberCtx.page, firstCustomer)).not.toBeVisible({
+  await expect(tablePatientName(memberCtx.page, firstPatient)).not.toBeVisible({
     timeout: TIMEOUT_MS,
   });
-  await expect(tableCustomerName(memberCtx.page, secondCustomer)).not.toBeVisible({
+  await expect(tablePatientName(memberCtx.page, secondPatient)).not.toBeVisible({
     timeout: TIMEOUT_MS,
   });
 
-  await createCustomer(memberCtx.page, memberOwnedCustomer);
-  await expect(tableCustomerName(memberCtx.page, memberOwnedCustomer)).toBeVisible({
+  await createPatient(memberCtx.page, memberOwnedPatient);
+  await expect(tablePatientName(memberCtx.page, memberOwnedPatient)).toBeVisible({
     timeout: TIMEOUT_MS,
   });
 

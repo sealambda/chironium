@@ -3,7 +3,7 @@ import { addYears } from "date-fns";
 import { useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { invalidatePatientTasks } from "@/features/customers/utils/person-detail-cache";
+import { invalidatePatientTasks } from "@/features/patients/utils/person-detail-cache";
 import {
   type QuestionnaireLink,
   requestQuestionnaire,

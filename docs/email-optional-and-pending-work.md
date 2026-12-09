@@ -35,7 +35,7 @@ This plan builds on #189 (patient questionnaire links, this branch), which adds 
 
 1. **Production without `RESEND_API_KEY` doesn't skip email; it fails.** `config/config.exs` sets `Swoosh.Adapters.Local`, and `config/prod.exs` sets `config :swoosh, local: false`, so the in-memory mailbox the Local adapter writes to is never started. Each `NotificationEmailWorker` job crashes in `Swoosh.Adapters.Local.Storage.Memory.push/1` and Oban retries it.
 2. **The Send questionnaire dialog has no email option.** Email is automatic when the patient's `Person.telecom` has an address (`QuestionnaireRequests.issue_links/2`). The dialog only shows an "emailed" note when `metadata.emailSent` is true. "Hide the email option" therefore means: with email off, issue no email `GuestAccess` and return `emailSent: false`. No dialog change is needed.
-3. **The reminder email link is wrong in two ways.** `SendTaskReminder` builds `#{Endpoint.url()}/tasks/#{task.id}`. The SPA is mounted under `/app` (`assets/src/app/router.ts`, `basepath: "/app"`), and the patient page's `$customerId` parameter is the **Person** id, not the Patient id (`person-detail-page.tsx` calls `usePersonDetail(customerId)`). The correct link is `/app/customers/<patient.person_id>`, not `/customers/<patientId>` as the requirements said.
+3. **The reminder email link is wrong in two ways.** `SendTaskReminder` builds `#{Endpoint.url()}/tasks/#{task.id}`. The SPA is mounted under `/app` (`assets/src/app/router.ts`, `basepath: "/app"`), and the patient page's `$personId` parameter is the **Person** id, not the Patient id (`person-detail-page.tsx` calls `usePersonDetail(personId)`). The correct link is `/app/patients/<patient.person_id>`, not `/patients/<patientId>` as the requirements said.
 4. **Reminder repeats.** `tasks_needing_reminder` selects `status in [:ready, :accepted]` with `requested_period.start` in `[now, now + 24h]` (`FilterByRequestedPeriodWindow`). Nothing marks a task as reminded, so the hourly trigger picks it up on every run inside that window. The existing trigger tests create tasks with `for_patient_id: nil`, so they never send an email and couldn't catch this.
 5. **A reminder stamp would pollute the activity feed.** The feed reads `paperTrailVersions(limit: 1)` for each task's "last changed by" and time (`activity-feed-normalizers.ts`). An `update :send_reminder` that sets a column creates a version with no actor. AshPaperTrail's `ignore_actions` option avoids this.
 6. **Invitations already carry everything a link needs.**
@@ -118,7 +118,7 @@ This plan builds on #189 (patient questionnaire links, this branch), which adds 
 - **One-step completion** (decision 14): `transition :complete, from: [:in_progress, :requested, :ready, :accepted], to: :completed`. The `:complete` action already sets `execution_period.start` to now when it is missing. `completeTaskReminder` (`tasks-api.ts`) drops `StartTaskMutation` and calls only `completeTask`.
 
 **`Health.Changes.SendTaskReminder`**
-- Load `for_patient` with `person_id`, and build the link as `/app/customers/<person_id>`.
+- Load `for_patient` with `person_id`, and build the link as `/app/patients/<person_id>`.
   - The app path logic (`:app_url` config, default `/app`) lives in the private `Invitation.invitation_accept_url/1`.
   - Move it into a public helper built on `ChironiumWeb.Endpoint.url()`, for example `ChironiumWeb.AppUrl.url(path, query \\ %{})`, and call it from both places. Phase 3's `accept_url` calculation reuses it.
 - The `TaskReminderEmail` button reads "View task". Change it to "View patient" (`dgettext("emails", …)`, plus `priv/gettext` `.pot` and `es` `.po`).
@@ -136,7 +136,7 @@ This plan builds on #189 (patient questionnaire links, this branch), which adds 
 - **Regression:** run `AshOban.Test.schedule_and_run_triggers({Task, :send_reminder})` three times; exactly one `NotificationEmailWorker` job is enqueued for the practitioner.
 - Rescheduling the reminder clears `reminder_sent_at`, and the next run sends again.
 - Editing only the description keeps `reminder_sent_at`.
-- The email's `task_url` is `…/app/customers/<person_id>`.
+- The email's `task_url` is `…/app/patients/<person_id>`.
 - `send_reminder` creates no paper trail version.
 - With email off, the trigger stamps the task and enqueues nothing.
 - `task_lifecycle_test.exs`: `:complete` works from `:ready` and `:accepted` in one call and sets `execution_period`.
@@ -353,13 +353,13 @@ This plan builds on #189 (patient questionnaire links, this branch), which adds 
 - `assets/src/features/tasks/hooks/use-pending-tasks.ts`: `useQuery` with key `[...tasksListQueryKey(orgId), "pending"]`. Every existing task mutation already invalidates that prefix (finding 11). The page and the side menu share it, so the counter costs no extra request. No polling: React Query refetches on window focus.
 - Route `assets/src/routes/_app/pending.tsx`, lazily loading `features/tasks/pages/pending-page.tsx`, like `questionnaires.tsx`. `routeTree.gen.ts` regenerates on its own.
 - **`pending-page.tsx`:** a header, then one `Card` row per item, the same responsive single-component layout as `questionnaires-page.tsx`.
-  - **Patient:** `formatPersonName(person.name)`, linking to `/customers/$customerId` with `personId`.
+  - **Patient:** `formatPersonName(person.name)`, linking to `/patients/$personId` with `personId`.
   - **What:** "Questionnaire: {title}" with its status badge (overdue or link expired, reusing `QuestionnaireRequestStatusBadge` and `questionnaireRequestStatus`), or "Reminder: {description}".
   - **When:** for overdue items, "Due {date}" plus "{time} late", using `formatDistanceToNowStrict(dueAt, { locale: getDateLocale() })`. It says "3 days" or "5 hours" with no bucket keys of our own (`AGENTS.md`, date-fns for relative time). For a link-expired request without a due date, the existing "Link expired {time}" text.
-  - **Actions:** questionnaire rows reuse `QuestionnaireRequestActions` (Resend and Cancel, behind confirmations). It moves from `customers/ui/detail/activity-feed/` to `questionnaires/ui/request/` now that two features use it. Reminder rows get "Mark as done", which calls `completeTaskReminder` (one mutation after Phase 2) and toasts `review_task_completed`, as the feed's `TaskReminderEditAction` does.
+  - **Actions:** questionnaire rows reuse `QuestionnaireRequestActions` (Resend and Cancel, behind confirmations). It moves from `patients/ui/detail/activity-feed/` to `questionnaires/ui/request/` now that two features use it. Reminder rows get "Mark as done", which calls `completeTaskReminder` (one mutation after Phase 2) and toasts `review_task_completed`, as the feed's `TaskReminderEditAction` does.
   - **Empty:** `EmptyState` with a check icon.
 - **Side menu:**
-  - `nav-config.ts`: add `{ to: "/pending", label: m.nav_pending, icon: BellRing, showsPendingCount: true }` after Customers.
+  - `nav-config.ts`: add `{ to: "/pending", label: m.nav_pending, icon: BellRing, showsPendingCount: true }` after Patients.
   - `side-nav.tsx`: `SideNav` and `MobileSideNav` call `usePendingTasks()` once and pass `count` to `NavItemLink`.
   - The count renders as a pill after the label when the sidebar is wide, and as a dot on the icon when it collapses to `w-18`. Both are pure Tailwind breakpoints, like the label's `hidden md:block`. Hidden at 0.
   - The link's `aria-label` includes the count.
@@ -421,7 +421,7 @@ Where the build differs from the plan above:
 - **Phase 5: `nav_pending_count` reads "Pending items: {count}".** The planned "Pending, {count} items" says "1 items".
 - **Phase 5: `QuestionnaireRequestStatusBadge` stays in `questionnaire-request-event.tsx`.** Only `QuestionnaireRequestActions` moved; the Pending page imports the badge from the activity feed folder.
 - **Phase 5: a link-expired request shows "Link expired {time}" whenever its due date hasn't passed**, not only when it has none. The link can expire before the due date when the 14-day cap applies.
-- **Phase 5: the Playwright helpers moved to `e2e/helpers.ts`.** `bootstrapSession`, `createOrg`, `createCustomer` and `openCustomerDetail` came out of `questionnaire-links.spec.ts`, so `pending.spec.ts` reuses them. `createOrg` now takes the organization name.
+- **Phase 5: the Playwright helpers moved to `e2e/helpers.ts`.** `bootstrapSession`, `createOrg`, `createPatient` and `openPatientDetail` came out of `questionnaire-links.spec.ts`, so `pending.spec.ts` reuses them. `createOrg` now takes the organization name.
 - **Red team: `NotificationEmailWorker` checks `email_enabled?/0` too.** A job queued or retrying from before email was turned off now ends with `{:cancel, …}` instead of calling `Mailer.deliver`. The worker test module is no longer async, because it calls `disable_email/0`.
 - **Red team: paper trail versions never store sensitive attributes.** `Auditable` sets `sensitive_attributes :ignore`, and `Invitation.invite_code` is `sensitive?`, so new versions leave the code out of `changes`. Versions written before this change still hold codes, so `Invitation` versions are readable only by the organization's admins (`PaperTrailMixin.version_resource(:invitation, :organization_admins)`). No migration or schema change was needed.
 - **Red team: PostHog masks invite codes.** A `before_send` hook replaces every `inviteCode=` value, plain or URL-encoded, in all event properties with `<MASKED>`, because `_app.tsx` removes the code only after the first `$pageview`.

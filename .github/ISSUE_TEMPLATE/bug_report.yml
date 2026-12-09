@@ -18,7 +18,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open a customer profile.
+        1. Open a patient profile.
         2. Choose "Add record".
         3. ...
     validations:

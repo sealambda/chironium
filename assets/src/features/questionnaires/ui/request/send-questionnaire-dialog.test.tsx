@@ -19,7 +19,7 @@ vi.mock("@/features/questionnaires/api/questionnaires-api", () => ({
     .mockResolvedValue([{ id: "q-1", title: "Intake", status: "ACTIVE" }]),
 }));
 
-vi.mock("@/features/customers/utils/person-detail-cache", () => ({
+vi.mock("@/features/patients/utils/person-detail-cache", () => ({
   invalidatePatientTasks: vi.fn().mockResolvedValue(undefined),
 }));
 

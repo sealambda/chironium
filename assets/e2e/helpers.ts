@@ -84,13 +84,13 @@ export async function createOrg(page: Page, name: string) {
   });
 }
 
-/** Onboards a customer with only a name, skipping the optional steps. */
-export async function createCustomer(page: Page, fullName: string) {
+/** Onboards a patient with only a name, skipping the optional steps. */
+export async function createPatient(page: Page, fullName: string) {
   const [givenName, familyName] = fullName.split(" ");
 
-  await page.goto("/app/customers");
-  await page.getByTestId("customers-new-button-header").click();
-  const dialog = page.getByTestId("customer-onboarding-dialog");
+  await page.goto("/app/patients");
+  await page.getByTestId("patients-new-button-header").click();
+  const dialog = page.getByTestId("patient-onboarding-dialog");
   await dialog.getByTestId("onboarding-given-name-input").fill(givenName);
   await dialog.getByTestId("onboarding-family-name-input").fill(familyName);
   await dialog.getByTestId("onboarding-next-button").click();
@@ -99,13 +99,13 @@ export async function createCustomer(page: Page, fullName: string) {
   }
   await dialog.getByTestId("onboarding-finish-button").click();
 
-  await expect(page.getByTestId("toast-customer-onboarding-complete")).toBeVisible({
+  await expect(page.getByTestId("toast-patient-onboarding-complete")).toBeVisible({
     timeout: TIMEOUT_MS,
   });
 }
 
-export async function openCustomerDetail(page: Page, fullName: string) {
-  await page.goto("/app/customers");
+export async function openPatientDetail(page: Page, fullName: string) {
+  await page.goto("/app/patients");
   const rowName = page.getByRole("table").getByText(fullName, { exact: true }).first();
   await expect(rowName).toBeVisible({ timeout: TIMEOUT_MS });
   await rowName.click();

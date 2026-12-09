@@ -7,7 +7,7 @@ defmodule ChironiumWeb.AppUrlTest do
     base = ChironiumWeb.Endpoint.url()
 
     assert AppUrl.url() == "#{base}/app"
-    assert AppUrl.url("/customers/123") == "#{base}/app/customers/123"
+    assert AppUrl.url("/patients/123") == "#{base}/app/patients/123"
     assert AppUrl.url("", inviteCode: "ABC") == "#{base}/app?inviteCode=ABC"
   end
 end
