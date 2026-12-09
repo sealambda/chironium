@@ -60,8 +60,8 @@
       "automerge": false
     },
     {
-      "description": "A merge to main deploys to production, so a person merges every security fix, including one that changes only a lock file, unlike in the shared policy. This rule comes last, so that no rule above can turn the merge on.",
-      "matchJsonata": ["isVulnerabilityAlert = true"],
+      "description": "A security fix that changes only a lock file merges itself like any other update that is not breaking, as in the shared policy. One that changes a requirement opens there as a draft for a person, and the automerge rule above would turn its merge on again: Renovate would try to merge the draft on every run, and GitHub refuses a draft. This rule comes last, so that no rule above can turn the merge on.",
+      "matchJsonata": ["isVulnerabilityAlert = true and newValue != currentValue"],
       "automerge": false
     }
   ]
