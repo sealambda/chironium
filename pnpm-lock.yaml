@@ -276,14 +276,14 @@ importers:
         specifier: ^6.3.0
         version: 6.4.0
       phoenix:
-        specifier: 1.8.17
-        version: 1.8.17
+        specifier: 1.8.18
+        version: 1.8.18
       phoenix_html:
         specifier: 4.4.0
         version: 4.4.0
       phoenix_live_view:
-        specifier: 1.2.15
-        version: 1.2.15
+        specifier: 1.2.16
+        version: 1.2.16
       posthog-js:
         specifier: ^1.438.13
         version: 1.457.12(@types/react@19.3.3)(react@19.3.1)
@@ -3267,14 +3267,14 @@ packages:
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
 
-  phoenix@1.8.17:
-    resolution: {integrity: sha512-lu+Cnz+o6QGG3rmTg4rAJbnBLSEjKDTtkD3PeTC3DLBP0zjBfEmQ7yOZniMTRpmMowlrUVRfoC693xxv+Yqa4Q==}
+  phoenix@1.8.18:
+    resolution: {integrity: sha512-/6ytANQFgtKGlJk4xPPNd4f8vk8Er8lCyXi3HGCNARn8gi59oSNY+VjKBX0urmPUxPuImPX2b0ShkAcM+DK90A==}
 
   phoenix_html@4.4.0:
     resolution: {integrity: sha512-PSNL+RqM1vospHIBNxaEbgtbX0Tm6XNEFQrkzQzByAl0t5ehHTvHSMNu3QU0y7gr4rODF2PpMGJMZLWNbcTGUg==}
 
-  phoenix_live_view@1.2.15:
-    resolution: {integrity: sha512-TMZWjlAeN9dgLFOpKe0spY1vUV8hINkG5b4BX1gdcEtt0nd0HBX3N7ZTCMAYksLkosPP1rAkqEO9R5Y24FDSUA==}
+  phoenix_live_view@1.2.16:
+    resolution: {integrity: sha512-EwHFvUpQ9c2Q8XfuvTBdQFST86DCXlZvV4wtOkRyIO86zrSZmj58mFZDyLZCG9G+hSeVU19FloyKG7cicpYA3w==}
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
@@ -6627,11 +6627,11 @@ snapshots:
 
   pathe@2.0.3: {}
 
-  phoenix@1.8.17: {}
+  phoenix@1.8.18: {}
 
   phoenix_html@4.4.0: {}
 
-  phoenix_live_view@1.2.15: {}
+  phoenix_live_view@1.2.16: {}
 
   picocolors@1.1.1: {}
 

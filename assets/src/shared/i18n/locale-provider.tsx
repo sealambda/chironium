@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useCallback, useContext, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 
 import { getLocale, type Locale, setLocale as setParaglideLocale } from "@/paraglide/runtime";
 
@@ -22,6 +22,11 @@ interface LocaleProviderProps {
  */
 export function LocaleProvider({ children }: LocaleProviderProps) {
   const [locale, setLocaleState] = useState<Locale>(getLocale());
+
+  // The server sets `<html lang>` only on page load, and switching here doesn't reload.
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   const setLocale = useCallback((newLocale: Locale) => {
     void setParaglideLocale(newLocale, { reload: false });

@@ -31,6 +31,15 @@ defmodule ChironiumWeb.PageControllerTest do
              ~s(<meta name="chironium:demo" content="true")
   end
 
+  test "declares the visitor's language on the page", %{conn: conn} do
+    assert conn |> get(~p"/app") |> html_response(200) =~ ~s(<html lang="en")
+
+    assert conn
+           |> put_req_cookie("PARAGLIDE_LOCALE", "es")
+           |> get(~p"/app")
+           |> html_response(200) =~ ~s(<html lang="es")
+  end
+
   test "redirects links from before customers became patients", %{conn: conn} do
     assert conn |> get("/app/customers") |> redirected_to() == "/app/patients"
 
