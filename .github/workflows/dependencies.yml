@@ -38,7 +38,7 @@ jobs:
           if git diff --quiet "$BASE_SHA" HEAD -- pnpm-lock.yaml mix.lock osv-scanner.toml .github/workflows/dependencies.yml; then
             echo "skip=true" >>"$GITHUB_OUTPUT"
           fi
-      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
         if: steps.changes.outputs.skip != 'true'
         with:
           install: false
