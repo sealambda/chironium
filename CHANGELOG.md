@@ -8,6 +8,11 @@ All notable changes to Chironium are documented here. The format follows [Keep a
 
 - A demo instance (`DEMO_MODE`) now boots with `POSTHOG_API_KEY` set. The browser runs PostHog in cookieless mode without session recordings or user identification, and the server sends no error reports. Turn on cookieless tracking in the PostHog project first. See the [self-hosting guide](docs/self-hosting.md#analytics).
 
+### Fixed
+
+- The language picked on the sign-in page carries into the app.
+- Staff pages declare the language they are shown in, so screen readers and browser translation use the right one.
+
 ## [0.4.0] - 2026-11-27
 
 ### Changed
