@@ -3,10 +3,12 @@ defmodule ChironiumWeb.Plugs.SetLocale do
   Sets the Gettext locale for the current request.
 
   Resolution order:
-  1. `x-chironium-locale` request header (sent by the frontend).
-  2. `PARAGLIDE_LOCALE` cookie (written by Paraglide on the client).
-  3. `Accept-Language` header (browser default).
-  4. Fallback to `"es"`.
+  1. `locale` query parameter (the sign-in page's language menu), which is also
+     saved to the `PARAGLIDE_LOCALE` cookie so the app opens in that language.
+  2. `x-chironium-locale` request header (sent by the frontend).
+  3. `PARAGLIDE_LOCALE` cookie (written by Paraglide on the client).
+  4. `Accept-Language` header (browser default).
+  5. Fallback to `"en"`.
   """
   @behaviour Plug
 
@@ -14,18 +16,34 @@ defmodule ChironiumWeb.Plugs.SetLocale do
   @locale_cookie "PARAGLIDE_LOCALE"
   @supported_locales ~w(en es)
   @fallback_locale "en"
+  # Matches the lifetime Paraglide gives the cookie.
+  @cookie_max_age 34_560_000
 
   def init(opts), do: opts
 
   def call(conn, _opts) do
+    conn = Plug.Conn.fetch_query_params(conn)
+    chosen = validate_locale(conn.query_params["locale"])
+
     locale =
-      from_header(conn) ||
+      chosen ||
+        from_header(conn) ||
         from_cookie(conn) ||
         from_accept_language(conn) ||
         @fallback_locale
 
     Gettext.put_locale(ChironiumWeb.Gettext, locale)
-    Plug.Conn.assign(conn, :locale, locale)
+    conn |> remember(chosen) |> Plug.Conn.assign(:locale, locale)
+  end
+
+  defp remember(conn, nil), do: conn
+
+  # Paraglide reads the cookie in the browser, so it can't be HTTP-only.
+  defp remember(conn, locale) do
+    Plug.Conn.put_resp_cookie(conn, @locale_cookie, locale,
+      http_only: false,
+      max_age: @cookie_max_age
+    )
   end
 
   @doc """

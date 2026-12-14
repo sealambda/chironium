@@ -72,11 +72,12 @@ defmodule ChironiumWeb.SignInLive do
         do: ~p"/sign-in/link?#{[{:token, socket.assigns.token} | params]}",
         else: ~p"/sign-in?#{params}"
 
+    # A full page load, so the SetLocale plug saves the language for the app.
     {:noreply,
      socket
      |> assign(:locale, locale)
      |> assign(:show_language_menu, false)
-     |> push_navigate(to: path)}
+     |> redirect(to: path)}
   end
 
   @impl true
