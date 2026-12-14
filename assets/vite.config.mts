@@ -47,6 +47,18 @@ const mixEnv = process.env.MIX_ENV ?? "dev";
 const mixBuildPath = process.env.MIX_BUILD_PATH ?? resolve(__dirname, "../_build", mixEnv);
 const isDev = mixEnv === "dev";
 
+// Shared with vitest.config.mts: both compile into the same outdir, so their options must match.
+export const paraglideOptions: Parameters<typeof paraglideVitePlugin>[0] = {
+  project: "./project.inlang",
+  outdir: "./src/paraglide",
+  emitTsDeclarations: true,
+  // Resolve order: persisted user choice → browser language → English fallback.
+  // The cookie is written by the language toggle, so manual overrides always win.
+  // preferredLanguage reads navigator.languages and matches "es*" → es, anything else → falls through to baseLocale.
+  // globalVariable is intentionally excluded: it is testing-only and doesn't persist across page reloads.
+  strategy: ["cookie", "preferredLanguage", "baseLocale"],
+};
+
 export default defineConfig({
   // Development server configuration.
   // Note: The app is always accessed via Phoenix (localhost:4000), not directly
@@ -120,16 +132,7 @@ export default defineConfig({
     },
   },
   plugins: [
-    paraglideVitePlugin({
-      project: "./project.inlang",
-      outdir: "./src/paraglide",
-      emitTsDeclarations: true,
-      // Resolve order: persisted user choice → browser language → English fallback.
-      // The cookie is written by the language toggle, so manual overrides always win.
-      // preferredLanguage reads navigator.languages and matches "es*" → es, anything else → falls through to baseLocale.
-      // globalVariable is intentionally excluded: it is testing-only and doesn't persist across page reloads.
-      strategy: ["cookie", "preferredLanguage", "baseLocale"],
-    }),
+    paraglideVitePlugin(paraglideOptions),
     tanstackRouter({
       target: "react",
       autoCodeSplitting: true,
