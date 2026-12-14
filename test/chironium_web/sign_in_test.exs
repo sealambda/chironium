@@ -84,6 +84,26 @@ defmodule ChironiumWeb.SignInTest do
       assert render(view) =~ "Cambiar idioma"
     end
 
+    test "switching language saves it for the app", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/sign-in")
+
+      assert {:error, {:redirect, %{to: to}}} =
+               render_click(view, "set_locale", %{"locale" => "es"})
+
+      # The menu's choice wins over an earlier one.
+      conn = conn |> put_req_cookie("PARAGLIDE_LOCALE", "en") |> get(to)
+      assert html_response(conn, 200) =~ "Cambiar idioma"
+      # The app reads the cookie in the browser, so it can't be HTTP-only.
+      assert %{value: "es", http_only: false} = conn.resp_cookies["PARAGLIDE_LOCALE"]
+    end
+
+    test "ignores a language it doesn't support", %{conn: conn} do
+      conn = get(conn, ~p"/sign-in?locale=fr")
+
+      assert html_response(conn, 200) =~ "Change language"
+      refute Map.has_key?(conn.resp_cookies, "PARAGLIDE_LOCALE")
+    end
+
     test "links to the source code from the header, in a new tab", %{conn: conn} do
       {:ok, _view, html} = live(conn, ~p"/sign-in")
 
@@ -148,7 +168,7 @@ defmodule ChironiumWeb.SignInTest do
     test "switching language on the confirm page keeps the link", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/sign-in/link?#{[token: "the-token"]}")
 
-      assert {:error, {:live_redirect, %{to: to}}} =
+      assert {:error, {:redirect, %{to: to}}} =
                render_click(view, "set_locale", %{"locale" => "es"})
 
       %URI{path: path, query: query} = URI.parse(to)
