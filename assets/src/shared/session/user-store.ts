@@ -29,7 +29,7 @@ export const useUserStore = create<UserStoreState>()(
       },
       refreshUser: async () => {
         set({ error: null }, false, "user/refresh:start");
-        const user = await queryClient.fetchQuery({
+        const user = await queryClient.query({
           queryKey: USER_QUERY_KEY,
           queryFn: fetchCurrentUser,
           staleTime: 0,

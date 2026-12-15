@@ -63,7 +63,7 @@ describe("useOrgStore", () => {
     );
     // For example the refetch a browser tab starts when it regains focus.
     const earlierRequest = queryClient
-      .fetchQuery({ queryKey: ORG_QUERY_KEY, queryFn: fetchAccessibleOrganizations })
+      .query({ queryKey: ORG_QUERY_KEY, queryFn: fetchAccessibleOrganizations })
       .catch(() => undefined);
     fetchAccessibleOrganizations.mockResolvedValue([org("first"), org("joined")]);
 
