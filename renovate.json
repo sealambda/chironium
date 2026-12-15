@@ -10,6 +10,10 @@
   "rebaseWhen": "conflicted",
   "platformAutomerge": false,
   "automergeStrategy": "rebase",
+  "vulnerabilityAlerts": {
+    "description": "One pull request for all security fixes. osv-scanner checks the whole lock files, so with one pull request per package each fails on the vulnerabilities that the others fix, and none can merge.",
+    "groupName": "Security updates"
+  },
   "packageRules": [
     {
       "description": "Phoenix ships each JavaScript client both in its Hex package and on npm. assets/package.json pins the npm copy to the version in mix.lock, so both move in one pull request.",
