@@ -57,8 +57,8 @@ const ListPersonsQuery = graphql(
 );
 
 const CountPersonsQuery = graphql(`
-  query CountPersons($practitionerIds: [ID!]) {
-    listPersons(first: 1, practitionerIds: $practitionerIds) {
+  query CountPersons {
+    listPersons(first: 1) {
       count
     }
   }
@@ -198,16 +198,9 @@ export async function fetchPersonPage(
   };
 }
 
-/** Count every person in the organization, or only those assigned to any of `practitionerIds`. */
-export async function countPersons(
-  organizationId: string,
-  practitionerIds?: readonly string[],
-): Promise<number> {
-  const result = await requestGraphql({
-    document: CountPersonsQuery,
-    variables: { practitionerIds: practitionerIds ? [...practitionerIds] : undefined },
-    organizationId,
-  });
+/** Count every person in the organization, ignoring list filters. */
+export async function countPersons(organizationId: string): Promise<number> {
+  const result = await requestGraphql({ document: CountPersonsQuery, organizationId });
   return result.listPersons?.count ?? 0;
 }
 

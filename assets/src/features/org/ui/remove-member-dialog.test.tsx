@@ -9,20 +9,20 @@ import {
 import * as m from "@/paraglide/messages";
 import { renderWithQueryClient } from "@/test/render-with-query-client";
 
-const { removeOrganizationMember, countPersons, fetchPractitionersList } = vi.hoisted(() => ({
-  removeOrganizationMember: vi.fn(),
-  countPersons: vi.fn(),
-  fetchPractitionersList: vi.fn(),
-}));
+const { removeOrganizationMember, countAssignedPatients, fetchPractitionersList } = vi.hoisted(
+  () => ({
+    removeOrganizationMember: vi.fn(),
+    countAssignedPatients: vi.fn(),
+    fetchPractitionersList: vi.fn(),
+  }),
+);
 
 vi.mock("@/features/org/api/org-api", () => ({ removeOrganizationMember }));
-
-vi.mock("@/features/patients/api/persons-api", () => ({ countPersons }));
 
 vi.mock("@/features/practitioners/api/practitioners-api", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/features/practitioners/api/practitioners-api")>();
-  return { ...actual, fetchPractitionersList };
+  return { ...actual, countAssignedPatients, fetchPractitionersList };
 });
 
 const organizationId = "org_test";
@@ -75,13 +75,13 @@ describe("RemoveMemberDialog", () => {
         reassignToPractitionerId: null,
       });
     });
-    expect(countPersons).not.toHaveBeenCalled();
+    expect(countAssignedPatients).not.toHaveBeenCalled();
     expect(onRemoved).toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it("skips the patients question for a practitioner with no patients", async () => {
-    countPersons.mockResolvedValue(0);
+    countAssignedPatients.mockResolvedValue(0);
 
     renderDialog(practitionerTarget);
 
@@ -91,7 +91,7 @@ describe("RemoveMemberDialog", () => {
 
   it("asks what happens to the patients before it allows removal", async () => {
     const user = userEvent.setup();
-    countPersons.mockResolvedValue(12);
+    countAssignedPatients.mockResolvedValue(12);
     fetchPractitionersList.mockResolvedValue([]);
     removeOrganizationMember.mockResolvedValue(undefined);
 
@@ -99,7 +99,7 @@ describe("RemoveMemberDialog", () => {
 
     const dialog = await screen.findByTestId("remove-member-dialog");
     await within(dialog).findByText(m.settings_remove_member_patients_label({ count: 12 }));
-    expect(countPersons).toHaveBeenCalledWith(organizationId, ["prac_ana"]);
+    expect(countAssignedPatients).toHaveBeenCalledWith(organizationId, ["prac_ana"]);
     expect(confirmButton()).toBeDisabled();
 
     await user.click(within(dialog).getByTestId("remove-member-patients-trigger"));
@@ -116,13 +116,13 @@ describe("RemoveMemberDialog", () => {
   });
 
   it("counts the patients of every practitioner the member acts as in one request", async () => {
-    countPersons.mockResolvedValue(5);
+    countAssignedPatients.mockResolvedValue(5);
     fetchPractitionersList.mockResolvedValue([]);
 
     renderDialog({ ...practitionerTarget, practitionerIds: ["prac_ana", "prac_ana_2"] });
 
     await screen.findByText(m.settings_remove_member_patients_label({ count: 5 }));
-    expect(countPersons).toHaveBeenCalledExactlyOnceWith(organizationId, [
+    expect(countAssignedPatients).toHaveBeenCalledExactlyOnceWith(organizationId, [
       "prac_ana",
       "prac_ana_2",
     ]);
@@ -130,7 +130,7 @@ describe("RemoveMemberDialog", () => {
 
   it("reassigns the patients to the chosen practitioner", async () => {
     const user = userEvent.setup();
-    countPersons.mockResolvedValue(3);
+    countAssignedPatients.mockResolvedValue(3);
     fetchPractitionersList.mockResolvedValue([
       practitioner("prac_ana", "Ana"),
       practitioner("prac_marta", "Marta"),

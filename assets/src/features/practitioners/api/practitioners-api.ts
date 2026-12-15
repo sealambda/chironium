@@ -20,6 +20,14 @@ const ListPractitionersQuery = graphql(`
   }
 `);
 
+const CountAssignedPatientsQuery = graphql(`
+  query CountAssignedPatients($practitionerIds: [ID!]!) {
+    listPersons(first: 1, practitionerIds: $practitionerIds) {
+      count
+    }
+  }
+`);
+
 const CreatePractitionerMutation = graphql(`
   mutation CreatePractitioner($input: CreatePractitionerInput!) {
     createPractitioner(input: $input) {
@@ -79,6 +87,19 @@ export async function fetchPractitionersList(organizationId: string): Promise<Pr
   });
 
   return result.listPractitioners?.results ?? [];
+}
+
+/** Count the patients assigned to any of `practitionerIds`, each patient once. */
+export async function countAssignedPatients(
+  organizationId: string,
+  practitionerIds: readonly string[],
+): Promise<number> {
+  const result = await requestGraphql({
+    document: CountAssignedPatientsQuery,
+    variables: { practitionerIds: [...practitionerIds] },
+    organizationId,
+  });
+  return result.listPersons?.count ?? 0;
 }
 
 export async function createPractitioner(
