@@ -4,13 +4,13 @@ import { toast } from "sonner";
 
 import { createFoodObservations } from "@/features/patients/api/food-preferences-api";
 import { useTerminologyTagList } from "@/features/patients/hooks/use-terminology-tag-list";
+import { TerminologyTagInput } from "@/features/patients/ui/terminology-tag-input";
 import { invalidatePersonDetail } from "@/features/patients/utils/person-detail-cache";
 import * as m from "@/paraglide/messages";
 import { useControllableState } from "@/shared/hooks/use-controllable-state";
 import { useCurrentUser } from "@/shared/session/use-current-user";
 import { useOrg } from "@/shared/session/use-org";
 import { FormDialog } from "@/shared/ui/form-dialog";
-import { TerminologyTagInput } from "@/shared/ui/terminology-tag-input";
 
 interface AddFoodPreferenceDialogProps {
   readonly personId: string;

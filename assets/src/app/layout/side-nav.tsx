@@ -5,9 +5,9 @@ import { useState } from "react";
 import { OrgSelector } from "@/features/org/ui/org-selector";
 import { usePendingTasks } from "@/features/tasks/hooks/use-pending-tasks";
 import * as m from "@/paraglide/messages";
+import { LanguageToggle } from "@/shared/session/language-toggle";
 import { useOrg } from "@/shared/session/use-org";
 import { Button } from "@/shared/ui/button";
-import { LanguageToggle } from "@/shared/ui/language-toggle";
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { cn } from "@/shared/utils/utils";
 

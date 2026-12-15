@@ -15,9 +15,9 @@ import {
   selectObservationsList,
 } from "@/features/patients/api/observations-api";
 import { fetchPatientDetail } from "@/features/patients/api/patients-api";
+import { personQueryKeys } from "@/features/patients/api/person-query-keys";
 import { fetchSubscriptionsByPerson } from "@/features/patients/api/subscriptions-api";
 import { useOrg } from "@/shared/session/use-org";
-import { personQueryKeys } from "@/shared/utils/query-keys";
 
 /** Combine loading states from multiple queries. */
 function combineLoadingState(...queries: UseQueryResult<unknown, Error>[]) {

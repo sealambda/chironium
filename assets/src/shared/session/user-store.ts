@@ -1,9 +1,10 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 
-import { queryClient } from "@/app/providers/query-client";
-import { fetchCurrentUser, type UserProfile } from "@/features/user/api/user-api";
+import { queryClient } from "@/shared/api/query-client";
 import { USER_QUERY_KEY } from "@/shared/utils/query-keys";
+
+import { fetchCurrentUser, type UserProfile } from "./user-api";
 
 type UserStoreState = {
   user: UserProfile | null;

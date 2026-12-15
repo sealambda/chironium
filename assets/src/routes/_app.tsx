@@ -1,10 +1,10 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Suspense, useEffect, useState } from "react";
 
+import { AppShell } from "@/app/layout/app-shell";
 import { CreateOrgModal } from "@/features/org/ui/create-org-modal";
 import { NoOrgScreen } from "@/features/org/ui/no-org-screen";
 import { PendingInvitationsDialog } from "@/features/org/ui/pending-invitations-dialog";
-import { AppShell } from "@/shared/layout/app-shell";
 import { OrgStoreSync } from "@/shared/session/org-store-sync";
 import { useOrg } from "@/shared/session/use-org";
 import { Loading } from "@/shared/ui/loading";

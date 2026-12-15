@@ -1,13 +1,13 @@
 import { SiGithub } from "@icons-pack/react-simple-icons";
 
 import * as m from "@/paraglide/messages";
+import { useDetailMode } from "@/shared/layout/detail-context";
 import { useCurrentUser } from "@/shared/session/use-current-user";
 import { buttonVariants } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { runtimeConfig } from "@/shared/utils/runtime-config";
 import { cn } from "@/shared/utils/utils";
 
-import { useDetailMode } from "./detail-context";
 import { MobileSideNav } from "./side-nav";
 
 interface TopNavProps {

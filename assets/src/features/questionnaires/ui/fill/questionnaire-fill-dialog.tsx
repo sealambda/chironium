@@ -8,6 +8,7 @@ import {
   fetchQuestionnaire,
   fetchQuestionnaires,
 } from "@/features/questionnaires/api/questionnaires-api";
+import { questionnairesQueryKeys } from "@/features/questionnaires/api/questionnaires-query-keys";
 import {
   type AnswerMap,
   buildResponseTree,
@@ -36,7 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { patientResponsesQueryKey, questionnairesQueryKeys } from "@/shared/utils/query-keys";
+import { patientResponsesQueryKey } from "@/shared/utils/query-keys";
 
 interface FillDialogProps {
   personId: string;

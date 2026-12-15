@@ -400,7 +400,7 @@
 
     // Long Tailwind utility class strings trigger high-entropy false positives.
     {
-      "includes": ["**/src/shared/ui/**", "**/src/shared/layout/**"],
+      "includes": ["**/src/shared/ui/**", "**/src/shared/layout/**", "**/src/app/layout/**"],
       "linter": {
         "rules": {
           "security": {

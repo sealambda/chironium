@@ -51,6 +51,30 @@ module.exports = {
       to: { dependencyTypes: ["npm-dev"], pathNot: ["node_modules/@types/"] },
     },
     {
+      name: "shared-is-the-bottom-layer",
+      severity: "error",
+      comment:
+        "shared/ serves every feature, so it must not import features/, routes/, app/ or portal/. Move the code up, or the piece it needs down.",
+      from: { path: "^src/shared/" },
+      to: { path: "^src/(features|routes|app|portal)/" },
+    },
+    {
+      name: "features-below-app",
+      severity: "error",
+      comment:
+        "Features are composed by routes/, app/ and portal/, so they must not import them.",
+      from: { path: "^src/features/" },
+      to: { path: "^src/(routes|app|portal)/" },
+    },
+    {
+      name: "shared-ui-is-presentational",
+      severity: "error",
+      comment:
+        "shared/ui/ is the component kit: no session state and no requests. A component that needs the session lives in shared/session/.",
+      from: { path: "^src/shared/ui/" },
+      to: { path: "^src/shared/session/" },
+    },
+    {
       name: "no-cross-feature-internals",
       severity: "error",
       comment:

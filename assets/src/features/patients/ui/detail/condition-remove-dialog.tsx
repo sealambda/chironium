@@ -1,11 +1,11 @@
 import { removeCondition } from "@/features/patients/api/condition-api";
+import { personQueryKeys } from "@/features/patients/api/person-query-keys";
 import {
   type RemoveReasonOption,
   RemoveRecordDialog,
   useResolvedOrganizationId,
 } from "@/features/patients/ui/detail/remove-record-dialog";
 import * as m from "@/paraglide/messages";
-import { personQueryKeys } from "@/shared/utils/query-keys";
 
 interface ConditionRemoveDialogProps {
   readonly id: string;

@@ -7,11 +7,10 @@ import {
   searchTerminologySuggestions,
   type TerminologySuggestion,
 } from "@/features/patients/api/terminology-api";
+import type { TerminologyTag } from "@/features/patients/types/terminology";
 import * as m from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 import { FieldLabel } from "@/shared/ui/field";
-
-import type { TerminologyTag } from "../types/terminology";
 
 export function TerminologyTagChips({
   tags,

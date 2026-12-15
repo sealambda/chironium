@@ -5,16 +5,16 @@ import type {
   ConceptSearchContext,
   TerminologySuggestion,
 } from "@/features/patients/api/terminology-api";
-import type { TerminologyTag } from "@/shared/types/terminology";
-import { Button } from "@/shared/ui/button";
-import { Field } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import type { TerminologyTag } from "@/features/patients/types/terminology";
 import {
   TerminologyFieldLabel,
   TerminologySuggestionsMenu,
   TerminologyTagChips,
   useTerminologyTagSearchField,
-} from "@/shared/ui/terminology-tag-input-shared";
+} from "@/features/patients/ui/terminology-tag-input-parts";
+import { Button } from "@/shared/ui/button";
+import { Field } from "@/shared/ui/field";
+import { Input } from "@/shared/ui/input";
 import { cn } from "@/shared/utils/utils";
 
 interface TerminologyTagInputProps {

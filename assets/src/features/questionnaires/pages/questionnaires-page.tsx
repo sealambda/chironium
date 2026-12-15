@@ -9,6 +9,7 @@ import {
   type QuestionnaireListItem,
   type QuestionnaireStatus,
 } from "@/features/questionnaires/api/questionnaires-api";
+import { questionnairesQueryKeys } from "@/features/questionnaires/api/questionnaires-query-keys";
 import { QUESTIONNAIRE_TEMPLATES } from "@/features/questionnaires/model/templates";
 import * as m from "@/paraglide/messages";
 import { useOrg } from "@/shared/session/use-org";
@@ -25,7 +26,6 @@ import {
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Loading } from "@/shared/ui/loading";
 import { getDateLocale } from "@/shared/utils/date-locale";
-import { questionnairesQueryKeys } from "@/shared/utils/query-keys";
 import { cn } from "@/shared/utils/utils";
 
 function statusLabel(status: QuestionnaireStatus): string {

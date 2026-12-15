@@ -1,10 +1,10 @@
 import { deleteObservation } from "@/features/patients/api/observations-api";
+import { personQueryKeys } from "@/features/patients/api/person-query-keys";
 import {
   RemoveRecordDialog,
   useResolvedOrganizationId,
 } from "@/features/patients/ui/detail/remove-record-dialog";
 import * as m from "@/paraglide/messages";
-import { personQueryKeys } from "@/shared/utils/query-keys";
 
 interface FoodPreferenceRemoveDialogProps {
   readonly id: string;

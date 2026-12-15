@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { searchTerminologySuggestions } from "@/features/patients/api/terminology-api";
 
-import { useTerminologyTagSearchField } from "./terminology-tag-input-shared";
+import { useTerminologyTagSearchField } from "./terminology-tag-input-parts";
 
 vi.mock("@/features/patients/api/terminology-api", () => ({
   searchTerminologySuggestions: vi.fn(),
@@ -15,6 +15,7 @@ function renderSearchField() {
   );
 }
 
+// biome-ignore lint/security/noSecrets: A hook name, not a secret.
 describe("useTerminologyTagSearchField", () => {
   afterEach(() => vi.clearAllMocks());
 

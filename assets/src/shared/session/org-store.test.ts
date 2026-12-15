@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { OrganizationRecord } from "@/features/org/api/org-api";
-import { storePreference } from "@/features/org/model/org-preferences";
-import { useOrgStore } from "@/shared/session/org-store";
+import { storePreference } from "./org-preferences";
+import { useOrgStore } from "./org-store";
+import type { OrganizationRecord } from "./organizations-api";
 
 const org = (id: string) => ({ id }) as OrganizationRecord;
 

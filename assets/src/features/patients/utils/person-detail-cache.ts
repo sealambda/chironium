@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { patientsQueryKeys, personQueryKeys, tasksListQueryKey } from "@/shared/utils/query-keys";
+import { personQueryKeys } from "@/features/patients/api/person-query-keys";
+import { patientsQueryKeys, tasksListQueryKey } from "@/shared/utils/query-keys";
 
 export function invalidatePersonDetail(queryClient: QueryClient, personId: string) {
   return queryClient.invalidateQueries({

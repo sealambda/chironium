@@ -3,7 +3,7 @@ import { BellRing } from "lucide-react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { NavItemLink } from "@/shared/layout/side-nav";
+import { NavItemLink } from "@/app/layout/side-nav";
 
 vi.mock("@tanstack/react-router", () => ({
   // biome-ignore lint/style/useNamingConvention: mocks the exported component name.

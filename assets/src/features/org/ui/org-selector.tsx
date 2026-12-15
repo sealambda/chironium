@@ -1,7 +1,7 @@
 import { ChevronsUpDown, Plus, Ticket } from "lucide-react";
 
-import type { OrganizationRecord } from "@/features/org/api/org-api";
 import * as m from "@/paraglide/messages";
+import type { OrganizationRecord } from "@/shared/session/organizations-api";
 import {
   DropdownMenu,
   DropdownMenuContent,

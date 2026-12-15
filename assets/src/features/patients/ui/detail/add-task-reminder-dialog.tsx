@@ -5,6 +5,7 @@ import { ClipboardClock } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { personQueryKeys } from "@/features/patients/api/person-query-keys";
 import { invalidatePatientTasks } from "@/features/patients/utils/person-detail-cache";
 import {
   createTask,
@@ -34,7 +35,6 @@ import {
   toDateTimeStart,
   todayDateInput,
 } from "@/shared/utils/date-time-input";
-import { personQueryKeys } from "@/shared/utils/query-keys";
 
 interface AddTaskReminderDialogProps {
   readonly personId: string;

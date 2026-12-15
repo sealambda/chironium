@@ -1,6 +1,7 @@
-import { graphql, type ResultOf } from "@/graphql";
+import { graphql } from "@/graphql";
 import { unwrapMutationResult } from "@/shared/api/error-utils";
 import { requestGraphql } from "@/shared/api/graphql";
+import type { OrganizationRecord } from "@/shared/session/organizations-api";
 import type {
   DurationUnit,
   OrganizationUserRole,
@@ -8,24 +9,6 @@ import type {
 } from "@/shared/types/schema-enums";
 
 // ─── Queries ─────────────────────────────────────────────────────────
-
-const ListOrganizationsQuery = graphql(`
-  query ListOrganizations($first: Int) {
-    listOrganizations(first: $first) {
-      results {
-        id
-        name
-        slug
-        timezone
-        ownerId
-        organizationUsers {
-          userId
-          role
-        }
-      }
-    }
-  }
-`);
 
 const GetOrganizationSettingsQuery = graphql(`
   query GetOrganizationSettings($id: ID!) {
@@ -259,11 +242,6 @@ const RenewInvitationMutation = graphql(`
 
 // ─── Types ───────────────────────────────────────────────────────────
 
-/** An organization record with its ID, name, and URL slug. */
-export type OrganizationRecord = NonNullable<
-  NonNullable<ResultOf<typeof ListOrganizationsQuery>["listOrganizations"]>["results"]
->[number];
-
 /** A link that lets the invitee join, and the code they can type instead. */
 export interface InvitationLink {
   url: string;
@@ -358,15 +336,6 @@ function toInvitationLink(
   };
 }
 
-/** Fetch all organizations the current user has access to. */
-export async function fetchAccessibleOrganizations(): Promise<OrganizationRecord[]> {
-  const data = await requestGraphql({
-    document: ListOrganizationsQuery,
-    variables: { first: 100 },
-  });
-  return data.listOrganizations?.results ?? [];
-}
-
 /** Fetch selected organization metadata and invitations. */
 export async function fetchOrganizationSettings(
   organizationId: string,
@@ -419,7 +388,7 @@ export async function fetchOrganizationSettings(
 }
 
 /** Create a new organization with the given name and slug, in the creator's timezone. */
-export async function createOrganization(data: {
+async function createOrganization(data: {
   name: string;
   slug: string;
 }): Promise<OrganizationRecord> {

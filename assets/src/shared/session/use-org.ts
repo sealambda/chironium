@@ -14,7 +14,6 @@ export function useOrg() {
       error: state.error,
       selectOrg: state.selectOrg,
       refreshOrgs: state.refreshOrgs,
-      createOrg: state.createOrg,
     })),
   );
 }

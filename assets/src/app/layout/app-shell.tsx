@@ -1,7 +1,7 @@
+import { DetailProvider, useDetailMode } from "@/shared/layout/detail-context";
 import { cn } from "@/shared/utils/utils";
 
 import { DemoBanner } from "./demo-banner";
-import { DetailProvider, useDetailMode } from "./detail-context";
 import { SideNav } from "./side-nav";
 import { TopNav } from "./top-nav";
 

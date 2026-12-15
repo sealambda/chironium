@@ -65,7 +65,7 @@ function usePatientsPageData(
 ) {
   const { data, isLoading, isFetching, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useInfiniteQuery({
-      queryKey: patientsQueryKeys.persons(orgId ?? "", sortOption, listFilters, search),
+      queryKey: [...patientsQueryKeys.personsPrefix(orgId ?? ""), sortOption, listFilters, search],
       queryFn: ({ pageParam }) =>
         fetchPersonPage(orgId ?? "", {
           sort: sortOption,

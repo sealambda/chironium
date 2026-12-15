@@ -13,6 +13,7 @@ import type {
   MenstrualCycleEntry,
   ObservationsPage,
 } from "@/features/patients/api/observations-api";
+import { personQueryKeys } from "@/features/patients/api/person-query-keys";
 import type { FeedDateGroup, FeedEventKind } from "@/features/patients/types/activity-feed";
 import {
   buildActivityFeedEvents,
@@ -22,7 +23,7 @@ import { fetchResponsesByPatient } from "@/features/questionnaires/api/questionn
 import { fetchTasksForPatient } from "@/features/tasks/api/tasks-api";
 import { useOrg } from "@/shared/session/use-org";
 import type { SubscriptionRecord } from "@/shared/types/subscriptions";
-import { patientResponsesQueryKey, personQueryKeys } from "@/shared/utils/query-keys";
+import { patientResponsesQueryKey } from "@/shared/utils/query-keys";
 
 const INITIAL_COUNT = 15;
 
