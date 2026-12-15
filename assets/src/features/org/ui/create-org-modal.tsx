@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
@@ -11,7 +10,6 @@ import * as m from "@/paraglide/messages";
 import { useOrg } from "@/shared/session/use-org";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { ResponsiveStepIndicator } from "@/shared/ui/responsive-step-indicator";
-import { ORG_QUERY_KEY } from "@/shared/utils/query-keys";
 
 import { OrgDetailsStep } from "./org-details-step";
 import { PlansStep } from "./plans-step";
@@ -46,7 +44,6 @@ const EMPTY_DRAFT: OrgCreationDraft = {
  */
 export function CreateOrgModal({ open, onOpenChange }: CreateOrgModalProps) {
   const { selectOrg } = useOrg();
-  const queryClient = useQueryClient();
   const [currentStep, setCurrentStep] = useState(0);
   const [draft, setDraft] = useState<OrgCreationDraft>(EMPTY_DRAFT);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -76,7 +73,6 @@ export function CreateOrgModal({ open, onOpenChange }: CreateOrgModalProps) {
       setIsSubmitting(true);
       try {
         const orgId = await submitOrgCreation(finalDraft);
-        await queryClient.invalidateQueries({ queryKey: ORG_QUERY_KEY });
         await selectOrg(orgId);
         toast.success(<span data-testid="toast-organization-created">{m.org_created()}</span>);
         handleClose();
@@ -87,7 +83,7 @@ export function CreateOrgModal({ open, onOpenChange }: CreateOrgModalProps) {
         setIsSubmitting(false);
       }
     },
-    [draft, queryClient, selectOrg, handleClose],
+    [draft, selectOrg, handleClose],
   );
 
   const stepLabels = STEPS.map((s) => ({ label: s.label() }));

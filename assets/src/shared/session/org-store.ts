@@ -21,6 +21,16 @@ type OrgStoreState = {
   refreshOrgs: () => Promise<OrganizationRecord[]>;
 };
 
+// The list changes when the user creates, joins or loses an organization, so the store
+// asks the server each time; a cached copy can be minutes old.
+function fetchFreshOrganizations(): Promise<OrganizationRecord[]> {
+  return queryClient.fetchQuery({
+    queryKey: ORG_QUERY_KEY,
+    queryFn: fetchAccessibleOrganizations,
+    staleTime: 0,
+  });
+}
+
 function resolveSelectedOrg(
   current: OrganizationRecord | null,
   availableOrgs: OrganizationRecord[],
@@ -65,11 +75,7 @@ export const useOrgStore = create<OrgStoreState>()(
         let org = availableOrgs.find((candidate) => candidate.id === orgId) ?? null;
 
         if (!org) {
-          const refreshed = await queryClient.fetchQuery({
-            queryKey: ORG_QUERY_KEY,
-            queryFn: fetchAccessibleOrganizations,
-          });
-          availableOrgs = refreshed ?? [];
+          availableOrgs = await fetchFreshOrganizations();
           org = availableOrgs.find((candidate) => candidate.id === orgId) ?? null;
         }
 
@@ -93,11 +99,7 @@ export const useOrgStore = create<OrgStoreState>()(
       },
       refreshOrgs: async () => {
         set({ error: null }, false, "orgs/refresh:start");
-        const refreshed = await queryClient.fetchQuery({
-          queryKey: ORG_QUERY_KEY,
-          queryFn: fetchAccessibleOrganizations,
-        });
-        const availableOrgs = refreshed ?? [];
+        const availableOrgs = await fetchFreshOrganizations();
         set(
           (state) => ({
             availableOrgs,

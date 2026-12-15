@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -16,7 +15,6 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import { ORG_QUERY_KEY } from "@/shared/utils/query-keys";
 
 type InvitationSubmitAction = "accept" | "reject";
 
@@ -44,7 +42,6 @@ export function PendingInvitationsDialog({
   initialInviteCode = "",
   onOpenChange,
 }: Readonly<PendingInvitationsDialogProps>) {
-  const queryClient = useQueryClient();
   const { refreshOrgs, selectOrg } = useOrg();
   const [submittingAction, setSubmittingAction] = useState<InvitationSubmitAction | null>(null);
   const [inviteCodeInput, setInviteCodeInput] = useState(initialInviteCode);
@@ -65,7 +62,6 @@ export function PendingInvitationsDialog({
       await params.mutate(params.inviteCode);
       toast.success(params.successMessage);
 
-      await queryClient.invalidateQueries({ queryKey: ORG_QUERY_KEY });
       await refreshOrgs();
       onOpenChange?.(false);
       setInviteCodeInput("");
@@ -104,7 +100,6 @@ export function PendingInvitationsDialog({
       const organizationId = await acceptInvitation(inviteCode);
       toast.success(m.org_invitation_accept_success());
 
-      await queryClient.invalidateQueries({ queryKey: ORG_QUERY_KEY });
       await refreshOrgs();
       await selectOrg(organizationId);
       onOpenChange?.(false);
