@@ -3,12 +3,19 @@ import * as m from "@/paraglide/messages";
 import type { OrganizationUserRole } from "@/shared/types/schema-enums";
 import { givenFamilyFromUserProfile } from "@/shared/utils/name-utils";
 
-function hasActivePractitionerGrant(
-  grants: readonly { principalType: string; active: boolean }[] | null | undefined,
-): boolean {
-  return (grants ?? []).some(
-    (grant) => grant.active && grant.principalType.toUpperCase() === "PRACTITIONER",
-  );
+type PrincipalGrant = { principalType: string; principalId: string; active: boolean };
+
+/** IDs of the practitioners a member acts as, from their active grants. */
+export function activePractitionerIds(
+  grants: readonly PrincipalGrant[] | null | undefined,
+): string[] {
+  return (grants ?? [])
+    .filter((grant) => grant.active && grant.principalType.toUpperCase() === "PRACTITIONER")
+    .map((grant) => grant.principalId);
+}
+
+function hasActivePractitionerGrant(grants: readonly PrincipalGrant[] | null | undefined): boolean {
+  return activePractitionerIds(grants).length > 0;
 }
 
 type MemberSource =

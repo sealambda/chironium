@@ -44,12 +44,19 @@ defmodule Chironium.Accounts.ActorResolver do
     end
   end
 
+  @doc "Returns the `PrincipalResolver` registered for a principal type, or `nil`."
+  def resolver_for(principal_type) do
+    :chironium
+    |> Application.get_env(__MODULE__, [])
+    |> Keyword.get(:principal_resolvers, %{})
+    |> Map.get(principal_type)
+  end
+
   defp resolve_from_grants(grants, principal_types, user, tenant) do
-    resolvers = principal_resolvers()
     grants_by_type = Enum.group_by(grants, & &1.principal_type)
 
     Enum.find_value(principal_types, fn type ->
-      with resolver when not is_nil(resolver) <- Map.get(resolvers, type),
+      with resolver when not is_nil(resolver) <- resolver_for(type),
            [_ | _] = type_grants <- Map.get(grants_by_type, type, []) do
         ids = Enum.map(type_grants, & &1.principal_id)
         try_resolve(resolver, ids, ids, user, tenant)
@@ -75,11 +82,5 @@ defmodule Chironium.Accounts.ActorResolver do
       user_id == ^user_id and active == true and principal_type in ^principal_types
     )
     |> Ash.read!(authorize?: false, tenant: tenant)
-  end
-
-  defp principal_resolvers do
-    :chironium
-    |> Application.get_env(__MODULE__, [])
-    |> Keyword.get(:principal_resolvers, %{})
   end
 end

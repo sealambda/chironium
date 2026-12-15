@@ -21,16 +21,31 @@ defmodule Chironium.Accounts.OrganizationUsers do
 
     mutations do
       update :update_organization_user, :update
+      destroy :remove_organization_member, :remove
     end
   end
 
   paper_trail do
     mixin {Chironium.BaseResources.Auditable.PaperTrailMixin, :version_resource,
            [:organization_user]}
+
+    # Memberships are hard-deleted, so their versions must outlive the row.
+    reference_source? false
   end
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    destroy :remove do
+      description "Removes a member from the organization, together with the access granted to them."
+      require_atomic? false
+
+      argument :reassign_to_practitioner_id, :uuid do
+        description "Practitioner who takes over the member's patients. Unset leaves those patients without the member."
+      end
+
+      change Chironium.Accounts.OrganizationUser.Changes.RevokePrincipalGrants
+    end
   end
 
   policies do
@@ -49,6 +64,15 @@ defmodule Chironium.Accounts.OrganizationUsers do
 
     policy action(:update) do
       authorize_if Chironium.Accounts.Checks.PowerUser
+    end
+
+    # The owner's access comes from owning the organization, so removing their
+    # membership would change nothing; and nobody removes themselves.
+    policy action_type(:destroy) do
+      forbid_unless Chironium.Accounts.Checks.PowerUser
+      forbid_if expr(user_id == organization.owner_id)
+      forbid_if expr(user_id == ^actor(:id))
+      authorize_if always()
     end
 
     # Account records are staff-only; portal actors such as a Patient never pass.

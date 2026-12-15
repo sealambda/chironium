@@ -1,8 +1,11 @@
 import { ClientError, GraphQLClient, type RequestOptions, type Variables } from "graphql-request";
 
+import * as m from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
+import { ORG_QUERY_KEY } from "@/shared/utils/query-keys";
 import { API_PATHS, AUTH_URLS } from "@/shared/utils/url-utils";
 
+import { queryClient } from "./query-client";
 import { getAuthHeaders } from "./request";
 
 /**
@@ -60,6 +63,13 @@ export async function requestGraphql<TResult>({
         throw new Error("Session expired - redirecting to sign-in", {
           cause: error,
         });
+      }
+
+      // The server refuses an organization the user has been removed from. Reloading the
+      // accessible organizations moves the app off it.
+      if (organizationId && error.response.status === 403) {
+        void queryClient.invalidateQueries({ queryKey: ORG_QUERY_KEY });
+        throw new Error(m.org_access_lost(), { cause: error });
       }
 
       const message = error.response.errors

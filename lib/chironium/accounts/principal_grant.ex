@@ -50,6 +50,9 @@ defmodule Chironium.Accounts.PrincipalGrant do
   paper_trail do
     mixin {Chironium.BaseResources.Auditable.PaperTrailMixin, :version_resource,
            [:principal_grant]}
+
+    # Grants are hard-deleted when a member is removed, so their versions must outlive the row.
+    reference_source? false
   end
 
   actions do

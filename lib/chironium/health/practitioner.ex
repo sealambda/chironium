@@ -39,6 +39,27 @@ defmodule Chironium.Health.Practitioner do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    update :retire do
+      description """
+      Marks the practitioner inactive and takes them out of their care teams.
+      The record stays, so past prescriptions and notes keep their author.
+      """
+
+      accept []
+      require_atomic? false
+
+      argument :successor_id, :uuid do
+        description "Practitioner who joins every care team the retiree leaves. Unset leaves those patients without them."
+      end
+
+      validate Chironium.Health.Practitioner.Validations.SuccessorIsActive do
+        before_action? true
+      end
+
+      change set_attribute(:active, false)
+      change Chironium.Health.Practitioner.Changes.HandOverCareTeams
+    end
   end
 
   policies do
@@ -53,7 +74,7 @@ defmodule Chironium.Health.Practitioner do
     end
 
     # Write actions are restricted to power users (bypassed above).
-    policy action([:create, :update, :destroy]) do
+    policy action_type([:create, :update, :destroy]) do
       forbid_if always()
     end
   end

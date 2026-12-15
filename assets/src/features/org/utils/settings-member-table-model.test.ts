@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { OrganizationSettingsData } from "@/features/org/api/org-api";
-import { buildSettingsMemberRows } from "@/features/org/utils/settings-member-table-model";
+import {
+  activePractitionerIds,
+  buildSettingsMemberRows,
+} from "@/features/org/utils/settings-member-table-model";
 import * as m from "@/paraglide/messages";
 
 const NOW = new Date("2026-10-20T12:00:00Z");
@@ -61,5 +64,21 @@ describe("settings member rows", () => {
       invitationId: "legacy",
       expired: true,
     });
+  });
+});
+
+describe("activePractitionerIds", () => {
+  it("keeps only the practitioners of active grants", () => {
+    expect(
+      activePractitionerIds([
+        { principalType: "PRACTITIONER", principalId: "prac-active", active: true },
+        { principalType: "PRACTITIONER", principalId: "prac-inactive", active: false },
+        { principalType: "PATIENT", principalId: "patient-1", active: true },
+      ]),
+    ).toEqual(["prac-active"]);
+  });
+
+  it("treats missing grants as none", () => {
+    expect(activePractitionerIds(null)).toEqual([]);
   });
 });

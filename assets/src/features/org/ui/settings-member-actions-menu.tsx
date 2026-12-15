@@ -30,18 +30,22 @@ function makePractitionerTargetFromRow(row: SettingsMemberTableRow): MakePractit
 
 export function SettingsMemberActionsMenu({
   row,
+  currentUserId,
   onEditRole,
   onMakePractitioner,
   onRevokeInvitation,
   onCopyInvitationLink,
   onRenewInvitation,
+  onRemoveMember,
 }: Readonly<{
   row: SettingsMemberTableRow;
+  currentUserId: string | undefined;
   onEditRole: (target: EditMemberRoleTarget) => void;
   onMakePractitioner: (target: MakePractitionerTarget) => void;
   onRevokeInvitation: (invitationId: string) => void;
   onCopyInvitationLink: (row: SettingsMemberTableRow) => void;
   onRenewInvitation: (row: SettingsMemberTableRow) => void;
+  onRemoveMember: (row: SettingsMemberTableRow) => void;
 }>) {
   if (!memberRowHasActions(row)) {
     return null;
@@ -117,6 +121,17 @@ export function SettingsMemberActionsMenu({
             data-testid={`member-revoke-invitation-${row.key}`}
           >
             {m.settings_member_revoke_invitation()}
+          </DropdownMenuItem>
+        ) : null}
+        {/* Nobody removes themselves; the server refuses it too. */}
+        {row.source.kind === "membership" && row.source.userId !== currentUserId ? (
+          <DropdownMenuItem
+            variant="destructive"
+            className="whitespace-nowrap"
+            onClick={() => onRemoveMember(row)}
+            data-testid={`member-remove-${row.key}`}
+          >
+            {m.settings_member_remove()}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>

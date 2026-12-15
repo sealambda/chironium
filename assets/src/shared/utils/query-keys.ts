@@ -29,6 +29,10 @@ export const patientsQueryKeys = {
   personsCount(organizationId: string) {
     return ["patients", "persons", organizationId, "count"] as const;
   },
+  /** Persons assigned to any of the given practitioners. */
+  personsAssignedCount(organizationId: string, practitionerIds: readonly string[]) {
+    return ["patients", "persons", organizationId, "assigned-count", practitionerIds] as const;
+  },
   /** Every persons query for the org: all pages, filters and the total. */
   personsPrefix(organizationId: string) {
     return ["patients", "persons", organizationId] as const;

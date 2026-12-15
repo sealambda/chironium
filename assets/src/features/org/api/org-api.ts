@@ -224,6 +224,19 @@ const RevokeInvitationMutation = graphql(`
   }
 `);
 
+const RemoveOrganizationMemberMutation = graphql(`
+  mutation RemoveOrganizationMember($id: ID!, $input: RemoveOrganizationMemberInput) {
+    removeOrganizationMember(id: $id, input: $input) {
+      result {
+        id
+      }
+      errors {
+        message
+      }
+    }
+  }
+`);
+
 const RenewInvitationMutation = graphql(`
   mutation RenewInvitation($id: ID!) {
     renewInvitation(id: $id) {
@@ -616,6 +629,27 @@ export async function revokeInvitation(params: {
   });
 
   unwrapMutationResult(result.revokeInvitation, "Failed to revoke invitation.");
+}
+
+/**
+ * Remove a member from the organization. Their patients go to
+ * `reassignToPractitionerId`, or stay unassigned when it is `null`.
+ */
+export async function removeOrganizationMember(params: {
+  organizationId: string;
+  organizationUserId: string;
+  reassignToPractitionerId: string | null;
+}): Promise<void> {
+  const result = await requestGraphql({
+    document: RemoveOrganizationMemberMutation,
+    variables: {
+      id: params.organizationUserId,
+      input: { reassignToPractitionerId: params.reassignToPractitionerId },
+    },
+    organizationId: params.organizationId,
+  });
+
+  unwrapMutationResult(result.removeOrganizationMember, "Failed to remove member.");
 }
 
 /** Fetch the link of a pending invitation. Admins only. */
