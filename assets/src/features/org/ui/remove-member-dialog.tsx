@@ -3,8 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { removeOrganizationMember } from "@/features/org/api/org-api";
-import { countPersons } from "@/features/patients/api/persons-api";
 import {
+  countAssignedPatients,
   fetchPractitionersList,
   sortPractitionersByGivenNameAsc,
 } from "@/features/practitioners/api/practitioners-api";
@@ -65,7 +65,7 @@ export function RemoveMemberDialog({
 
   const { data: assignedPatients, error: countError } = useQuery({
     queryKey: patientsQueryKeys.personsAssignedCount(organizationId, practitionerIds),
-    queryFn: () => countPersons(organizationId, practitionerIds),
+    queryFn: () => countAssignedPatients(organizationId, practitionerIds),
     enabled: open && isPractitioner,
   });
   const patientCount = isPractitioner ? assignedPatients : 0;
