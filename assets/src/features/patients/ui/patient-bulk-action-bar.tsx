@@ -2,7 +2,6 @@ import { UserPlus, XIcon } from "lucide-react";
 
 import * as m from "@/paraglide/messages";
 import { Button } from "@/shared/ui/button";
-import { cn } from "@/shared/utils/utils";
 
 interface PatientBulkActionBarProps {
   readonly selectedCount: number;
@@ -28,54 +27,51 @@ export function PatientBulkActionBar({
   }
 
   return (
+    // A full-width panel with the action on its own row on phones, a centered pill from `sm` up.
     <div
-      className="fixed bottom-6 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border border-border/60 bg-card py-2 pr-2 pl-4 shadow-lg ring-1 ring-foreground/5 duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2"
+      className="fixed inset-x-4 bottom-4 z-50 rounded-2xl border border-border/60 bg-card p-2 shadow-lg ring-1 ring-foreground/5 duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2 sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:rounded-full"
       data-state="open"
     >
-      <div className="flex items-center gap-3">
-        <p className="min-w-0 shrink truncate text-sm font-medium text-foreground tabular-nums">
-          {m.patients_bulk_selected({ count: selectedCount })}
-        </p>
-        {selectAllCount === undefined ? null : (
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
           <Button
             type="button"
-            variant="link"
-            size="sm"
-            className="shrink-0 px-0"
-            onClick={onSelectAll}
-            data-testid="patients-select-all-matching-button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0 rounded-full text-muted-foreground"
+            onClick={onClear}
+            aria-label={m.patients_bulk_clear()}
+            title={m.patients_bulk_clear()}
           >
-            {m.patients_bulk_select_all_matching({ count: selectAllCount })}
+            <XIcon className="size-4" />
           </Button>
-        )}
-        <span aria-hidden className="h-6 w-px shrink-0 bg-border" />
+          <p className="min-w-0 truncate text-sm font-medium text-foreground tabular-nums">
+            {m.patients_bulk_selected({ count: selectedCount })}
+          </p>
+          {selectAllCount === undefined ? null : (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="ml-auto shrink-0 px-2 sm:ml-1 sm:px-0"
+              onClick={onSelectAll}
+              data-testid="patients-select-all-matching-button"
+            >
+              {m.patients_bulk_select_all_matching({ count: selectAllCount })}
+            </Button>
+          )}
+        </div>
+        <span aria-hidden className="hidden h-6 w-px shrink-0 bg-border sm:block" />
         <Button
           type="button"
-          className={cn(
-            "flex shrink-0 items-center justify-center gap-0 bg-primary font-semibold text-primary-foreground shadow-xs hover:bg-primary/90",
-            "size-9 p-0 md:h-9 md:w-auto md:min-w-0 md:justify-start md:gap-1.5 md:px-4",
-          )}
+          className="w-full shrink-0 px-4 font-semibold sm:w-auto sm:rounded-full"
           onClick={onReassign}
           disabled={reassignDisabled}
           aria-busy={reassignDisabled}
-          aria-label={m.patients_bulk_reassign()}
           data-testid="patients-reassign-button"
         >
           <UserPlus className="size-4 shrink-0" />
-          <span className="hidden md:inline">{m.patients_bulk_reassign()}</span>
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          className={cn(
-            "flex shrink-0 items-center justify-center gap-0 font-semibold",
-            "size-9 md:h-8 md:w-auto md:min-w-0 md:justify-start md:gap-1 md:px-2.5",
-          )}
-          onClick={onClear}
-          aria-label={m.patients_bulk_clear()}
-        >
-          <XIcon className="size-4 shrink-0 text-muted-foreground" />
-          <span className="hidden md:inline">{m.patients_bulk_clear()}</span>
+          {m.patients_bulk_reassign()}
         </Button>
       </div>
     </div>
