@@ -54,6 +54,26 @@ describe("useOrgStore", () => {
     expect(refreshed.map((item) => item.id)).toEqual(["first", "joined"]);
   });
 
+  it("drops a list request that started before the change", async () => {
+    let finishEarlierRequest: (orgs: OrganizationRecord[]) => void = () => undefined;
+    fetchAccessibleOrganizations.mockReturnValueOnce(
+      new Promise<OrganizationRecord[]>((resolve) => {
+        finishEarlierRequest = resolve;
+      }),
+    );
+    // For example the refetch a browser tab starts when it regains focus.
+    const earlierRequest = queryClient
+      .fetchQuery({ queryKey: ORG_QUERY_KEY, queryFn: fetchAccessibleOrganizations })
+      .catch(() => undefined);
+    fetchAccessibleOrganizations.mockResolvedValue([org("first"), org("joined")]);
+
+    const refreshed = useOrgStore.getState().refreshOrgs();
+    finishEarlierRequest([org("first")]);
+    await earlierRequest;
+
+    expect((await refreshed).map((item) => item.id)).toEqual(["first", "joined"]);
+  });
+
   it("selects an organization created after the list was cached", async () => {
     cacheRecentList([org("first")]);
     fetchAccessibleOrganizations.mockResolvedValue([org("first"), org("created")]);
