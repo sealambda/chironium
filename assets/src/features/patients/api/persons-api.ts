@@ -18,7 +18,7 @@ const ListPersonsQuery = graphql(
     $after: String
     $sort: [PersonSortInput]
     $unassigned: Boolean
-    $practitionerId: ID
+    $practitionerIds: [ID!]
     $hideFinishedPlans: Boolean
     $search: String
     $withCount: Boolean!
@@ -28,7 +28,7 @@ const ListPersonsQuery = graphql(
       after: $after
       sort: $sort
       unassigned: $unassigned
-      practitionerId: $practitionerId
+      practitionerIds: $practitionerIds
       hideFinishedPlans: $hideFinishedPlans
       search: $search
     ) {
@@ -57,8 +57,8 @@ const ListPersonsQuery = graphql(
 );
 
 const CountPersonsQuery = graphql(`
-  query CountPersons($practitionerId: ID) {
-    listPersons(first: 1, practitionerId: $practitionerId) {
+  query CountPersons($practitionerIds: [ID!]) {
+    listPersons(first: 1, practitionerIds: $practitionerIds) {
       count
     }
   }
@@ -176,7 +176,7 @@ export async function fetchPersonPage(
       after: cursor ?? undefined,
       sort: getPersonApiSort(sort),
       unassigned: assignment?.kind === "unassigned" || undefined,
-      practitionerId: assignment?.kind === "practitioner" ? assignment.id : undefined,
+      practitionerIds: assignment?.kind === "practitioner" ? [assignment.id] : undefined,
       hideFinishedPlans: filters.hideFinishedPlans || undefined,
       search: search || undefined,
       withCount: cursor === null,
@@ -198,14 +198,14 @@ export async function fetchPersonPage(
   };
 }
 
-/** Count every person in the organization, or only those assigned to `practitionerId`. */
+/** Count every person in the organization, or only those assigned to any of `practitionerIds`. */
 export async function countPersons(
   organizationId: string,
-  practitionerId?: string,
+  practitionerIds?: readonly string[],
 ): Promise<number> {
   const result = await requestGraphql({
     document: CountPersonsQuery,
-    variables: { practitionerId },
+    variables: { practitionerIds: practitionerIds ? [...practitionerIds] : undefined },
     organizationId,
   });
   return result.listPersons?.count ?? 0;
