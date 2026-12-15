@@ -48,18 +48,6 @@ interface RemoveMemberDialogProps {
   readonly onRemoved: () => Promise<void>;
 }
 
-// shortcut: a patient assigned to two of the member's practitioners counts twice; count on
-// the server once the UI lets one member act as several practitioners.
-async function countAssignedPatients(
-  organizationId: string,
-  practitionerIds: readonly string[],
-): Promise<number> {
-  const counts = await Promise.all(
-    practitionerIds.map((practitionerId) => countPersons(organizationId, practitionerId)),
-  );
-  return counts.reduce((total, count) => total + count, 0);
-}
-
 export function RemoveMemberDialog({
   open,
   onOpenChange,
@@ -77,7 +65,7 @@ export function RemoveMemberDialog({
 
   const { data: assignedPatients, error: countError } = useQuery({
     queryKey: patientsQueryKeys.personsAssignedCount(organizationId, practitionerIds),
-    queryFn: () => countAssignedPatients(organizationId, practitionerIds),
+    queryFn: () => countPersons(organizationId, practitionerIds),
     enabled: open && isPractitioner,
   });
   const patientCount = isPractitioner ? assignedPatients : 0;

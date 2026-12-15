@@ -99,7 +99,7 @@ describe("RemoveMemberDialog", () => {
 
     const dialog = await screen.findByTestId("remove-member-dialog");
     await within(dialog).findByText(m.settings_remove_member_patients_label({ count: 12 }));
-    expect(countPersons).toHaveBeenCalledWith(organizationId, "prac_ana");
+    expect(countPersons).toHaveBeenCalledWith(organizationId, ["prac_ana"]);
     expect(confirmButton()).toBeDisabled();
 
     await user.click(within(dialog).getByTestId("remove-member-patients-trigger"));
@@ -115,14 +115,17 @@ describe("RemoveMemberDialog", () => {
     });
   });
 
-  it("adds up the patients of every practitioner the member acts as", async () => {
-    countPersons.mockResolvedValueOnce(2).mockResolvedValueOnce(5);
+  it("counts the patients of every practitioner the member acts as in one request", async () => {
+    countPersons.mockResolvedValue(5);
     fetchPractitionersList.mockResolvedValue([]);
 
     renderDialog({ ...practitionerTarget, practitionerIds: ["prac_ana", "prac_ana_2"] });
 
-    await screen.findByText(m.settings_remove_member_patients_label({ count: 7 }));
-    expect(countPersons).toHaveBeenCalledWith(organizationId, "prac_ana_2");
+    await screen.findByText(m.settings_remove_member_patients_label({ count: 5 }));
+    expect(countPersons).toHaveBeenCalledExactlyOnceWith(organizationId, [
+      "prac_ana",
+      "prac_ana_2",
+    ]);
   });
 
   it("reassigns the patients to the chosen practitioner", async () => {

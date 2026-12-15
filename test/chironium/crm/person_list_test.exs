@@ -39,7 +39,7 @@ defmodule Chironium.CRM.PersonListTest do
     end
   end
 
-  describe "practitioner_id" do
+  describe "practitioner_ids" do
     test "returns only persons on the practitioner's active care teams", ctx do
       practitioner = create_practitioner(ctx)
       other = create_practitioner(ctx)
@@ -53,7 +53,20 @@ defmodule Chironium.CRM.PersonListTest do
       ctx |> create_care_team(inactive_team, :inactive) |> add_participant(ctx, practitioner)
       ctx |> create_care_team(other_assigned, :active) |> add_participant(ctx, other)
 
-      assert list_ids(ctx, %{practitioner_id: practitioner.id}) == [assigned.person_id]
+      assert list_ids(ctx, %{practitioner_ids: [practitioner.id]}) == [assigned.person_id]
+    end
+
+    test "returns a person assigned to several of the practitioners once", ctx do
+      practitioner = create_practitioner(ctx)
+      colleague = create_practitioner(ctx)
+      shared = create_patient(ctx)
+
+      care_team = create_care_team(ctx, shared, :active)
+      add_participant(care_team, ctx, practitioner)
+      add_participant(care_team, ctx, colleague)
+
+      assert list_ids(ctx, %{practitioner_ids: [practitioner.id, colleague.id]}) ==
+               [shared.person_id]
     end
   end
 

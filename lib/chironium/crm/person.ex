@@ -57,8 +57,8 @@ defmodule Chironium.CRM.Person do
         default false
       end
 
-      argument :practitioner_id, :uuid do
-        description "Returns only persons assigned to this practitioner through an active care team."
+      argument :practitioner_ids, {:array, :uuid} do
+        description "Returns only persons assigned to any of these practitioners through an active care team."
       end
 
       argument :hide_finished_plans, :boolean do
@@ -82,7 +82,7 @@ defmodule Chironium.CRM.Person do
                else
                  true
                end and
-                 if is_nil(^arg(:practitioner_id)) do
+                 if is_nil(^arg(:practitioner_ids)) do
                    true
                  else
                    exists(
@@ -92,7 +92,7 @@ defmodule Chironium.CRM.Person do
                        status == :active and
                          exists(
                            participants,
-                           active == true and practitioner_id == ^arg(:practitioner_id)
+                           active == true and practitioner_id in ^arg(:practitioner_ids)
                          )
                      )
                    )
