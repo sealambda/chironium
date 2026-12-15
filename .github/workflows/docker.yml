@@ -1,7 +1,7 @@
 name: Build and publish Docker image
 
-# This workflow only builds and publishes. The production server pulls a new `main` image by itself
-# on a timer, so a push to main is live within about 15 minutes.
+# This workflow builds and publishes the image to GHCR. Production pins `main` by digest in
+# `sealambda/infra`, where Renovate opens digest-update PRs and `deploy.yml` rolls out merged pins.
 
 on:
   push:
