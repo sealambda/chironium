@@ -1,8 +1,8 @@
+import type { TerminologyTag } from "@/features/patients/types/terminology";
 import { codeInputFromTerminologyTag } from "@/features/patients/utils/terminology-code-mutation";
 import { graphql, type VariablesOf } from "@/graphql";
 import { unwrapMutationResult } from "@/shared/api/error-utils";
 import { requestGraphql } from "@/shared/api/graphql";
-import type { TerminologyTag } from "@/shared/types/terminology";
 import { toDateTimeStart } from "@/shared/utils/date-time-input";
 
 // ─── Mutations ───────────────────────────────────────────────────────

@@ -9,6 +9,7 @@ import type {
   MenstrualCycleEntry,
   ObservationItem,
 } from "@/features/patients/api/observations-api";
+import { personQueryKeys } from "@/features/patients/api/person-query-keys";
 import type { FeedEvent } from "@/features/patients/types/activity-feed";
 import { AddGoalDialog } from "@/features/patients/ui/detail/add-goal-dialog";
 import { AddMenstrualCycleDialog } from "@/features/patients/ui/detail/add-menstrual-cycle-dialog";
@@ -31,7 +32,7 @@ import { completeTaskReminder } from "@/features/tasks/api/tasks-api";
 import * as m from "@/paraglide/messages";
 import { useOrg } from "@/shared/session/use-org";
 import { Button } from "@/shared/ui/button";
-import { patientsQueryKeys, personQueryKeys } from "@/shared/utils/query-keys";
+import { patientsQueryKeys } from "@/shared/utils/query-keys";
 
 function EditChevron({ onClick, title }: Readonly<{ onClick: () => void; title?: string }>) {
   const label = title ?? m.history_edit_element_title();

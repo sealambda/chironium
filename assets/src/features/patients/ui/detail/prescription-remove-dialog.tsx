@@ -1,10 +1,10 @@
 import { deleteMedicationRequest } from "@/features/patients/api/medication-requests-api";
+import { personQueryKeys } from "@/features/patients/api/person-query-keys";
 import {
   RemoveRecordDialog,
   useResolvedOrganizationId,
 } from "@/features/patients/ui/detail/remove-record-dialog";
 import * as m from "@/paraglide/messages";
-import { personQueryKeys } from "@/shared/utils/query-keys";
 
 interface PrescriptionRemoveDialogProps {
   readonly id: string;

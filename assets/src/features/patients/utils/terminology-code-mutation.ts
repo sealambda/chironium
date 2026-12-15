@@ -1,4 +1,4 @@
-import type { TerminologyTag } from "@/shared/types/terminology";
+import type { TerminologyTag } from "@/features/patients/types/terminology";
 
 /** Builds GraphQL CodeableConcept-style input from a terminology tag. */
 export function codeInputFromTerminologyTag(tag: TerminologyTag): {

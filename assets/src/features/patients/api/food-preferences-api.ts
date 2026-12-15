@@ -1,9 +1,9 @@
 import type { PatientObservation } from "@/features/patients/api/patients-api";
+import type { TerminologyTag } from "@/features/patients/types/terminology";
 import type { VersionActorSource } from "@/features/patients/types/version-actor-source";
 import { graphql } from "@/graphql";
 import { unwrapMutationResult } from "@/shared/api/error-utils";
 import { requestGraphql } from "@/shared/api/graphql";
-import type { TerminologyTag } from "@/shared/types/terminology";
 
 // ─── Mutations ───────────────────────────────────────────────────────
 

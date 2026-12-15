@@ -2,10 +2,10 @@ import { usePostHog } from "@posthog/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { fetchCurrentUser } from "@/features/user/api/user-api";
 import { USER_QUERY_KEY } from "@/shared/utils/query-keys";
 import { runtimeConfig } from "@/shared/utils/runtime-config";
 
+import { fetchCurrentUser } from "./user-api";
 import { useUserStore } from "./user-store";
 
 /**

@@ -5,13 +5,13 @@ import { StrictMode } from "react";
 
 import { InnerApp } from "@/app/inner-app";
 import { router } from "@/app/router";
+import { queryClient } from "@/shared/api/query-client";
 import { LocaleProvider } from "@/shared/i18n/locale-provider";
 import { UserStoreSync } from "@/shared/session/user-store-sync";
 import { ThemeProvider } from "@/shared/theme/theme-provider";
 import { Toaster } from "@/shared/ui/sonner";
 
 import { posthog } from "./posthog-client";
-import { queryClient } from "./query-client";
 
 /**
  * Root application providers.

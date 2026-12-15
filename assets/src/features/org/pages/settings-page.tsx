@@ -3,7 +3,6 @@ import { AlertCircle, Building2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { queryClient } from "@/app/providers/query-client";
 import {
   fetchOrganizationSettings,
   type OrganizationSettingsData,
@@ -11,6 +10,7 @@ import {
   revokeInvitation,
   updateOrganizationSettings,
 } from "@/features/org/api/org-api";
+import { orgSettingsQueryKey } from "@/features/org/api/org-settings-query-key";
 import {
   EditMemberRoleDialog,
   type EditMemberRoleTarget,
@@ -34,6 +34,7 @@ import {
 } from "@/features/org/utils/settings-member-table-model";
 import * as m from "@/paraglide/messages";
 import type { Locale } from "@/paraglide/runtime";
+import { queryClient } from "@/shared/api/query-client";
 import { toLocaleOrDefault } from "@/shared/i18n/locales";
 import { useCurrentUser } from "@/shared/session/use-current-user";
 import { useOrg } from "@/shared/session/use-org";
@@ -51,7 +52,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { Loading } from "@/shared/ui/loading";
 import { LocaleFlagLabel, LocaleSelect } from "@/shared/ui/locale-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { orgSettingsQueryKey, practitionersBulkReassignQueryKey } from "@/shared/utils/query-keys";
+import { practitionersBulkReassignQueryKey } from "@/shared/utils/query-keys";
 import { cn } from "@/shared/utils/utils";
 
 interface OrgLanguageFieldProps {

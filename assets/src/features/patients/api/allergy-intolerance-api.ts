@@ -1,7 +1,7 @@
+import type { TerminologyTag } from "@/features/patients/types/terminology";
 import { graphql } from "@/graphql";
 import { unwrapMutationResult } from "@/shared/api/error-utils";
 import { requestGraphql } from "@/shared/api/graphql";
-import type { TerminologyTag } from "@/shared/types/terminology";
 import { toDateTimeEnd, toDateTimeStart } from "@/shared/utils/date-time-input";
 
 // ─── Mutations ───────────────────────────────────────────────────────

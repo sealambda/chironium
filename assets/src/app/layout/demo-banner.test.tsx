@@ -2,7 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as m from "@/paraglide/messages";
-import { DemoBanner } from "@/shared/layout/demo-banner";
+
+import { DemoBanner } from "./demo-banner";
 
 const { config } = vi.hoisted(() => ({ config: { demo: false } }));
 

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 
-import type { TerminologyTag } from "@/shared/types/terminology";
+import type { TerminologyTag } from "@/features/patients/types/terminology";
 
 export function useTerminologyTagList(initialTags: readonly TerminologyTag[] = []) {
   const [tags, setTags] = useState<TerminologyTag[]>(() => [...initialTags]);

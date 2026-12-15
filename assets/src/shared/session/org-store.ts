@@ -1,11 +1,11 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 
-import { queryClient } from "@/app/providers/query-client";
-import type { OrganizationRecord } from "@/features/org/api/org-api";
-import { createOrganization, fetchAccessibleOrganizations } from "@/features/org/api/org-api";
-import { getStoredPreference, storePreference } from "@/features/org/model/org-preferences";
+import { queryClient } from "@/shared/api/query-client";
 import { ORG_QUERY_KEY } from "@/shared/utils/query-keys";
+
+import { getStoredPreference, storePreference } from "./org-preferences";
+import { fetchAccessibleOrganizations, type OrganizationRecord } from "./organizations-api";
 
 type OrgStoreState = {
   selectedOrg: OrganizationRecord | null;
@@ -19,7 +19,6 @@ type OrgStoreState = {
   }) => void;
   selectOrg: (orgId: string) => Promise<void>;
   refreshOrgs: () => Promise<OrganizationRecord[]>;
-  createOrg: (data: { name: string; slug: string }) => Promise<OrganizationRecord>;
 };
 
 function resolveSelectedOrg(
@@ -108,12 +107,6 @@ export const useOrgStore = create<OrgStoreState>()(
           "orgs/refresh:success",
         );
         return availableOrgs;
-      },
-      createOrg: async (data: { name: string; slug: string }) => {
-        set({ error: null }, false, "orgs/create:start");
-        const organization = await createOrganization(data);
-        await queryClient.invalidateQueries({ queryKey: ORG_QUERY_KEY });
-        return organization;
       },
     }),
     { name: "OrgStore", enabled: import.meta.env.DEV },

@@ -1,7 +1,7 @@
 import { formatISO, parse, startOfDay } from "date-fns";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { TerminologyTag } from "@/shared/types/terminology";
+import type { TerminologyTag } from "@/features/patients/types/terminology";
 
 import { createConditionsFromTags, updateCondition } from "./condition-api";
 

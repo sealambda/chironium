@@ -9,6 +9,7 @@ import {
   requestQuestionnaire,
 } from "@/features/questionnaires/api/questionnaire-requests-api";
 import { fetchQuestionnaires } from "@/features/questionnaires/api/questionnaires-api";
+import { questionnairesQueryKeys } from "@/features/questionnaires/api/questionnaires-query-keys";
 import * as m from "@/paraglide/messages";
 import { useOrg } from "@/shared/session/use-org";
 import { Button } from "@/shared/ui/button";
@@ -32,7 +33,6 @@ import {
 } from "@/shared/ui/select";
 import { Textarea } from "@/shared/ui/textarea";
 import { toDateTimeEnd, todayDateInput } from "@/shared/utils/date-time-input";
-import { questionnairesQueryKeys } from "@/shared/utils/query-keys";
 
 import { QuestionnaireLinkResult } from "./questionnaire-link-result";
 

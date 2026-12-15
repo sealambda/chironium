@@ -11,6 +11,7 @@ import {
   type QuestionnaireFormInput,
   updateQuestionnaire,
 } from "@/features/questionnaires/api/questionnaires-api";
+import { questionnairesQueryKeys } from "@/features/questionnaires/api/questionnaires-query-keys";
 import {
   type BuilderState,
   builderReducer,
@@ -39,7 +40,6 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Loading } from "@/shared/ui/loading";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
-import { questionnairesQueryKeys } from "@/shared/utils/query-keys";
 
 // getRouteApi avoids importing the Route object from the route module, which would form a
 // route<->page dependency cycle (the route lazy-loads this page).

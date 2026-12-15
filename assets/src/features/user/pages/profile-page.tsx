@@ -1,10 +1,10 @@
 import { LogOut } from "lucide-react";
 
 import * as m from "@/paraglide/messages";
+import { LanguageToggle } from "@/shared/session/language-toggle";
 import { useCurrentUser } from "@/shared/session/use-current-user";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
-import { LanguageToggle } from "@/shared/ui/language-toggle";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { getUserInitials } from "@/shared/utils/name-utils";
 import { submitForm } from "@/shared/utils/request-utils";

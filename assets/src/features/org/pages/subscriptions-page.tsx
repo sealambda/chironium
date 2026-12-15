@@ -3,6 +3,7 @@ import { AlertCircle, Building2, CreditCard, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { fetchOrganizationSettings } from "@/features/org/api/org-api";
+import { orgSettingsQueryKey } from "@/features/org/api/org-settings-query-key";
 import { AddSubscriptionPlanDialog } from "@/features/org/ui/add-subscription-plan-dialog";
 import {
   formatSubscriptionPlanDurationText,
@@ -18,7 +19,7 @@ import type { SubscriptionPlan } from "@/shared/types/subscriptions";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Loading } from "@/shared/ui/loading";
-import { orgSettingsQueryKey, subscriptionPlansQueryKey } from "@/shared/utils/query-keys";
+import { subscriptionPlansQueryKey } from "@/shared/utils/query-keys";
 
 /**
  * Lists subscription plans for the selected organization with a desktop table

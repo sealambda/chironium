@@ -5,6 +5,7 @@ import { Pencil } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { personQueryKeys } from "@/features/patients/api/person-query-keys";
 import {
   createSubscription,
   fetchSubscriptionPlans,
@@ -32,11 +33,7 @@ import {
 } from "@/shared/ui/dialog";
 import { getDateLocale } from "@/shared/utils/date-locale";
 import { todayDateInput } from "@/shared/utils/date-time-input";
-import {
-  patientsQueryKeys,
-  personQueryKeys,
-  subscriptionPlansQueryKey,
-} from "@/shared/utils/query-keys";
+import { patientsQueryKeys, subscriptionPlansQueryKey } from "@/shared/utils/query-keys";
 
 type BadgeVariant = "success" | "warning" | "secondary" | "destructive" | "outline";
 

@@ -7,6 +7,7 @@ import {
   type MedicationCreateOptions,
 } from "@/features/patients/api/medications-api";
 import { useTerminologyTagList } from "@/features/patients/hooks/use-terminology-tag-list";
+import { TerminologyTagInput } from "@/features/patients/ui/terminology-tag-input";
 import { invalidatePersonDetail } from "@/features/patients/utils/person-detail-cache";
 import * as m from "@/paraglide/messages";
 import { useControllableState } from "@/shared/hooks/use-controllable-state";
@@ -22,7 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { TerminologyTagInput } from "@/shared/ui/terminology-tag-input";
 import { toDateTimeEnd, toDateTimeStart, todayDateInput } from "@/shared/utils/date-time-input";
 
 type MedicationCourseState = "current" | "past";
