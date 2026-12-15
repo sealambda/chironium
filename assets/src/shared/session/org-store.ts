@@ -26,7 +26,7 @@ type OrgStoreState = {
 async function fetchFreshOrganizations(): Promise<OrganizationRecord[]> {
   // A request already under way may have started before the change, so drop it, don't reuse it.
   await queryClient.cancelQueries({ queryKey: ORG_QUERY_KEY });
-  return queryClient.fetchQuery({
+  return queryClient.query({
     queryKey: ORG_QUERY_KEY,
     queryFn: fetchAccessibleOrganizations,
     staleTime: 0,
