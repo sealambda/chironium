@@ -28,4 +28,21 @@ defmodule Chironium.Accounts.PrincipalResolver do
               user :: struct(),
               tenant :: String.t()
             ) :: {:ok, struct()} | :error
+
+  @doc """
+  Winds down principals whose last grant is being removed, inside the caller's
+  transaction. `successor_id` names a principal of the same type that takes
+  over their responsibilities, or is `nil` when nobody does. `actor` is whoever
+  removes the grants, for the audit trail.
+
+  Optional: a principal type with nothing to wind down omits it.
+  """
+  @callback release(
+              principal_ids :: [String.t()],
+              successor_id :: String.t() | nil,
+              actor :: struct(),
+              tenant :: String.t()
+            ) :: :ok | {:error, term()}
+
+  @optional_callbacks release: 4
 end

@@ -1,7 +1,8 @@
-import { expect, type Page } from "@playwright/test";
+import { type Browser, type BrowserContext, expect, type Page } from "@playwright/test";
 
 import {
   devPlaywrightEnsureUser,
+  devPlaywrightInvitationCode,
   devPlaywrightSession,
   getPlaywrightE2EEnv,
 } from "./playwright-session";
@@ -109,4 +110,101 @@ export async function openPatientDetail(page: Page, fullName: string) {
   const rowName = page.getByRole("table").getByText(fullName, { exact: true }).first();
   await expect(rowName).toBeVisible({ timeout: TIMEOUT_MS });
   await rowName.click();
+}
+
+/** Opens a second browser context signed in as `email`, creating the user when needed. */
+export async function createSessionContext(
+  browser: Browser,
+  page: Page,
+  email: string,
+): Promise<{ context: BrowserContext; page: Page }> {
+  const { baseURL, secret } = getPlaywrightE2EEnv();
+  const request = page.request;
+  await devPlaywrightEnsureUser(request, { baseURL, secret, email });
+
+  const context = await browser.newContext();
+  const nextPage = await context.newPage();
+  await devPlaywrightSession(nextPage.request, { baseURL, secret, email });
+  return { context, page: nextPage };
+}
+
+export interface SharedInvitation {
+  url: string;
+  code: string;
+}
+
+export async function inviteUser(
+  page: Page,
+  email: string,
+  role: "manager" | "member",
+): Promise<SharedInvitation> {
+  const { baseURL, secret } = getPlaywrightE2EEnv();
+
+  await page.goto("/app/settings");
+  await expect(page.getByTestId("settings-heading")).toBeVisible({
+    timeout: TIMEOUT_MS,
+  });
+  await page.getByTestId("settings-invite-member-button").click();
+  const dialog = page.getByTestId("invite-member-dialog");
+  await expect(dialog).toBeVisible({ timeout: TIMEOUT_MS });
+  await dialog.getByTestId("invite-member-email-input").fill(email);
+  if (role === "manager") {
+    await dialog.getByTestId("invite-member-role-trigger").click();
+    await page.getByTestId("invite-member-role-option-power_user").click();
+  }
+  await dialog.getByTestId("invite-member-submit-button").click();
+
+  // The result step shows the link and code to share by hand.
+  const linkInput = dialog.getByTestId("invitation-link-input");
+  await expect(linkInput).toBeVisible({ timeout: TIMEOUT_MS });
+  const url = await linkInput.inputValue();
+  const code = await dialog.getByTestId("invitation-code-value").inputValue();
+  expect(code).toBe(await devPlaywrightInvitationCode(page.request, { baseURL, secret, email }));
+  expect(url).toContain(`/app?inviteCode=${code}`);
+
+  await dialog.getByTestId("invite-member-close-button").click();
+  await expect(dialog).toBeHidden({ timeout: TIMEOUT_MS });
+  await expect(page.getByRole("row").filter({ hasText: email })).toBeVisible({
+    timeout: TIMEOUT_MS,
+  });
+  return { url, code };
+}
+
+export async function acceptInvitation(page: Page, invitation: SharedInvitation) {
+  await page.goto(invitation.url);
+  const inviteCode = invitation.code;
+
+  const invitationCodeInput = page.getByTestId("invitation-code-input");
+  const acceptButton = page.getByTestId("invitation-accept-button");
+  await expect(invitationCodeInput).toBeVisible({ timeout: TIMEOUT_MS });
+  await expect(invitationCodeInput).toHaveValue(inviteCode, {
+    timeout: TIMEOUT_MS,
+  });
+  await expect(acceptButton).toBeVisible({ timeout: TIMEOUT_MS });
+
+  await acceptButton.click();
+
+  await expect(acceptButton).not.toBeVisible({
+    timeout: TIMEOUT_MS,
+  });
+  await expect(page).not.toHaveURL(/inviteCode=/, { timeout: TIMEOUT_MS });
+}
+
+export async function makePractitioner(
+  page: Page,
+  email: string,
+  givenName: string,
+  familyName: string,
+) {
+  const row = page.getByRole("row").filter({ hasText: email });
+  await row.locator('[data-testid^="member-actions-"]').first().click();
+  await page.locator('[data-testid^="member-make-practitioner-"]').first().click();
+  const dialog = page.getByTestId("make-practitioner-dialog");
+  await expect(dialog).toBeVisible({
+    timeout: TIMEOUT_MS,
+  });
+  await dialog.getByTestId("make-practitioner-given-name-input").fill(givenName);
+  await dialog.getByTestId("make-practitioner-family-name-input").fill(familyName);
+  await dialog.getByTestId("make-practitioner-submit-button").click();
+  await expect(dialog).toBeHidden({ timeout: TIMEOUT_MS });
 }

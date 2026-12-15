@@ -4,6 +4,10 @@ All notable changes to Chironium are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- Managers can remove a member from the organization in settings. The member loses access on their next request. If they were a practitioner, their patients go to a practitioner the manager picks or stay unassigned, and their record is kept inactive so past notes and prescriptions keep their author.
+
 ### Changed
 
 - A demo instance (`DEMO_MODE`) now boots with `POSTHOG_API_KEY` set. The browser runs PostHog in cookieless mode without session recordings or user identification, and the server sends no error reports. Turn on cookieless tracking in the PostHog project first. See the [self-hosting guide](docs/self-hosting.md#analytics).

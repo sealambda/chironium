@@ -21,26 +21,44 @@ function invitationRow(expired: boolean): SettingsMemberTableRow {
   };
 }
 
-async function openMenu(expired: boolean) {
+function membershipRow(userId: string): SettingsMemberTableRow {
+  return {
+    key: userId,
+    primary: "Member Name",
+    secondary: "member@example.com",
+    roleDisplay: "Member",
+    status: "Active",
+    source: { kind: "membership", organizationUserId: "ou-1", userId },
+    orgRole: "MEMBER",
+    isOwner: false,
+    hasPractitionerGrant: true,
+    practitionerNamePreset: { givenName: "", familyName: "" },
+  };
+}
+
+async function openMenuFor(row: SettingsMemberTableRow) {
   const user = userEvent.setup();
   const handlers = {
     onCopyInvitationLink: vi.fn(),
     onRenewInvitation: vi.fn(),
+    onRemoveMember: vi.fn(),
   };
-  const row = invitationRow(expired);
 
   render(
     <SettingsMemberActionsMenu
       row={row}
+      currentUserId="current-user"
       onEditRole={vi.fn()}
       onMakePractitioner={vi.fn()}
       onRevokeInvitation={vi.fn()}
       {...handlers}
     />,
   );
-  await user.click(screen.getByTestId("member-actions-inv-1"));
+  await user.click(screen.getByTestId(`member-actions-${row.key}`));
   return { user, row, ...handlers };
 }
+
+const openMenu = (expired: boolean) => openMenuFor(invitationRow(expired));
 
 describe("SettingsMemberActionsMenu", () => {
   afterEach(cleanup);
@@ -63,5 +81,25 @@ describe("SettingsMemberActionsMenu", () => {
 
     await user.click(screen.getByText(m.settings_member_renew_invitation()));
     expect(onRenewInvitation).toHaveBeenCalledWith(row);
+  });
+
+  it("offers to remove another member", async () => {
+    const { user, row, onRemoveMember } = await openMenuFor(membershipRow("other-user"));
+
+    await user.click(screen.getByText(m.settings_member_remove()));
+    expect(onRemoveMember).toHaveBeenCalledWith(row);
+  });
+
+  it("does not offer to remove the signed-in user", async () => {
+    await openMenuFor(membershipRow("current-user"));
+
+    expect(screen.getByText(m.settings_member_edit_role())).toBeInTheDocument();
+    expect(screen.queryByText(m.settings_member_remove())).not.toBeInTheDocument();
+  });
+
+  it("does not offer to remove a pending invitation", async () => {
+    await openMenu(false);
+
+    expect(screen.queryByText(m.settings_member_remove())).not.toBeInTheDocument();
   });
 });

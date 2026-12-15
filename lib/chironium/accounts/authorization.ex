@@ -13,6 +13,9 @@ defmodule Chironium.Accounts.Authorization do
   def organization_id_from_tenant(@tenant_prefix <> organization_id), do: {:ok, organization_id}
   def organization_id_from_tenant(_), do: :error
 
+  @doc "The tenant that holds the organization's tenant-scoped records."
+  def tenant_for(organization_id), do: @tenant_prefix <> organization_id
+
   @doc """
   Resolves the user's access level to the organization in a single pass.
 

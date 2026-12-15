@@ -8,6 +8,10 @@ defmodule Chironium.Health.PrincipalResolver do
 
   @behaviour Chironium.Accounts.PrincipalResolver
 
+  require Ash.Query
+
+  alias Chironium.Health.Practitioner
+
   @impl true
   def resolve(principal_id, all_ids, user, tenant) do
     case Ash.get(Chironium.Health.Practitioner, principal_id,
@@ -26,5 +30,28 @@ defmodule Chironium.Health.PrincipalResolver do
       _error ->
         :error
     end
+  end
+
+  @impl true
+  def release(practitioner_ids, successor_id, actor, tenant) do
+    Practitioner
+    |> Ash.Query.filter(id in ^practitioner_ids)
+    |> Ash.read!(tenant: tenant, authorize?: false)
+    |> Enum.reduce_while(:ok, fn practitioner, :ok ->
+      case retire(practitioner, successor_id, actor, tenant) do
+        {:ok, _retired} -> {:cont, :ok}
+        {:error, error} -> {:halt, {:error, error}}
+      end
+    end)
+  end
+
+  defp retire(practitioner, successor_id, actor, tenant) do
+    practitioner
+    |> Ash.Changeset.for_update(:retire, %{successor_id: successor_id},
+      actor: actor,
+      tenant: tenant,
+      authorize?: false
+    )
+    |> Ash.update()
   end
 end
