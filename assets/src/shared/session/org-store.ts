@@ -23,7 +23,9 @@ type OrgStoreState = {
 
 // The list changes when the user creates, joins or loses an organization, so the store
 // asks the server each time; a cached copy can be minutes old.
-function fetchFreshOrganizations(): Promise<OrganizationRecord[]> {
+async function fetchFreshOrganizations(): Promise<OrganizationRecord[]> {
+  // A request already under way may have started before the change, so drop it, don't reuse it.
+  await queryClient.cancelQueries({ queryKey: ORG_QUERY_KEY });
   return queryClient.fetchQuery({
     queryKey: ORG_QUERY_KEY,
     queryFn: fetchAccessibleOrganizations,
