@@ -11,8 +11,6 @@ defmodule Chironium.Health.Checks.PatientVisibleToActor do
 
   use Ash.Policy.FilterCheck
 
-  require Ash.Query
-
   @impl true
   def describe(_opts), do: "patient is in actor's active care teams"
 
