@@ -3,9 +3,9 @@ name: PR Validation
 on:
   pull_request:
     branches: [main]
-  # PRs can only restore caches saved on main, so main must run too.
-  push:
-    branches: [main]
+  # Called by docker.yml on pushes to main so validation both refreshes main's
+  # caches and gates publishing the production image.
+  workflow_call:
 
 concurrency:
   group: pr-validation-${{ github.ref }}
