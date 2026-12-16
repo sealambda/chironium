@@ -4,7 +4,7 @@
 
 Personal trainers, nutritionists, and physicians use Chironium to follow the people they care for: profiles, measurements, conditions, plans, and progress in one place, on any screen.
 
-[![PR validation](https://github.com/sealambda/chironium/actions/workflows/pr-validation.yml/badge.svg)](https://github.com/sealambda/chironium/actions/workflows/pr-validation.yml)
+[![CI](https://github.com/sealambda/chironium/actions/workflows/docker.yml/badge.svg)](https://github.com/sealambda/chironium/actions/workflows/docker.yml)
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg)](LICENSE)
 
 <picture>

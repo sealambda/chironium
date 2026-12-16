@@ -1,28 +1,39 @@
 name: Build and publish Docker image
 
-# This workflow builds and publishes the image to GHCR. Production pins `main` by digest in
-# `sealambda/infra`, where Renovate opens digest-update PRs and `deploy.yml` rolls out merged pins.
+# This workflow validates `main` with `pr-validation.yml`, then builds and publishes the image to GHCR.
+# Production pins `main` by digest in `sealambda/infra`, where Renovate opens digest-update PRs and
+# `deploy.yml` rolls out merged pins.
 
 on:
   push:
     branches: [main]
     tags: ["v*"]
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  build-and-push-image:
-    runs-on: ubuntu-latest
+  validate:
+    name: Validate
+    uses: ./.github/workflows/pr-validation.yml # zizmor: ignore[self-repository]
     permissions:
       contents: read
-      packages: write
-      attestations: write
-      id-token: write
+
+  build-and-push-image:
+    name: Build and push Docker image
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # Publish container image to GHCR
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -51,7 +62,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          push: ${{ github.event_name == 'push' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=global
