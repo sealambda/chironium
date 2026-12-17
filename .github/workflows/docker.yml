@@ -1,8 +1,6 @@
 name: Build and publish Docker image
 
 # This workflow validates `main` with `pr-validation.yml`, then builds and publishes the image to GHCR.
-# Production pins `main` by digest in `sealambda/infra`, where Renovate opens digest-update PRs and
-# `deploy.yml` rolls out merged pins.
 
 on:
   push:
