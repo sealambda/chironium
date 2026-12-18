@@ -49,6 +49,41 @@ describe("posthog client", () => {
     expect(sent?.timestamp).toBe(timestamp);
   });
 
+  it("masks record IDs in URL paths but keeps PostHog's own IDs", async () => {
+    vi.resetModules();
+    const posthog = (await import("posthog-js")).default;
+    await import("@/app/providers/posthog-client");
+
+    const options = vi.mocked(posthog.init).mock.calls[0]?.[1];
+    const beforeSend = options?.before_send;
+    if (typeof beforeSend !== "function") {
+      throw new Error("Expected a before_send hook.");
+    }
+
+    const patientId = "0193f5c2-7a1b-7c3d-8e4f-123456789abc";
+    const sessionId = "0193f5c2-0000-7000-8000-000000000001";
+    const host = "https://chironium.test";
+    // biome-ignore-start lint/style/useNamingConvention: PostHog property names.
+    const event = {
+      event: "$pageview",
+      properties: {
+        $current_url: `${host}/app/patients/${patientId}?tab=history`,
+        $pathname: `/app/patients/${patientId}`,
+        $referrer: `${host}/auth?returnTo=%2Fapp%2Fpatients%2F${patientId}`,
+        $session_id: sessionId,
+      },
+    } as unknown as CaptureResult;
+    // biome-ignore-end lint/style/useNamingConvention: PostHog property names.
+
+    const sent = beforeSend(event);
+
+    expect(JSON.stringify(sent)).not.toContain(patientId);
+    expect(sent?.properties.$pathname).toBe("/app/patients/:id");
+    expect(sent?.properties.$session_id).toBe(sessionId);
+    // biome-ignore lint/style/useNamingConvention: PostHog option name.
+    expect(options).toMatchObject({ capture_pageview: "history_change" });
+  });
+
   it("runs cookieless and without session recordings on a demo", async () => {
     vi.resetModules();
     const meta = document.createElement("meta");
