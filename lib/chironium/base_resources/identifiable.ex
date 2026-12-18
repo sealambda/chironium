@@ -4,6 +4,9 @@ defmodule Chironium.BaseResources.Identifiable do
   """
 
   defmacro __using__(opts) do
+    notifier = Chironium.Analytics.UsageNotifier
+    opts = Keyword.update(opts, :simple_notifiers, [notifier], &(&1 ++ [notifier]))
+
     quote do
       use Ash.Resource, unquote(opts)
 
