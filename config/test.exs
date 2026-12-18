@@ -36,6 +36,9 @@ config :chironium, Chironium.Mailer, adapter: Swoosh.Adapters.Test
 # Disable swoosh api client as it is only required for production adapters
 config :swoosh, :api_client, false
 
+# Test mode keeps captured events in memory for `PostHog.Test`, so nothing is sent.
+config :posthog, enable: true, enable_error_tracking: false, api_key: "phc_test"
+
 # Print only warnings and errors during test
 config :logger, level: :warning
 
