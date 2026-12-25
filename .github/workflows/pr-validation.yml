@@ -1,8 +1,10 @@
 name: PR Validation
 
 on:
+  # Drafts skip every job below. They can't be merged, and marking one as ready runs them.
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   # Called by docker.yml on pushes to main so validation both refreshes main's
   # caches and gates publishing the production image.
   workflow_call:
@@ -21,6 +23,7 @@ env:
 jobs:
   backend:
     name: backend (${{ matrix.partition }}/4)
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -71,6 +74,7 @@ jobs:
         run: mix test --partitions 4
 
   frontend:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     env:
       MIX_ENV: dev
@@ -148,6 +152,7 @@ jobs:
         run: pnpm assets:test
 
   e2e:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     services:
       postgres:
