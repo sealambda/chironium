@@ -17,8 +17,7 @@ defmodule Chironium.Scheduling.BookingListener do
     if type in [:booked, :moved], do: add_to_care_teams(event)
 
     if not Map.get(event.shared, :skip_emails?, false) do
-      # The emails only tell the time, so without a new one there is nothing to say.
-      if event.new_time?, do: email_patients(event)
+      email_patients(event)
       if type in [:booked, :moved], do: schedule_reminders(event)
     end
 
@@ -48,12 +47,22 @@ defmodule Chironium.Scheduling.BookingListener do
   end
 
   # One email per patient, however many appointments changed. Jobs hold IDs only.
-  defp email_patients(event) do
+  defp email_patients(%{type: :moved, new_time?: false} = event) do
+    # Another room alone is no news to the patient.
     event.attendees
-    |> Enum.group_by(& &1.patient_id, & &1.id)
-    |> Enum.each(fn {_patient_id, attendee_ids} ->
-      Notifications.send(:"appointment_#{event.type}", %{
-        attendee_ids: attendee_ids,
+    |> Enum.filter(&(&1.appointment_id in event.new_staff))
+    |> email_each(:appointment_practitioner_changed, event)
+  end
+
+  defp email_patients(event), do: email_each(event.attendees, :"appointment_#{event.type}", event)
+
+  defp email_each(attendees, notification, event) do
+    attendees
+    |> Enum.group_by(& &1.patient_id)
+    |> Enum.each(fn {_patient_id, places} ->
+      Notifications.send(notification, %{
+        attendee_ids: Enum.map(places, & &1.id),
+        new_practitioner: Enum.any?(places, &(&1.appointment_id in event.new_staff)),
         tenant: event.tenant
       })
     end)

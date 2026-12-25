@@ -247,6 +247,21 @@ defmodule ChironiumWeb.BookingTest do
       assert [%{value: "nora@example.com"} | _] = patient.person.telecom
     end
 
+    test "a retry after the appointment was cancelled is never confirmed", ctx do
+      visitor = visitor(ctx)
+      {:ok, _} = visit(ctx, :book, visitor)
+      [appointment] = Ash.read!(Appointment, opts(ctx))
+      {:ok, _} = cancel(ctx, appointment)
+
+      assert error_code(visit(ctx, :book, visitor)) == :not_open
+      corrected = %{visitor | email: "corrected@example.com"}
+      assert error_code(visit(ctx, :book, corrected)) == :not_open
+      assert length(people(ctx)) == 1
+
+      # Choosing a time again is a new request, and works.
+      assert {:ok, _} = visit(ctx, :book, %{visitor | request_id: Ash.UUID.generate()})
+    end
+
     test "a service with only a room is not offered, and can't be booked", ctx do
       massage = service(ctx, [room(ctx)], %{name: "Massage"})
       assert {:ok, %{services: [%{name: "Consultation"}]}} = visit(ctx, :page, %{})
@@ -336,6 +351,13 @@ defmodule ChironiumWeb.BookingTest do
       assert {:ok, _} = visit(ctx, :book, wrong)
       assert {:ok, _} = visit(ctx, :book, %{wrong | email: "nora@example.com"})
       assert [%{contact_email: "nora@example.com"}] = attendees(ctx, ctx.session)
+    end
+
+    test "a retry after the place was cancelled is never confirmed", ctx do
+      place = place(ctx, %{})
+      {:ok, _} = visit(ctx, :book, place)
+      {:ok, _} = cancel(ctx, ctx.session)
+      assert error_code(visit(ctx, :book, place)) == :not_open
     end
 
     test "correcting details never reveals that this person has a place", ctx do

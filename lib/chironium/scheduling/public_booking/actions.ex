@@ -129,6 +129,7 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
                client_id: patient.id,
                request_id: arguments.request_id
              }),
+           :ok <- check_kept(attendee),
            do: {:ok, Ash.get!(Appointment, attendee.appointment_id, opts), attendee}
     end
 
@@ -142,7 +143,9 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
                client_id: patient.id,
                request_id: arguments.request_id
              }),
-           do: {:ok, appointment, only_attendee(appointment, opts)}
+           attendee = only_attendee(appointment, opts),
+           :ok <- check_kept(attendee),
+           do: {:ok, appointment, attendee}
     end
 
     defp book(_arguments, _patient, _opts),
@@ -151,10 +154,15 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
     defp create(resource, action, opts, params),
       do: resource |> Ash.Changeset.for_create(action, params, opts) |> Ash.create()
 
-    # A repeated request can arrive after the appointment was cancelled: then `nil`.
+    # A repeated request can arrive after its appointment was cancelled.
+    defp check_kept(%{status: :cancelled}),
+      do: {:error, Scheduling.Error.exception(code: :not_open)}
+
+    defp check_kept(_attendee), do: :ok
+
     defp only_attendee(appointment, opts) do
       Attendee
-      |> Ash.Query.filter(appointment_id == ^appointment.id and status != :cancelled)
+      |> Ash.Query.filter(appointment_id == ^appointment.id)
       |> Ash.read_one!(opts)
     end
 
@@ -171,6 +179,7 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
            do: keep_details(attendee, %{id: attendee.patient_id}, email, opts)
     end
 
+    # The corrected client already had a place, so the extra one was freed.
     defp keep_details(%{status: :cancelled}, _patient, _email, _opts), do: :ok
 
     defp keep_details(%{patient_id: id} = attendee, %{id: id}, email, opts),

@@ -22,7 +22,14 @@ import { errorCode } from "@/shared/utils/scheduling-errors";
 const NEAREST_COUNT = 6;
 const NEAREST_DAYS = 14;
 /** Errors that another time solves. */
-const TIME_ERRORS = new Set(["taken", "session_full", "not_offered", "closed", "outside_hours"]);
+const TIME_ERRORS = new Set([
+  "taken",
+  "session_full",
+  "not_offered",
+  "not_open",
+  "closed",
+  "outside_hours",
+]);
 const NO_DETAILS: ContactDetails = { givenName: "", familyName: "", email: "", phone: "" };
 
 /** `undefined` until chosen; `null` is anyone available. */

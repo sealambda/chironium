@@ -12,10 +12,20 @@ defmodule Scheduling.Listener do
     is a single event with several `appointments`, whose `allocations` and
     their `schedule` are loaded. `attendees` are the clients it concerns, and
     `shared` is the shared Ash context of the action. `new_time?` is false when
-    only the staff member or room changed.
+    only the staff member or room changed. `new_staff` has the IDs of the
+    appointments that got another staff member.
     """
     @enforce_keys [:type, :appointments, :attendees, :tenant]
-    defstruct [:type, :appointments, :attendees, :tenant, :actor, shared: %{}, new_time?: true]
+    defstruct [
+      :type,
+      :appointments,
+      :attendees,
+      :tenant,
+      :actor,
+      shared: %{},
+      new_time?: true,
+      new_staff: []
+    ]
 
     @type t :: %__MODULE__{type: :booked | :moved | :cancelled}
   end
@@ -36,7 +46,8 @@ defmodule Scheduling.Listener do
       tenant: scope.tenant,
       actor: scope.actor,
       shared: scope.shared,
-      new_time?: Keyword.get(opts, :new_time?, true)
+      new_time?: Keyword.get(opts, :new_time?, true),
+      new_staff: Keyword.get(opts, :new_staff, [])
     })
   end
 end

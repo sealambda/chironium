@@ -255,3 +255,31 @@ test("a series keeps its local time all year, except when the clocks jump over i
   await expect(occurrences.filter({ hasText: "the clocks change" })).toHaveCount(1);
   await expect(occurrences.filter({ hasText: "02:30" })).toHaveCount(51);
 });
+
+test("a retry after the appointment was cancelled offers other times", async ({ browser }) => {
+  const email = `lost-answer-${run}@example.com`;
+  const visitor = await startOnlineBooking(browser, slug, "Consultation");
+  await visitor.getByTestId("booking-time").first().click();
+  await fillDetails(visitor, email);
+
+  // The booking arrives, but its answer gets lost.
+  await visitor.route("**/book/gql*", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  const book = visitor.getByRole("button", { name: "Book appointment" });
+  await book.click();
+  await expect(visitor.getByRole("alert")).toBeVisible({ timeout: TIMEOUT_MS });
+  await visitor.unroute("**/book/gql*");
+
+  await page.goto(await cancelLink(page, email));
+  await page.getByTestId("cancel-appointment-submit").click();
+  await expect(page.getByText("Your appointment is cancelled")).toBeVisible();
+
+  await book.click();
+  const alert = visitor.getByRole("alert");
+  await expect(alert).toContainText("already cancelled", { timeout: TIMEOUT_MS });
+  await alert.getByTestId("booking-time").first().click();
+  await submitOnlineBooking(visitor);
+  await visitor.context().close();
+});

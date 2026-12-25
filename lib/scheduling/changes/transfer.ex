@@ -39,6 +39,8 @@ defmodule Scheduling.Changes.Transfer do
       client_id in clients ->
         Changeset.force_change_attributes(changeset, %{
           status: :cancelled,
+          # Sending the request once more finds the place the client already had.
+          request_id: nil,
           version: attendee.version + 1
         })
 

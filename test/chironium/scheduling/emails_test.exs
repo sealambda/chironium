@@ -103,14 +103,56 @@ defmodule Chironium.Scheduling.EmailsTest do
 
     {:ok, appointment} = move(ctx, appointment, starts_at: starts_at, schedule: colleague)
     assert [_] = jobs(:reminder)
-    # The email only tells the time, which is the same.
     assert jobs(:moved) == []
+    assert :ok = deliver(jobs(:practitioner_changed))
+
+    assert_email_sent(fn email ->
+      assert email.subject == "New practitioner for your appointment at #{ctx.organization.name}"
+      assert email.text_body =~ "The time stays the same."
+      assert email.text_body =~ "10:00 (Europe/Madrid)"
+      refute email.text_body =~ "Rossi"
+      true
+    end)
 
     {:ok, appointment} = move(ctx, appointment, starts_at: at(~T[12:00:00]))
     assert [_] = jobs(:moved)
     {:ok, _} = move(ctx, appointment, starts_at: starts_at)
     current = DateTime.to_iso8601(starts_at)
     assert [_] = Enum.filter(jobs(:reminder), &(&1.args["params"]["starts_at"] == current))
+  end
+
+  test "one email tells about a new time and practitioner together", ctx do
+    colleague = staff(ctx, "Dr. Rossi")
+    service = service(ctx, [ctx.staff, colleague])
+    booking = [schedule: ctx.staff, client: ctx.patient, starts_at: at(~T[10:00:00])]
+    appointment = book!(ctx, service, booking)
+
+    {:ok, appointment} =
+      move(ctx, appointment, starts_at: at(~T[12:00:00]), schedule: colleague)
+
+    assert jobs(:practitioner_changed) == []
+    assert :ok = deliver(jobs(:moved))
+    assert_email_sent(&(&1.text_body =~ "You will see a different practitioner."))
+
+    forget_jobs()
+    {:ok, _} = move(ctx, appointment, starts_at: at(~T[10:00:00]))
+    assert :ok = deliver(jobs(:moved))
+    assert_email_sent(&(not (&1.text_body =~ "practitioner")))
+  end
+
+  test "changing only the room sends no email", ctx do
+    [blue, green] = [room(ctx, "Blue"), room(ctx, "Green")]
+    service = service(ctx, [ctx.staff, blue, green])
+    starts_at = at(~T[10:00:00])
+    booking = [schedule: ctx.staff, client: ctx.patient, starts_at: starts_at]
+    appointment = book!(ctx, service, booking)
+    forget_jobs()
+
+    used = ctx |> active_allocations(appointment) |> Enum.map(& &1.schedule_id)
+    other = if blue.id in used, do: green, else: blue
+    {:ok, _} = move(ctx, appointment, starts_at: starts_at, schedule: other)
+    assert other.id in (ctx |> active_allocations(appointment) |> Enum.map(& &1.schedule_id))
+    assert jobs(:moved) ++ jobs(:practitioner_changed) == []
   end
 
   test "a moved no-show hears about the new time", ctx do

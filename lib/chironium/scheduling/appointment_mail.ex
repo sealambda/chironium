@@ -27,7 +27,7 @@ defmodule Chironium.Scheduling.AppointmentMail do
       organization = Ash.get!(Organization, organization_id, authorize?: false)
 
       Gettext.with_locale(ChironiumWeb.Gettext, organization.preferred_locale, fn ->
-        compose(kind, email, organization, attendees, tenant)
+        compose(kind, email, organization, attendees, params)
       end)
     else
       _ -> {:cancel, "The #{kind} email for places #{inspect(ids)} is no longer needed."}
@@ -58,7 +58,7 @@ defmodule Chironium.Scheduling.AppointmentMail do
   defp upcoming?(attendee),
     do: DateTime.after?(attendee.appointment.starts_at, DateTime.utc_now())
 
-  defp compose(kind, email, organization, attendees, tenant) do
+  defp compose(kind, email, organization, attendees, %{"tenant" => tenant} = params) do
     appointments =
       Enum.map(attendees, fn attendee ->
         %{
@@ -70,6 +70,7 @@ defmodule Chironium.Scheduling.AppointmentMail do
     %{html: html, text: text} =
       Renderer.render(&AppointmentEmail.render/1, %{
         kind: kind,
+        new_practitioner: kind == :moved and params["new_practitioner"] == true,
         organization_name: organization.name,
         appointments: appointments
       })
