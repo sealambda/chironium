@@ -208,7 +208,8 @@ defmodule ChironiumWeb.Router do
       post "/session", PlaywrightE2EController, :create
       post "/user", PlaywrightE2EController, :ensure_user
       post "/invitation-code", PlaywrightE2EController, :invitation_code
-      post "/scheduling", PlaywrightE2EController, :enable_scheduling
+      post "/scheduling", PlaywrightE2EController, :switch_scheduling
+      post "/reminders", PlaywrightE2EController, :send_reminders
     end
   end
 

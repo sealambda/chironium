@@ -11,17 +11,27 @@ import {
   openPatientDetail,
   TIMEOUT_MS,
 } from "./helpers";
-import { devPlaywrightEnableScheduling, getPlaywrightE2EEnv } from "./playwright-session";
+import { devPlaywrightSwitchScheduling, getPlaywrightE2EEnv } from "./playwright-session";
 import {
+  bookYoga,
   button,
+  cancelAppointment,
   cancelLink,
   choose,
   choosePatient,
   clickFreeTime,
+  editService,
   expectToast,
   fillDetails,
+  nextWeekDate,
   openNextWeek,
+  repeat,
+  saveDialog,
+  section,
   startOnlineBooking,
+  submitOnlineBooking,
+  TIME_ZONE,
+  weekday,
 } from "./scheduling-helpers";
 
 // One organization goes through the whole story, so later tests build on earlier ones.
@@ -41,10 +51,9 @@ let slug: string;
 const dialog = () => page.getByRole("dialog");
 const entries = () => page.getByTestId("calendar-entry");
 const settings = () => page.getByTestId("scheduling-settings");
-const section = (name: string) => settings().getByRole("region", { name });
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(180_000);
-  page = await (await browser.newContext()).newPage();
+  page = await (await browser.newContext({ timezoneId: TIME_ZONE })).newPage();
   await bootstrapSession(page, ownerEmail);
   await createOrg(page, orgName);
   await page.goto("/app/settings");
@@ -64,8 +73,11 @@ test("scheduling is off until the operator switches it on", async () => {
   await page.goto("/app/schedule");
   await expect(page.getByText("Scheduling is off")).toBeVisible();
 
-  const { baseURL, secret } = getPlaywrightE2EEnv();
-  slug = await devPlaywrightEnableScheduling(page.request, { baseURL, secret, name: orgName });
+  slug = await devPlaywrightSwitchScheduling(page.request, {
+    ...getPlaywrightE2EEnv(),
+    name: orgName,
+    enabled: true,
+  });
   await page.goto("/app/schedule");
   await expect(page.getByText("Set up your schedule")).toBeVisible({ timeout: TIMEOUT_MS });
   await button(page, "Open settings").click();
@@ -74,7 +86,7 @@ test("scheduling is off until the operator switches it on", async () => {
 });
 
 test("the owner sets up hours, a room, services and a closure", async () => {
-  await button(section("Weekly Hours"), "Edit hours").click();
+  await button(section(page, "Weekly Hours"), "Edit hours").click();
   await button(dialog(), "Add hours on Monday").click();
   await button(dialog(), "Copy Monday to Tuesday–Friday").click();
   await dialog().getByLabel("Friday to").fill("08:00");
@@ -82,44 +94,47 @@ test("the owner sets up hours, a room, services and a closure", async () => {
   await expect(button(dialog(), "Save")).toBeDisabled();
   await dialog().getByLabel("Friday to").fill("13:00");
   await button(dialog(), "Save").click();
-  await expect(section("Weekly Hours")).toContainText("Fri 09:00–13:00");
+  await expect(section(page, "Weekly Hours")).toContainText("Fri 09:00–13:00");
 
-  await button(section("Rooms and Equipment"), "Add room or equipment").click();
+  await button(section(page, "Rooms and Equipment"), "Add room or equipment").click();
   await dialog().getByLabel("Name").fill("Room 1");
   await button(dialog(), "Save").click();
-  await expect(section("Rooms and Equipment")).toContainText("Always available");
+  await expect(section(page, "Rooms and Equipment")).toContainText("Always available");
 
-  await button(section("Services"), "Add service").click();
+  await button(section(page, "Services"), "Add service").click();
   await dialog().getByLabel("Service name").fill("Consultation");
   await dialog().getByLabel("Cleanup after (minutes)").fill("15");
   await dialog().getByRole("checkbox", { name: OWNER }).click();
   await dialog().getByRole("checkbox", { name: "Room 1" }).click();
   await button(dialog(), "Save").click();
-  await expect(section("Services")).toContainText("60 min · Olga Owner, Room 1");
+  await expect(section(page, "Services")).toContainText("60 min · Olga Owner, Room 1");
 
-  await button(section("Services"), "Add service").click();
+  await button(section(page, "Services"), "Add service").click();
   await dialog().getByLabel("Service name").fill("Yoga");
   await dialog().getByLabel("Places (more than 1 for a group)").fill("2");
   await dialog().getByRole("checkbox", { name: OWNER }).click();
   await button(dialog(), "Save").click();
-  await expect(section("Services")).toContainText("2 places");
+  await expect(section(page, "Services")).toContainText("2 places");
 
-  await button(section("Closures and Time Off"), "Add closure").click();
+  await button(section(page, "Closures and Time Off"), "Add closure").click();
+  await dialog().getByTestId("closure-from").fill(nextWeekDate(2, TIME_ZONE));
   await dialog().getByLabel("Reason (optional, staff only)").fill("Staff outing");
   await button(dialog(), "Save").click();
-  await expect(section("Closures and Time Off")).toContainText("Whole organization · Staff outing");
+  await expect(section(page, "Closures and Time Off")).toContainText(
+    "Whole organization · Staff outing",
+  );
 });
 
 test("a closed day offers no free time", async () => {
-  await page.goto("/app/schedule");
-  // Today is closed by the outing.
-  await expect(page.getByTestId("calendar-grid")).toBeVisible({ timeout: TIMEOUT_MS });
-  await expect(button(page.getByTestId("calendar-grid"), /^Book at/)).toHaveCount(0);
+  await openNextWeek(page);
+  await expect(button(weekday(page, 1), /^Book at/).first()).toBeVisible({ timeout: TIMEOUT_MS });
+  await expect(button(weekday(page, 2), /^Book at/)).toHaveCount(0);
+  await expect(button(weekday(page, 3), /^Book at/).first()).toBeVisible();
 
   await page.goto("/app/settings");
-  await button(section("Closures and Time Off"), "Delete").click();
+  await button(section(page, "Closures and Time Off"), "Delete").click();
   await button(page.getByRole("alertdialog"), "Delete").click();
-  await expect(section("Closures and Time Off")).toContainText("No upcoming closures.");
+  await expect(section(page, "Closures and Time Off")).toContainText("No upcoming closures.");
 });
 
 test("staff book by clicking a free time", async () => {
@@ -185,23 +200,19 @@ test("staff mark a client arrived, undo it, and cancel", async () => {
   await expect(button(dialog(), "Undo")).toBeVisible({ timeout: TIMEOUT_MS });
   await button(dialog(), "Undo").click();
   await expect(button(dialog(), "Arrived")).toBeVisible({ timeout: TIMEOUT_MS });
-  await button(dialog(), "Cancel appointment").click();
-  await button(dialog(), "Yes, cancel").click();
+  await cancelAppointment(dialog());
   await expect(entries()).toHaveCount(0, { timeout: TIMEOUT_MS });
 });
 
 test("a series shows dates that are not free, and cancels from one date on", async () => {
   await clickFreeTime(page, 2, "10:00");
-  await choose(dialog(), "Service", /Yoga/);
-  await button(dialog(), "Book").click();
-  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
+  await bookYoga(dialog());
 
   await button(page, "Previous").click();
   await button(page, "Next").click();
   await clickFreeTime(page, 3, "09:00");
   await choose(dialog(), "Service", /Yoga/);
-  await dialog().getByRole("checkbox", { name: "Repeat" }).click();
-  await dialog().getByLabel("How many times").fill("3");
+  await repeat(dialog(), "3");
   await expect(dialog().getByTestId("series-occurrence")).toHaveCount(3, { timeout: TIMEOUT_MS });
   await button(dialog(), "Book 3 appointments").click();
   await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
@@ -209,8 +220,7 @@ test("a series shows dates that are not free, and cancels from one date on", asy
   // The same dates again: all are taken now, and one gets another time.
   await clickFreeTime(page, 3, "10:00");
   await choose(dialog(), "Service", /Yoga/);
-  await dialog().getByRole("checkbox", { name: "Repeat" }).click();
-  await dialog().getByLabel("How many times").fill("4");
+  await repeat(dialog(), "4");
   await expect(dialog().getByTestId("series-occurrence")).toHaveCount(4, { timeout: TIMEOUT_MS });
   await button(dialog(), "Book 4 appointments").click();
   await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
@@ -234,15 +244,12 @@ test("a series books around a taken date", async () => {
   // Two weeks ahead, Thursday at 09:00 is taken first.
   await button(page, "Next").click();
   await clickFreeTime(page, 4, "09:00");
-  await choose(dialog(), "Service", /Yoga/);
-  await button(dialog(), "Book").click();
-  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
+  await bookYoga(dialog());
   await button(page, "Previous").click();
 
   await clickFreeTime(page, 4, "09:00");
   await choose(dialog(), "Service", /Yoga/);
-  await dialog().getByRole("checkbox", { name: "Repeat" }).click();
-  await dialog().getByLabel("How many times").fill("3");
+  await repeat(dialog(), "3");
   await expect(dialog().getByText("Will be skipped: already taken")).toBeVisible({
     timeout: TIMEOUT_MS,
   });
@@ -274,13 +281,9 @@ test("staff fill a group session until it is full", async () => {
 
 test("clients book a place in a session online", async ({ browser }) => {
   const visitor = await startOnlineBooking(browser, slug, "Yoga");
-  const time = visitor.getByTestId("booking-time").filter({ hasText: "Places left: 1" });
-  await time.first().click();
+  await visitor.getByTestId("booking-time").filter({ hasText: "Places left: 1" }).first().click();
   await fillDetails(visitor, clientEmail);
-  await visitor.getByRole("button", { name: "Book appointment" }).click();
-  await expect(visitor.getByText("Your appointment is booked")).toBeVisible({
-    timeout: TIMEOUT_MS,
-  });
+  await submitOnlineBooking(visitor);
   await visitor.context().close();
 });
 
@@ -297,8 +300,7 @@ test("clients book online, choose again when a time is taken, and cancel by emai
   const rival = await startOnlineBooking(browser, slug, "Consultation");
   await rival.getByTestId("booking-time").first().click();
   await fillDetails(rival, `rival-${run}@example.com`);
-  await rival.getByRole("button", { name: "Book appointment" }).click();
-  await expect(rival.getByText("Your appointment is booked")).toBeVisible({ timeout: TIMEOUT_MS });
+  await submitOnlineBooking(rival);
   await rival.context().close();
 
   await visitor.getByRole("button", { name: "Book appointment" }).click();
@@ -332,20 +334,16 @@ test("a colleague books only on their own schedule and sees others as busy", asy
   await page.reload();
   await makePractitioner(page, colleagueEmail, "Carl", "Colleague");
   await button(
-    section("Weekly Hours").getByTestId("settings-row").filter({ hasText: COLLEAGUE }),
+    section(page, "Weekly Hours").getByTestId("settings-row").filter({ hasText: COLLEAGUE }),
     "Edit hours",
   ).click();
-  await button(dialog(), "Add hours on Monday").click();
-  await button(dialog(), "Copy Monday to Tuesday–Friday").click();
-  await button(dialog(), "Save").click();
-  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
-  await button(
-    section("Services").getByTestId("settings-row").filter({ hasText: "Consultation" }),
-    "Edit",
-  ).click();
-  await dialog().getByRole("checkbox", { name: COLLEAGUE }).click();
-  await button(dialog(), "Save").click();
-  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
+  await saveDialog(page, async () => {
+    await button(dialog(), "Add hours on Monday").click();
+    await button(dialog(), "Copy Monday to Tuesday–Friday").click();
+  });
+  await editService(page, "Consultation", () =>
+    dialog().getByRole("checkbox", { name: COLLEAGUE }).click(),
+  );
 
   await openNextWeek(colleague);
   const shown = colleague.getByRole("combobox", { name: "Schedule shown" });
@@ -374,12 +372,12 @@ test("appointments of a removed practitioner are flagged, then moved or cancelle
     await openNextWeek(page);
     await choose(page.locator("main"), "Schedule shown", COLLEAGUE);
   };
-  for (const [weekday, patient] of [
+  for (const [day, patient] of [
     [4, "Paula Patient"],
     [5, "Peter Patient"],
   ] as const) {
     await showColleague();
-    await clickFreeTime(page, weekday, "10:00");
+    await clickFreeTime(page, day, "10:00");
     await choose(dialog(), "Service", /Consultation/);
     await choosePatient(dialog(), patient);
     await button(dialog(), "Book").click();
@@ -416,8 +414,7 @@ test("appointments of a removed practitioner are flagged, then moved or cancelle
 
   // Cancel the other one.
   await orphans.click();
-  await button(dialog(), "Cancel appointment").click();
-  await button(dialog(), "Yes, cancel").click();
+  await cancelAppointment(dialog());
   await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
   await expect(warning).toHaveCount(0, { timeout: TIMEOUT_MS });
 
@@ -439,8 +436,22 @@ test("a phone shows one practitioner's day as a list", async () => {
   }).toPass({ timeout: 30_000 });
   await free.first().click();
   await expect(dialog()).toBeVisible();
-  const { width } = (await dialog().boundingBox()) ?? { width: 0 };
-  expect(width).toBeLessThanOrEqual(375);
+  expect((await dialog().boundingBox())?.width).toBeLessThanOrEqual(375);
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1440, height: 900 });
+});
+
+test("switching scheduling off hides everything and keeps the data", async () => {
+  const operator = { ...getPlaywrightE2EEnv(), name: orgName };
+  await devPlaywrightSwitchScheduling(page.request, { ...operator, enabled: false });
+  await page.goto("/app/schedule");
+  await expect(page.getByText("Scheduling is off")).toBeVisible({ timeout: TIMEOUT_MS });
+  await expect(page.getByRole("link", { name: "Schedule" })).toHaveCount(0);
+  expect((await page.goto(`/book/${slug}`))?.status()).toBe(404);
+
+  await devPlaywrightSwitchScheduling(page.request, { ...operator, enabled: true });
+  await openNextWeek(page);
+  await expect(entries().filter({ hasText: "Paula Patient" }).first()).toBeVisible({
+    timeout: TIMEOUT_MS,
+  });
 });

@@ -1,0 +1,239 @@
+import { expect, type Page, test } from "@playwright/test";
+
+import {
+  bootstrapSession,
+  createOrg,
+  createPatient,
+  makePractitioner,
+  TIMEOUT_MS,
+} from "./helpers";
+import {
+  devPlaywrightSendReminders,
+  devPlaywrightSwitchScheduling,
+  getPlaywrightE2EEnv,
+} from "./playwright-session";
+import {
+  button,
+  cancelAppointment,
+  cancelLink,
+  choose,
+  choosePatient,
+  clickFreeTime,
+  editService,
+  fillDetails,
+  mailsTo,
+  nextWeekDate,
+  openNextWeek,
+  repeat,
+  saveDialog,
+  section,
+  startOnlineBooking,
+  submitOnlineBooking,
+  TIME_ZONE,
+  weekday,
+} from "./scheduling-helpers";
+
+// The rules around time: notice, deadlines, reminders, simultaneous bookings and clock changes.
+test.describe.configure({ mode: "serial", timeout: 120_000 });
+
+const run = Date.now();
+const orgName = `Schedule rules ${run}`;
+const ownerEmail = `schedule-rules-owner-${run}@example.com`;
+const rulesEmail = `schedule-rules-client-${run}@example.com`;
+
+let page: Page;
+let slug: string;
+
+const dialog = () => page.getByRole("dialog");
+
+test.beforeAll(async ({ browser }) => {
+  test.setTimeout(180_000);
+  page = await (await browser.newContext({ timezoneId: TIME_ZONE })).newPage();
+  await bootstrapSession(page, ownerEmail);
+  await createOrg(page, orgName);
+  await page.goto("/app/settings");
+  await makePractitioner(page, ownerEmail, "Olga", "Owner");
+  await createPatient(page, "Paula Patient");
+  slug = await devPlaywrightSwitchScheduling(page.request, {
+    ...getPlaywrightE2EEnv(),
+    name: orgName,
+    enabled: true,
+  });
+
+  await page.goto("/app/settings");
+  await button(section(page, "Weekly Hours"), "Edit hours").click();
+  await saveDialog(page, async () => {
+    await button(dialog(), "Add hours on Monday").click();
+    await button(dialog(), "Copy Monday to Tuesday–Friday").click();
+  });
+  for (const name of ["Consultation", "Yoga"]) {
+    await button(section(page, "Services"), "Add service").click();
+    await saveDialog(page, async () => {
+      await dialog().getByLabel("Service name").fill(name);
+      await dialog()
+        .getByLabel("Places (more than 1 for a group)")
+        .fill(name === "Yoga" ? "2" : "1");
+      await dialog().getByRole("checkbox", { name: "Olga Owner" }).click();
+    });
+  }
+});
+
+test.afterAll(async () => {
+  await page.context().close();
+});
+
+test("online rules limit clients but not staff, and never change existing appointments", async ({
+  browser,
+}) => {
+  await editService(page, "Consultation", async () => {
+    await dialog().getByLabel("Minimum notice (hours)").fill("336");
+    await dialog().getByLabel("Cancel until (hours before)").fill("720");
+  });
+
+  const visitor = await startOnlineBooking(browser, slug, "Consultation");
+  await visitor.getByTestId("booking-time").first().click();
+  await fillDetails(visitor, rulesEmail, "Rita Rules");
+  await submitOnlineBooking(visitor);
+  const booked = visitor.getByTestId("booking-confirmed-time");
+  const bookedTime = (await booked.textContent()) ?? "";
+  // One day of slack, because the test may run in another time zone.
+  const thirteenDays = 13 * 24 * 60 * 60 * 1000;
+  expect(new Date(bookedTime).getTime()).toBeGreaterThan(Date.now() + thirteenDays);
+
+  await visitor.goto(await cancelLink(page, rulesEmail));
+  await expect(visitor.getByText("It's too late to cancel online")).toBeVisible();
+  // Every page writes the appointment's time the same way.
+  await expect(visitor.getByTestId("cancel-appointment-time")).toContainText(bookedTime);
+  await visitor.context().close();
+
+  // Staff book within the notice period, and a double click books once.
+  await openNextWeek(page);
+  await clickFreeTime(page, 5, "10:00");
+  await choose(dialog(), "Service", /Consultation/);
+  await choosePatient(dialog(), "Paula Patient");
+  await button(dialog(), "Book").dblclick();
+  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
+  const friday = weekday(page, 5).getByTestId("calendar-entry");
+  await expect(friday).toHaveCount(1, { timeout: TIMEOUT_MS });
+
+  await editService(page, "Consultation", async () => {
+    await dialog().getByLabel("Length (minutes)").fill("30");
+    await dialog().getByRole("checkbox", { name: "Staff can book only" }).click();
+  });
+  const refused = await (await browser.newContext()).newPage();
+  await refused.goto(`/book/${slug}`);
+  await expect(refused.getByRole("button", { name: /^Yoga/ })).toBeVisible();
+  await expect(refused.getByRole("button", { name: /^Consultation/ })).toHaveCount(0);
+  await refused.context().close();
+
+  // The appointment keeps its length, and staff cancel after the clients' deadline.
+  await openNextWeek(page);
+  await friday.click();
+  await expect(dialog()).toContainText("10:00–11:00");
+  await cancelAppointment(dialog());
+  await expect(friday).toHaveCount(0, { timeout: TIMEOUT_MS });
+});
+
+test("a moved appointment gets one reminder, for its new time", async () => {
+  const entry = page.getByTestId("calendar-entry").filter({ hasText: "Rita Rules" });
+  await openNextWeek(page);
+  await expect(async () => {
+    await button(page, "Next").click();
+    await expect(entry).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await entry.click();
+  await button(dialog(), "Move").click();
+  const times = dialog().getByRole("button", { name: /^\d\d:\d\d$/ });
+  await expect(times.first()).toBeVisible({ timeout: TIMEOUT_MS });
+  const oldTime = ((await entry.textContent()) ?? "").slice(0, 5);
+  const newTime = (await times.allTextContents()).find((time) => time !== oldTime) ?? "";
+  await button(dialog(), newTime).click();
+  await button(dialog(), "Move here").click();
+  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
+
+  await devPlaywrightSendReminders(page.request, { ...getPlaywrightE2EEnv(), name: orgName });
+  const reminders = (await mailsTo(page, rulesEmail)).filter(({ subject }) =>
+    subject.startsWith("Reminder:"),
+  );
+  expect(reminders).toHaveLength(1);
+  expect(reminders[0]?.text_body).toContain(`${newTime} (${TIME_ZONE})`);
+  // Emails never name the service.
+  expect(reminders[0]?.text_body).not.toContain("Consultation");
+
+  // The next test books online again.
+  await editService(page, "Consultation", async () => {
+    await dialog().getByLabel("Length (minutes)").fill("60");
+    await dialog().getByLabel("Minimum notice (hours)").fill("2");
+    await dialog().getByLabel("Cancel until (hours before)").fill("24");
+    await dialog().getByRole("checkbox", { name: "Staff can book only" }).click();
+  });
+});
+
+test("when two clients book the same time at once, only one gets it", async ({ browser }) => {
+  const visitors = await Promise.all(
+    ["first", "second"].map(async (name) => {
+      const visitor = await startOnlineBooking(browser, slug, "Consultation");
+      await visitor.getByTestId("booking-time").first().click();
+      await fillDetails(visitor, `${name}-${run}@example.com`);
+      return visitor;
+    }),
+  );
+  await Promise.all(
+    visitors.map((visitor) => visitor.getByRole("button", { name: "Book appointment" }).click()),
+  );
+  const outcomes = await Promise.all(
+    visitors.map(async (visitor) => {
+      const confirmed = visitor.getByText("Your appointment is booked");
+      const taken = visitor.getByText("These are the nearest free times.", { exact: false });
+      await expect(confirmed.or(taken)).toBeVisible({ timeout: TIMEOUT_MS });
+      return (await confirmed.isVisible()) ? "booked" : "taken";
+    }),
+  );
+  expect(outcomes.filter((outcome) => outcome === "booked")).toHaveLength(1);
+  await Promise.all(visitors.map((visitor) => visitor.context().close()));
+});
+
+test("moving a session and all later ones shifts the whole series", async () => {
+  const wednesday = weekday(page, 3).getByTestId("calendar-entry");
+  await openNextWeek(page);
+  await clickFreeTime(page, 3, "10:00");
+  await choose(dialog(), "Service", /Yoga/);
+  await repeat(dialog(), "3");
+  await button(dialog(), "Book 3 appointments").click();
+  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
+  await wednesday.filter({ hasText: "10:00" }).click();
+  await button(dialog(), "Move").click();
+  await button(dialog(), "11:00").click();
+  await button(dialog(), "This and all later ones").click();
+  await button(dialog(), "Move here").click();
+  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
+  for (let week = 0; week < 3; week += 1) {
+    await expect(wednesday.filter({ hasText: "11:00" })).toHaveCount(1, { timeout: TIMEOUT_MS });
+    await expect(wednesday.filter({ hasText: "10:00" })).toHaveCount(0);
+    await button(page, "Next").click();
+  }
+});
+
+test("a series keeps its local time all year, except when the clocks jump over it", async () => {
+  await page.goto("/app/settings");
+  await button(section(page, "Weekly Hours"), "Edit hours").click();
+  await saveDialog(page, async () => {
+    await button(dialog(), "Add hours on Sunday").click();
+    await dialog().getByLabel("Sunday from").fill("01:00");
+    await dialog().getByLabel("Sunday to").fill("05:00");
+  });
+
+  await openNextWeek(page);
+  // Clocks jump from 02:00 to 03:00 on the last Sunday of March, so don't start on it.
+  const [month = 0, day = 0] = nextWeekDate(7, TIME_ZONE).split("/").map(Number);
+  if (month === 3 && day > 24) {
+    await button(page, "Next").click();
+  }
+  await clickFreeTime(page, 7, "02:30");
+  await choose(dialog(), "Service", /Yoga/);
+  await repeat(dialog(), "52");
+  const occurrences = dialog().getByTestId("series-occurrence");
+  await expect(occurrences).toHaveCount(52, { timeout: TIMEOUT_MS });
+  await expect(occurrences.filter({ hasText: "the clocks change" })).toHaveCount(1);
+  await expect(occurrences.filter({ hasText: "02:30" })).toHaveCount(51);
+});
