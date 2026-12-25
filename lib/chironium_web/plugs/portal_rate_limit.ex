@@ -1,6 +1,6 @@
 defmodule ChironiumWeb.Plugs.PortalRateLimit do
   @moduledoc """
-  Rate-limits the patient portal's entry points and emailed sign-in links by client IP.
+  Rate-limits the patient portal, the public booking page and emailed sign-in links by client IP.
 
   Guest sign-in (`/auth/guest/*`), the confirm page, the portal API and staff
   email sign-in (`/auth/user/magic_link/*`) are reachable without an account, so
@@ -10,7 +10,13 @@ defmodule ChironiumWeb.Plugs.PortalRateLimit do
         scale_ms: 60_000,
         sign_in_limit: 20,
         api_limit: 120,
+        booking_limit: 10,
+        booking_email_limit: 10,
         trusted_proxies: 1
+
+  `booking_limit` counts bookings per client in each `scale_ms`, and
+  `booking_email_limit` counts bookings per email address in an hour, so the
+  page can't be used to flood someone's inbox.
 
   `trusted_proxies` is how many reverse proxies sit in front of the app. Each
   one appends the address it received the request from to `x-forwarded-for`,
@@ -22,9 +28,21 @@ defmodule ChironiumWeb.Plugs.PortalRateLimit do
 
   import Plug.Conn
 
-  @sign_in_prefixes [["auth", "guest"], ["portal", "sign-in"], ["auth", "user", "magic_link"]]
+  @sign_in_prefixes [
+    ["auth", "guest"],
+    ["portal", "sign-in"],
+    ["auth", "user", "magic_link"],
+    ["booking"]
+  ]
 
-  @defaults [scale_ms: 60_000, sign_in_limit: 20, api_limit: 120, trusted_proxies: 1]
+  @defaults [
+    scale_ms: 60_000,
+    sign_in_limit: 20,
+    api_limit: 120,
+    booking_limit: 10,
+    booking_email_limit: 10,
+    trusted_proxies: 1
+  ]
 
   @impl true
   def init(opts), do: opts
@@ -38,6 +56,7 @@ defmodule ChironiumWeb.Plugs.PortalRateLimit do
   end
 
   defp bucket(["portal", "gql" | _]), do: :api
+  defp bucket(["book" | _]), do: :api
 
   defp bucket(path_info) do
     if Enum.any?(@sign_in_prefixes, &List.starts_with?(path_info, &1)), do: :sign_in
@@ -58,6 +77,19 @@ defmodule ChironiumWeb.Plugs.PortalRateLimit do
         |> halt()
     end
   end
+
+  @doc "Counts one booking against its client and email address, and says whether it may go ahead."
+  @spec booking_allowed?(String.t() | nil, String.t()) :: boolean()
+  def booking_allowed?(client_ip, email) do
+    config = config()
+    email = email |> String.trim() |> String.downcase()
+
+    allowed?({:booking, client_ip}, config[:scale_ms], config[:booking_limit]) and
+      allowed?({:booking_email, email}, :timer.hours(1), config[:booking_email_limit])
+  end
+
+  defp allowed?(key, scale_ms, limit),
+    do: match?({:allow, _count}, ChironiumWeb.RateLimit.hit(key, scale_ms, limit))
 
   defp config, do: Keyword.merge(@defaults, Application.get_env(:chironium, __MODULE__, []))
 

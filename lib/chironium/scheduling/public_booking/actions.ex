@@ -1,0 +1,164 @@
+defmodule Chironium.Scheduling.PublicBooking.Actions do
+  @moduledoc "Runs the actions of the public booking page."
+
+  defmodule Page do
+    @moduledoc false
+    use Ash.Resource.Actions.Implementation
+
+    alias Chironium.Health.QuestionnaireRequests
+    alias Chironium.Scheduling.PublicBooking.Catalog
+
+    @impl true
+    def run(%{arguments: arguments}, _opts, _context) do
+      with {:ok, organization, scope} <- Catalog.open(arguments.organization) do
+        {:ok,
+         %{
+           organization_name: organization.name,
+           timezone: organization.timezone,
+           services: scope |> Catalog.services() |> Enum.map(&service/1)
+         }}
+      end
+    end
+
+    defp service(service) do
+      %{
+        id: service.id,
+        name: service.name,
+        duration_minutes: service.duration_minutes,
+        horizon_days: service.horizon_days,
+        cancellation_notice_minutes: service.cancellation_notice_minutes,
+        group: service.places > 1,
+        practitioners:
+          for(
+            %{practitioner: %{} = practitioner} = schedule <- service.schedules,
+            name = QuestionnaireRequests.display_name(practitioner.name),
+            do: %{schedule_id: schedule.id, name: name}
+          )
+          |> Enum.sort_by(& &1.name)
+      }
+    end
+  end
+
+  defmodule FreeTimes do
+    @moduledoc false
+    use Ash.Resource.Actions.Implementation
+
+    alias Chironium.Scheduling.PublicBooking.Catalog
+
+    @impl true
+    def run(%{arguments: arguments}, _opts, _context) do
+      with {:ok, _organization, scope} <- Catalog.open(arguments.organization),
+           {:ok, service} <- Catalog.fetch_service(scope, arguments.service_id) do
+        {:ok,
+         scope
+         |> Scheduling.client_free_times(
+           service,
+           arguments[:schedule_id],
+           arguments.from,
+           arguments.to
+         )
+         |> Enum.map(&Map.take(&1, [:starts_at, :ends_at]))}
+      end
+    end
+  end
+
+  defmodule Sessions do
+    @moduledoc false
+    use Ash.Resource.Actions.Implementation
+
+    alias Chironium.Scheduling.PublicBooking.Catalog
+
+    @impl true
+    def run(%{arguments: arguments}, _opts, _context) do
+      with {:ok, _organization, scope} <- Catalog.open(arguments.organization),
+           {:ok, service} <- Catalog.fetch_service(scope, arguments.service_id) do
+        {:ok,
+         scope
+         |> Scheduling.open_sessions(service)
+         |> Ash.load!([allocations: [schedule: :practitioner]], Scheduling.Scope.opts(scope))
+         |> Enum.filter(&Catalog.with_schedule?(&1, arguments[:schedule_id]))
+         |> Enum.map(fn session ->
+           %{
+             id: session.id,
+             starts_at: session.starts_at,
+             ends_at: session.ends_at,
+             places_left: session.places_left,
+             practitioner_name: Catalog.practitioner_name(session)
+           }
+         end)}
+      end
+    end
+  end
+
+  defmodule Book do
+    @moduledoc false
+    use Ash.Resource.Actions.Implementation
+
+    alias Chironium.Notifications
+    alias Chironium.Scheduling.Appointment
+    alias Chironium.Scheduling.Attendee
+    alias Chironium.Scheduling.PublicBooking.Catalog
+    alias Chironium.Scheduling.PublicBooking.Clients
+
+    @impl true
+    def run(%{arguments: arguments}, _opts, context) do
+      with {:ok, _organization, scope} <- Catalog.open(arguments.organization),
+           :ok <- check_rate(arguments.email, context),
+           {:ok, patient} <- Clients.find_or_create(arguments, scope.tenant),
+           {:ok, appointment} <- book(arguments, patient, Scheduling.Scope.opts(scope)),
+           do: {:ok, confirmation(appointment, scope)}
+    end
+
+    defp check_rate(email, context) do
+      if ChironiumWeb.Plugs.PortalRateLimit.booking_allowed?(
+           context.source_context[:client_ip],
+           email
+         ),
+         do: :ok,
+         else: {:error, Chironium.Scheduling.PublicBooking.RateLimited.exception([])}
+    end
+
+    defp book(%{session_id: session_id} = arguments, patient, opts) when is_binary(session_id) do
+      with {:ok, attendee} <-
+             create(Attendee, :join_online, opts, %{
+               appointment_id: session_id,
+               client_id: patient.id,
+               request_id: arguments.request_id
+             }),
+           do: Ash.get(Appointment, attendee.appointment_id, opts)
+    end
+
+    defp book(%{service_id: service_id, starts_at: starts_at} = arguments, patient, opts)
+         when is_binary(service_id) and not is_nil(starts_at) do
+      create(Appointment, :book_online, opts, %{
+        service_id: service_id,
+        schedule_id: arguments[:schedule_id],
+        starts_at: starts_at,
+        client_id: patient.id,
+        request_id: arguments.request_id
+      })
+    end
+
+    defp book(_arguments, _patient, _opts),
+      do: {:error, Scheduling.Error.exception(code: :not_bookable)}
+
+    defp create(resource, action, opts, params),
+      do: resource |> Ash.Changeset.for_create(action, params, opts) |> Ash.create()
+
+    defp confirmation(appointment, scope) do
+      appointment =
+        Ash.load!(
+          appointment,
+          [allocations: [schedule: :practitioner]],
+          Scheduling.Scope.opts(scope)
+        )
+
+      %{
+        starts_at: appointment.starts_at,
+        ends_at: appointment.ends_at,
+        practitioner_name: Catalog.practitioner_name(appointment),
+        email_sent: Notifications.email_enabled?()
+      }
+    end
+  end
+end

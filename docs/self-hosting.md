@@ -132,6 +132,16 @@ docker exec chironium bin/chironium eval 'Chironium.Release.import_loinc("/data/
 
 [Clinical terminologies](terminology.md) covers the terminology imports. `bin/seed` fills an organization with generated demo data; never run it against a database with real records.
 
+## Appointment Scheduling
+
+Scheduling is off for every organization until you switch it on, using the organization's slug from Settings:
+
+```sh
+docker exec chironium bin/chironium eval 'Chironium.Release.switch_scheduling("my-clinic", true)'
+```
+
+Pass `false` to switch it off again. The app then hides it, the booking page shows "not found" and no scheduling emails are sent, but its data stays. The public booking page is at `/book/<slug>`.
+
 ## Backups
 
 All application state lives in the PostgreSQL database, one schema per organization, so a full `pg_dump` is a complete backup. Keep `.env` with it: without `SECRET_KEY_BASE` and `TOKEN_SIGNING_SECRET`, everyone is signed out after a restore. With the Compose setup:

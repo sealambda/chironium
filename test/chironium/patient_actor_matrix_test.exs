@@ -20,6 +20,8 @@ defmodule Chironium.PatientActorMatrixTest do
     owner = generate(user())
     organization = generate(organization(actor: owner))
     tenant = "org_#{organization.id}"
+    # Otherwise scheduling's switch would refuse everything and hide a leak behind it.
+    {:ok, _organization} = Chironium.Scheduling.Switch.set(organization.slug, true)
 
     patient =
       Chironium.Health.Patient
@@ -74,8 +76,14 @@ defmodule Chironium.PatientActorMatrixTest do
   ]
 
   defp allowed?(resource, action_name) do
-    {resource, action_name} in @portal_actions or terminology_read?(resource, action_name)
+    {resource, action_name} in @portal_actions or terminology_read?(resource, action_name) or
+      public_booking?(resource, action_name)
   end
+
+  # Anyone may book. What these actions return is checked in `ChironiumWeb.BookingTest`.
+  @booking_actions [:page, :free_times, :sessions, :book]
+  defp public_booking?(resource, action_name),
+    do: resource == Chironium.Scheduling.PublicBooking and action_name in @booking_actions
 
   # Terminology is shared, non-clinical reference data.
   defp terminology_read?(resource, action_name) do

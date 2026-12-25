@@ -142,6 +142,16 @@ defmodule Chironium.Workers.NotificationEmailWorker do
     |> Swoosh.Email.text_body(text)
   end
 
+  @appointment_emails %{
+    "appointment_booked" => :booked,
+    "appointment_moved" => :moved,
+    "appointment_cancelled" => :cancelled,
+    "appointment_reminder" => :reminder
+  }
+
+  defp build_email(type, params) when is_map_key(@appointment_emails, type),
+    do: Chironium.Scheduling.AppointmentMail.build(@appointment_emails[type], params)
+
   defp sendable(access) do
     if access.channel == :email and is_nil(access.claimed_at) and is_nil(access.revoked_at) and
          DateTime.after?(access.expires_at, DateTime.utc_now()),

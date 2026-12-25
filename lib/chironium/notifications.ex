@@ -24,6 +24,7 @@ defmodule Chironium.Notifications do
 
   @doc """
   Dispatch a notification for the given event. Does nothing when email is off.
+  Pass `scheduled_at:` to send it later.
 
   ## Examples
 
@@ -35,12 +36,12 @@ defmodule Chironium.Notifications do
       })
 
   """
-  @spec send(atom(), map()) :: :ok
-  def send(event, params) when is_atom(event) and is_map(params) do
+  @spec send(atom(), map(), keyword()) :: :ok
+  def send(event, params, opts \\ []) when is_atom(event) and is_map(params) do
     if email_enabled?() do
       # For now, every event goes to email. Future: look up user
       # channel preferences and fan out accordingly.
-      Email.deliver(event, params)
+      Email.deliver(event, params, opts)
     else
       Logger.debug("[Notifications] Email is off; skipped: #{event}")
       :ok

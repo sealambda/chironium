@@ -22,22 +22,22 @@ msgstr "Acciones"
 msgid "Attempting to reconnect"
 msgstr "Intentando reconectar"
 
-#: lib/chironium_web/live/sign_in_live.ex:498
+#: lib/chironium_web/live/sign_in_live.ex:514
 #, elixir-autogen, elixir-format
 msgid "By continuing, you agree to our"
 msgstr "Al continuar, aceptas nuestros"
 
-#: lib/chironium_web/live/sign_in_live.ex:185
+#: lib/chironium_web/live/sign_in_live.ex:186
 #, elixir-autogen, elixir-format
 msgid "Change language"
 msgstr "Cambiar idioma"
 
-#: lib/chironium_web/live/sign_in_live.ex:330
+#: lib/chironium_web/live/sign_in_live.ex:346
 #, elixir-autogen, elixir-format
 msgid "Continue with Google"
 msgstr "Continuar con Google"
 
-#: lib/chironium_web/live/sign_in_live.ex:510
+#: lib/chironium_web/live/sign_in_live.ex:526
 #, elixir-autogen, elixir-format
 msgid "Privacy Policy"
 msgstr "Política de Privacidad"
@@ -52,17 +52,17 @@ msgstr "Iniciar Sesión"
 msgid "Something went wrong!"
 msgstr "¡Algo salió mal!"
 
-#: lib/chironium_web/live/sign_in_live.ex:222
+#: lib/chironium_web/live/sign_in_live.ex:223
 #, elixir-autogen, elixir-format
 msgid "Switch to dark mode"
 msgstr "Cambiar a modo oscuro"
 
-#: lib/chironium_web/live/sign_in_live.ex:221
+#: lib/chironium_web/live/sign_in_live.ex:222
 #, elixir-autogen, elixir-format
 msgid "Switch to light mode"
 msgstr "Cambiar a modo claro"
 
-#: lib/chironium_web/live/sign_in_live.ex:503
+#: lib/chironium_web/live/sign_in_live.ex:519
 #, elixir-autogen, elixir-format
 msgid "Terms of Service"
 msgstr "Términos de Servicio"
@@ -72,12 +72,12 @@ msgstr "Términos de Servicio"
 msgid "We can't find the internet"
 msgstr "No podemos encontrar internet"
 
-#: lib/chironium_web/live/sign_in_live.ex:254
+#: lib/chironium_web/live/sign_in_live.ex:255
 #, elixir-autogen, elixir-format
 msgid "Welcome Back"
 msgstr "Bienvenido de Nuevo"
 
-#: lib/chironium_web/live/sign_in_live.ex:505
+#: lib/chironium_web/live/sign_in_live.ex:521
 #, elixir-autogen, elixir-format
 msgid "and"
 msgstr "y"
@@ -107,26 +107,26 @@ msgstr "Continúa para abrirlo en este dispositivo. Puedes volver en este dispos
 msgid "If you didn't expect this, you can close this page."
 msgstr "Si no lo esperabas, puedes cerrar esta página."
 
-#: lib/chironium_web/controllers/portal_controller.ex:36
-#: lib/chironium_web/controllers/portal_controller.ex:58
+#: lib/chironium_web/controllers/portal_controller.ex:34
+#: lib/chironium_web/controllers/portal_controller.ex:56
 #: lib/chironium_web/controllers/portal_html/sign_in.html.heex:8
 #, elixir-autogen, elixir-format
 msgid "Your questionnaire"
 msgstr "Tu cuestionario"
 
-#: lib/chironium_web/live/sign_in_live.ex:362
-#: lib/chironium_web/live/sign_in_live.ex:472
+#: lib/chironium_web/live/sign_in_live.ex:378
+#: lib/chironium_web/live/sign_in_live.ex:488
 #, elixir-autogen, elixir-format
 msgid "Email"
 msgstr "Correo electrónico"
 
-#: lib/chironium_web/live/sign_in_live.ex:486
+#: lib/chironium_web/live/sign_in_live.ex:502
 #, elixir-autogen, elixir-format
 msgid "Sign in as developer"
 msgstr "Iniciar sesión como desarrollador"
 
 #: lib/chironium_web/controllers/portal_html/sign_in.html.heex:38
-#: lib/chironium_web/live/sign_in_live.ex:174
+#: lib/chironium_web/live/sign_in_live.ex:175
 #, elixir-autogen, elixir-format
 msgid "Source code"
 msgstr "Código fuente"
@@ -136,27 +136,27 @@ msgstr "Código fuente"
 msgid "Check your email for a sign-in link."
 msgstr "Revisa tu correo: te enviamos un enlace para iniciar sesión."
 
-#: lib/chironium_web/live/sign_in_live.ex:340
+#: lib/chironium_web/live/sign_in_live.ex:356
 #, elixir-autogen, elixir-format
 msgid "Continue with %{provider}"
 msgstr "Continuar con %{provider}"
 
-#: lib/chironium_web/live/sign_in_live.ex:465
+#: lib/chironium_web/live/sign_in_live.ex:481
 #, elixir-autogen, elixir-format
 msgid "Development only: sign in without an identity provider."
 msgstr "Solo en desarrollo: inicia sesión sin un proveedor de identidad."
 
-#: lib/chironium_web/live/sign_in_live.ex:366
+#: lib/chironium_web/live/sign_in_live.ex:382
 #, elixir-autogen, elixir-format
 msgid "Email me a sign-in link"
 msgstr "Enviarme un enlace de inicio de sesión"
 
-#: lib/chironium_web/live/sign_in_live.ex:385
+#: lib/chironium_web/live/sign_in_live.ex:401
 #, elixir-autogen, elixir-format
 msgid "Sign in"
 msgstr "Iniciar sesión"
 
-#: lib/chironium_web/live/sign_in_live.ex:257
+#: lib/chironium_web/live/sign_in_live.ex:258
 #, elixir-autogen, elixir-format
 msgid "Sign in to continue."
 msgstr "Inicia sesión para continuar."
@@ -176,7 +176,7 @@ msgstr "Este enlace de inicio de sesión ha caducado o ya se usó. Solicita uno 
 msgid "Your sign-in provider has not verified this email address. Verify it with the provider, or sign in another way."
 msgstr "Tu proveedor de inicio de sesión no ha verificado esta dirección de correo. Verifícala con el proveedor o usa otro método."
 
-#: lib/chironium_web/live/sign_in_live.ex:361
+#: lib/chironium_web/live/sign_in_live.ex:377
 #, elixir-autogen, elixir-format
 msgid "you@example.com"
 msgstr "tu@ejemplo.com"
@@ -192,7 +192,7 @@ msgstr "No se pudo iniciar la demo. Inténtalo de nuevo."
 msgid "Demo: your data is deleted after 24 hours. Don't enter real patient data."
 msgstr "Demo: tus datos se eliminan pasadas 24 horas. No introduzcas datos reales de pacientes."
 
-#: lib/chironium_web/live/sign_in_live.ex:270
+#: lib/chironium_web/live/sign_in_live.ex:271
 #, elixir-autogen, elixir-format
 msgid "Explore a private demo clinic with fake data. No account needed."
 msgstr "Explora una clínica de demostración privada con datos ficticios. No necesitas cuenta."
@@ -202,7 +202,7 @@ msgstr "Explora una clínica de demostración privada con datos ficticios. No ne
 msgid "Made by Sealambda"
 msgstr "Hecho por Sealambda"
 
-#: lib/chironium_web/live/sign_in_live.ex:290
+#: lib/chironium_web/live/sign_in_live.ex:304
 #, elixir-autogen, elixir-format
 msgid "Starting the demo..."
 msgstr "Iniciando la demo..."
@@ -212,22 +212,22 @@ msgstr "Iniciando la demo..."
 msgid "The demo is full right now. Please try again later."
 msgstr "La demo está llena en este momento. Inténtalo más tarde."
 
-#: lib/chironium_web/live/sign_in_live.ex:267
+#: lib/chironium_web/live/sign_in_live.ex:268
 #, elixir-autogen, elixir-format
 msgid "Try Chironium"
 msgstr "Prueba Chironium"
 
-#: lib/chironium_web/live/sign_in_live.ex:294
+#: lib/chironium_web/live/sign_in_live.ex:301
 #, elixir-autogen, elixir-format
 msgid "Try the demo"
 msgstr "Probar la demo"
 
-#: lib/chironium_web/live/sign_in_live.ex
+#: lib/chironium_web/live/sign_in_live.ex:312
 #, elixir-autogen, elixir-format
 msgid "Creating your demo clinic. This takes about 10 seconds."
 msgstr "Creando tu clínica de demo. Tarda unos 10 segundos."
 
-#: lib/chironium_web/live/sign_in_live.ex:297
+#: lib/chironium_web/live/sign_in_live.ex:309
 #, elixir-autogen, elixir-format
 msgid "Your demo is deleted after 24 hours."
 msgstr "Tu demo se elimina pasadas 24 horas."
@@ -241,3 +241,79 @@ msgstr "Has cerrado sesión."
 #, elixir-autogen, elixir-format
 msgid "Too many demos were started from your network. Please try again in an hour."
 msgstr "Se han iniciado demasiadas demos desde tu red. Inténtalo de nuevo dentro de una hora."
+
+#: lib/chironium_web/controllers/booking_controller.ex:24
+#, elixir-autogen, elixir-format
+msgid "Book an appointment"
+msgstr "Reserva una cita"
+
+#: lib/chironium_web/controllers/booking_html/cancel.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Book another appointment"
+msgstr "Reservar otra cita"
+
+#: lib/chironium_web/controllers/booking_html/cancel.html.heex:29
+#, elixir-autogen, elixir-format
+msgid "Cancel appointment"
+msgstr "Cancelar cita"
+
+#: lib/chironium_web/controllers/booking_controller.ex:64
+#, elixir-autogen, elixir-format
+msgid "Cancel your appointment"
+msgstr "Cancela tu cita"
+
+#: lib/chironium_web/controllers/booking_html/cancel.html.heex:6
+#, elixir-autogen, elixir-format
+msgid "Cancel your appointment?"
+msgstr "¿Cancelar tu cita?"
+
+#: lib/chironium_web/controllers/booking_html/cancel.html.heex:38
+#, elixir-autogen, elixir-format
+msgid "It was already cancelled or has taken place."
+msgstr "Ya se canceló o ya ha tenido lugar."
+
+#: lib/chironium_web/controllers/booking_html/cancel.html.heex:12
+#, elixir-autogen, elixir-format
+msgid "It's too late to cancel online"
+msgstr "Ya no se puede cancelar en línea"
+
+#: lib/chironium_web/controllers/booking_controller.ex:71
+#: lib/chironium_web/controllers/booking_html/not_found.html.heex:2
+#, elixir-autogen, elixir-format
+msgid "Page not found"
+msgstr "Página no encontrada"
+
+#: lib/chironium_web/controllers/booking_html/cancel.html.heex:40
+#, elixir-autogen, elixir-format
+msgid "Please contact the clinic directly."
+msgstr "Ponte en contacto directamente con la clínica."
+
+#: lib/chironium_web/controllers/booking_html/cancel.html.heex:10
+#, elixir-autogen, elixir-format
+msgid "This appointment can't be cancelled"
+msgstr "Esta cita no se puede cancelar"
+
+#: lib/chironium_web/controllers/booking_html/not_found.html.heex:4
+#, elixir-autogen, elixir-format
+msgid "This booking page doesn't exist or is not available. Check the link, or contact the clinic."
+msgstr "Esta página de reservas no existe o no está disponible. Comprueba el enlace o contacta con la clínica."
+
+#: lib/chironium_web/controllers/booking_html/cancel.html.heex:33
+#, elixir-autogen, elixir-format
+msgid "To keep your appointment, close this page."
+msgstr "Para mantener tu cita, cierra esta página."
+
+#: lib/chironium_web/controllers/booking_html/cancel.html.heex:36
+#, elixir-autogen, elixir-format
+msgid "You can close this page."
+msgstr "Puedes cerrar esta página."
+
+#: lib/chironium_web/controllers/booking_html/cancel.html.heex:8
+#, elixir-autogen, elixir-format
+msgid "Your appointment is cancelled"
+msgstr "Tu cita está cancelada"
+
+#: lib/chironium_web/controllers/booking_html/cancel.html.heex:20
+#, elixir-autogen, elixir-format
+msgid "Someone else can then book this time. This can't be undone."
+msgstr "Otra persona podrá reservar esta hora. Esta acción no se puede deshacer."
