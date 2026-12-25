@@ -44,6 +44,7 @@ defmodule Chironium.Accounts.Organization do
     create :create do
       accept [:name, :slug, :timezone]
       change relate_actor(:owner)
+      change Chironium.Accounts.Organization.Changes.LockCreation
     end
 
     update :invite_users do
