@@ -11,6 +11,7 @@ defmodule Chironium.Scheduling.AccessTest do
   alias Chironium.Scheduling.Attendee
   alias Chironium.Scheduling.Closure
   alias Chironium.Scheduling.Schedule
+  alias Chironium.Scheduling.SeriesWithColleague
   alias Chironium.Scheduling.Service
   alias Chironium.Scheduling.Switch
 
@@ -221,6 +222,51 @@ defmodule Chironium.Scheduling.AccessTest do
       # Nor hand over their own appointment to a colleague.
       hand_over = [starts_at: at(~T[14:00:00]), schedule: ctx.theirs]
       assert forbidden?(move(ctx, ctx.my_appointment, hand_over, ctx.me))
+    end
+
+    test "can't change a series with a colleague from one of their own on", ctx do
+      {:ok, series} =
+        book_series(ctx, ctx.service,
+          schedule: ctx.mine,
+          client: ctx.patient,
+          starts_at: for(days <- [7, 14, 21], do: at(~T[10:00:00], days))
+        )
+
+      [first, second, third] = Ash.load!(series, :appointments, opts(ctx)).appointments
+      {:ok, second} = move(ctx, second, starts_at: second.starts_at, schedule: ctx.theirs)
+
+      for result <- [
+            cancel(ctx, first, %{scope: :later}, ctx.me),
+            move(ctx, first, [starts_at: at(~T[11:00:00]), scope: :later], ctx.me)
+          ] do
+        assert {:error, %{errors: [%SeriesWithColleague{}]}} = result
+      end
+
+      assert Enum.map([first, second, third], &reload(ctx, &1).starts_at) ==
+               Enum.map([first, second, third], & &1.starts_at)
+
+      assert reload(ctx, second).status == :booked
+
+      # Their own remain theirs, and so does the end of a series without colleagues.
+      assert {:ok, _} = move(ctx, first, [starts_at: at(~T[11:00:00])], ctx.me)
+      assert {:ok, _} = cancel(ctx, third, %{scope: :later}, ctx.me)
+      # An owner can change everyone's.
+      assert {:ok, _} = cancel(ctx, reload(ctx, first), %{scope: :later}, ctx.owner)
+      assert reload(ctx, second).status == :cancelled
+    end
+
+    test "can't book a series for a colleague by naming them next to their own schedule", ctx do
+      params = [client: ctx.patient, starts_at: [at(~T[10:00:00])], staff_id: ctx.theirs.id]
+      mine = Keyword.put(params, :schedule, ctx.mine)
+
+      book!(ctx, ctx.service,
+        schedule: ctx.mine,
+        client: ctx.patient,
+        starts_at: at(~T[15:00:00])
+      )
+
+      assert error_code(book_series(ctx, ctx.service, mine, ctx.me)) == :not_bookable
+      assert forbidden?(book_series(ctx, ctx.service, params, ctx.me))
     end
 
     test "can't add anyone to a colleague's session", ctx do

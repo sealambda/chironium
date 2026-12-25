@@ -3,6 +3,7 @@ defmodule Chironium.Scheduling.BookingTest do
 
   import Chironium.SchedulingFixtures
 
+  alias Chironium.Health.Practitioner
   alias Chironium.Scheduling.Allocation
   alias Chironium.Scheduling.Appointment
 
@@ -264,6 +265,56 @@ defmodule Chironium.Scheduling.BookingTest do
       refute ctx.staff.id in ids
     end
 
+    test "again reserves the latest time only", ctx do
+      appointment = book!(ctx, ctx.service, params(ctx, ~T[10:00:00]))
+      {:ok, appointment} = move(ctx, appointment, starts_at: at(~T[12:00:00]))
+      {:ok, appointment} = move(ctx, appointment, starts_at: at(~T[14:00:00]))
+
+      assert appointment.starts_at == at(~T[14:00:00])
+
+      for allocation <- active_allocations(ctx, appointment) do
+        assert allocation.starts_at == at(~T[13:55:00])
+        assert allocation.ends_at == at(~T[15:10:00])
+      end
+
+      assert error_code(book(ctx, ctx.service, params(ctx, ~T[14:00:00]))) == :taken
+      assert {:ok, _} = book(ctx, ctx.service, params(ctx, ~T[12:00:00]))
+    end
+
+    test "after a colleague took over stays with the colleague", ctx do
+      colleague = staff(ctx, "Dr. Rossi")
+      service = service(ctx, [ctx.staff, colleague])
+      appointment = book!(ctx, service, params(ctx, ~T[10:00:00]))
+
+      {:ok, appointment} =
+        move(ctx, appointment, starts_at: at(~T[10:00:00]), schedule: colleague)
+
+      {:ok, appointment} = move(ctx, appointment, starts_at: at(~T[12:00:00]))
+      assert [%{schedule_id: id}] = active_allocations(ctx, appointment)
+      assert id == colleague.id
+    end
+
+    test "works after the only room was deleted, but keeps needing one that remains", ctx do
+      appointment = book!(ctx, ctx.service, params(ctx, ~T[10:00:00]))
+      Ash.destroy!(ctx.room, opts(ctx))
+      {:ok, appointment} = move(ctx, appointment, starts_at: at(~T[12:00:00]))
+      assert [%{schedule: %{kind: :staff}}] = active_allocations(ctx, appointment)
+
+      other = room(ctx, "Room 2")
+      service = service(ctx, [ctx.staff, other])
+      with_room = book!(ctx, service, params(ctx, ~T[15:00:00]))
+      close(ctx, at(~T[09:00:00], 8), at(~T[17:00:00], 8), other)
+      assert error_code(move(ctx, with_room, starts_at: at(~T[10:00:00], 8))) == :closed
+    end
+
+    test "expects a client marked as a no-show again", ctx do
+      appointment = book!(ctx, ctx.service, params(ctx, ~T[10:00:00]))
+      [attendee] = attendees(ctx, appointment)
+      {:ok, _} = mark(ctx, attendee, :no_show)
+      {:ok, appointment} = move(ctx, appointment, starts_at: at(~T[12:00:00]))
+      assert [%{status: :booked, version: 3}] = attendees(ctx, appointment)
+    end
+
     test "never changes the practitioner on its own", ctx do
       colleague = staff(ctx, "Dr. Rossi")
       service = service(ctx, [ctx.staff, colleague])
@@ -292,6 +343,10 @@ defmodule Chironium.Scheduling.BookingTest do
       assert error_code(move(ctx, cancelled, starts_at: at(~T[12:00:00]))) == :not_open
       [attendee] = attendees(ctx, appointment)
       assert error_code(mark(ctx, attendee, :arrived)) == :not_open
+
+      request = %{appointment_id: appointment.id, from: day(), to: day()}
+      input = Ash.ActionInput.for_action(Appointment, :free_times, request, opts(ctx))
+      assert error_code(Ash.run_action(input)) == :not_open
     end
   end
 
@@ -338,6 +393,20 @@ defmodule Chironium.Scheduling.BookingTest do
   end
 
   describe "archived practitioners" do
+    test "offer no times to move to, while a colleague's are offered", ctx do
+      colleague = staff(ctx, "Dr. Rossi")
+      service = service(ctx, [ctx.staff, colleague])
+      appointment = book!(ctx, service, params(ctx, ~T[10:00:00]))
+      Ash.destroy!(Ash.get!(Practitioner, ctx.staff.practitioner_id, opts(ctx)), opts(ctx))
+
+      offered =
+        &free_times(ctx, Map.merge(%{appointment_id: appointment.id, from: day(), to: day()}, &1))
+
+      assert offered.(%{}) == []
+      assert [time | _] = offered.(%{schedule_id: colleague.id})
+      assert {:ok, _} = move(ctx, appointment, starts_at: time.starts_at, schedule: colleague)
+    end
+
     test "are hidden from booking, and their future appointments are flagged", ctx do
       appointment = book!(ctx, ctx.service, params(ctx, ~T[10:00:00]))
       practitioner = Ash.get!(Chironium.Health.Practitioner, ctx.staff.practitioner_id, opts(ctx))

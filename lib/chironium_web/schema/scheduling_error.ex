@@ -18,3 +18,17 @@ defimpl AshGraphql.Error, for: Chironium.Scheduling.PublicBooking.RateLimited do
     %{message: message, short_message: message, code: "rate_limited", vars: %{}, fields: []}
   end
 end
+
+defimpl AshGraphql.Error, for: Chironium.Scheduling.SeriesWithColleague do
+  def to_error(error) do
+    message = Exception.message(error)
+
+    %{
+      message: message,
+      short_message: message,
+      code: "series_with_colleague",
+      vars: %{},
+      fields: []
+    }
+  end
+end

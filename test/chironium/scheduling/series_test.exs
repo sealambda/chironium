@@ -142,6 +142,81 @@ defmodule Chironium.Scheduling.SeriesTest do
     end
   end
 
+  describe "without choosing a practitioner" do
+    setup ctx do
+      colleague = staff(ctx, "Dr. Rossi")
+      room = room(ctx)
+      service = service(ctx, [ctx.staff, colleague, room])
+      Map.merge(ctx, %{colleague: colleague, room: room, service: service})
+    end
+
+    defp taken(ctx, schedule, time, days),
+      do:
+        book!(ctx, service(ctx, [schedule]),
+          schedule: schedule,
+          client: ctx.patient,
+          starts_at: at(time, days)
+        )
+
+    defp staff_of(ctx, series) do
+      for appointment <- Ash.load!(series, :appointments, opts(ctx)).appointments,
+          %{schedule: %{kind: :staff} = schedule} <- active_allocations(ctx, appointment),
+          uniq: true,
+          do: schedule.id
+    end
+
+    test "every date is with the same one, who has the fewest appointments", ctx do
+      # Picking per date would switch between them.
+      taken(ctx, ctx.staff, ~T[15:00:00], 7)
+      taken(ctx, ctx.staff, ~T[15:00:00], 14)
+      taken(ctx, ctx.colleague, ~T[15:00:00], 21)
+
+      {:ok, series} =
+        book_series(ctx, ctx.service, client: ctx.patient, starts_at: weekly(3))
+
+      assert staff_of(ctx, series) == [ctx.colleague.id]
+    end
+
+    test "whoever is free on every date gets it, however busy", ctx do
+      taken(ctx, ctx.staff, ~T[15:00:00], 7)
+      taken(ctx, ctx.staff, ~T[15:00:00], 14)
+      taken(ctx, ctx.colleague, ~T[12:00:00], 21)
+
+      assert [_, _, _] = occurrences = preview(ctx, schedule_id: nil)
+      assert Enum.all?(occurrences, &(&1.status == :free and &1.staff_id == ctx.staff.id))
+    end
+
+    test "the dates the picked one can't do are shown, and book as shown, also in a room", ctx do
+      taken(ctx, ctx.colleague, ~T[12:00:00], 7)
+      taken(ctx, ctx.colleague, ~T[12:00:00], 14)
+      taken(ctx, ctx.staff, ~T[12:00:00], 21)
+
+      for schedule_id <- [nil, ctx.room.id] do
+        occurrences = preview(ctx, schedule_id: schedule_id)
+        assert Enum.map(occurrences, & &1.status) == [:free, :free, :taken]
+        assert Enum.uniq(Enum.map(occurrences, & &1.staff_id)) == [ctx.staff.id]
+      end
+
+      params = [schedule: ctx.room, staff_id: ctx.staff.id, client: ctx.patient]
+
+      assert error_code(book_series(ctx, ctx.service, params ++ [starts_at: weekly(3)])) ==
+               :taken
+
+      [other | _] =
+        free_times(ctx, %{
+          service_id: ctx.service.id,
+          schedule_id: ctx.room.id,
+          staff_id: ctx.staff.id,
+          from: day(21),
+          to: day(21)
+        })
+
+      starts = Enum.take(weekly(3), 2) ++ [other.starts_at]
+      {:ok, series} = book_series(ctx, ctx.service, params ++ [starts_at: starts])
+      assert staff_of(ctx, series) == [ctx.staff.id]
+    end
+  end
+
   describe "changing" do
     test "one appointment leaves the others", ctx do
       [first, second, third] = book_weekly!(ctx, 3)

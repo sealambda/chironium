@@ -31,6 +31,13 @@ it("offers a practitioner only their own schedule", () => {
   expect(choices.scheduleId).toBe("ana");
 });
 
+it("picks the only practitioner of a service, who may be the one booking", () => {
+  const alone = setup(schedule("ana", "STAFF"));
+  const choices = bookingChoices(alone, alone.services[0], "");
+  expect(choices.staffOptions.map((option) => option.value)).toEqual(["ana"]);
+  expect(choices.scheduleId).toBe("ana");
+});
+
 it("books the room that was clicked", () => {
   const withRoom = setup(schedule("ana", "STAFF"), schedule("room", "ROOM"));
   expect(bookingChoices(withRoom, withRoom.services[0], "room").scheduleId).toBe("room");

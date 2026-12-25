@@ -136,7 +136,7 @@ const AppointmentQuery = graphql(`
       service {
         name
       }
-      allocations {
+      allocations(sort: [{ field: ID, order: ASC }]) {
         active
         schedule {
           id
@@ -185,7 +185,7 @@ const PatientAppointmentsQuery = graphql(`
         service {
           name
         }
-        allocations {
+        allocations(sort: [{ field: ID, order: ASC }]) {
           active
           schedule {
             kind
@@ -204,11 +204,19 @@ const PatientAppointmentsQuery = graphql(`
 `);
 
 const FreeTimesQuery = graphql(`
-  query FreeTimes($serviceId: ID, $appointmentId: ID, $scheduleId: ID, $from: Date!, $to: Date!) {
+  query FreeTimes(
+    $serviceId: ID
+    $appointmentId: ID
+    $scheduleId: ID
+    $staffId: ID
+    $from: Date!
+    $to: Date!
+  ) {
     freeTimes(
       serviceId: $serviceId
       appointmentId: $appointmentId
       scheduleId: $scheduleId
+      staffId: $staffId
       from: $from
       to: $to
     ) {
@@ -235,6 +243,7 @@ const PreviewSeriesQuery = graphql(`
       date
       startsAt
       status
+      staffId
     }
   }
 `);

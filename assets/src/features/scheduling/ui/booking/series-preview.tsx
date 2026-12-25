@@ -1,7 +1,7 @@
 import { CircleCheck, CircleSlash, Clock } from "lucide-react";
 import { useState } from "react";
 
-import type { SeriesOccurrence, SeriesParams } from "@/features/scheduling/api/scheduling-api";
+import type { FreeTimesParams, SeriesOccurrence } from "@/features/scheduling/api/scheduling-api";
 import { useSchedulingOrg } from "@/features/scheduling/hooks/use-scheduling";
 import type { Replacements } from "@/features/scheduling/model/series";
 import * as m from "@/paraglide/messages";
@@ -23,7 +23,8 @@ const REASONS: Record<Exclude<SeriesOccurrence["status"], "FREE">, () => string>
 
 interface SeriesPreviewProps {
   occurrences: SeriesOccurrence[];
-  params: Pick<SeriesParams, "serviceId" | "scheduleId">;
+  /** What the free times of a replacement are for. */
+  target: Pick<FreeTimesParams, "serviceId" | "scheduleId" | "staffId">;
   replacements: Replacements;
   onReplacementsChange: (replacements: Replacements) => void;
 }
@@ -31,7 +32,7 @@ interface SeriesPreviewProps {
 /** Every date of a series. A date that isn't free is skipped unless staff pick another time. */
 export function SeriesPreview({
   occurrences,
-  params,
+  target,
   replacements,
   onReplacementsChange,
 }: Readonly<SeriesPreviewProps>) {
@@ -80,7 +81,7 @@ export function SeriesPreview({
             </div>
             {editing?.date === date ? (
               <FreeTimePicker
-                target={params}
+                target={target}
                 date={editing.day}
                 onDateChange={(day) => setEditing({ date, day })}
                 value={replacement ?? null}

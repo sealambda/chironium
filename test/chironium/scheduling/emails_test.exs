@@ -94,6 +94,63 @@ defmodule Chironium.Scheduling.EmailsTest do
     assert :ok = deliver([new_reminder])
   end
 
+  test "changing only the practitioner, or moving back, keeps one reminder", ctx do
+    colleague = staff(ctx, "Dr. Rossi")
+    service = service(ctx, [ctx.staff, colleague])
+    starts_at = at(~T[10:00:00])
+    booking = [schedule: ctx.staff, client: ctx.patient, starts_at: starts_at]
+    appointment = book!(ctx, service, booking)
+
+    {:ok, appointment} = move(ctx, appointment, starts_at: starts_at, schedule: colleague)
+    assert [_] = jobs(:reminder)
+
+    {:ok, appointment} = move(ctx, appointment, starts_at: at(~T[12:00:00]))
+    {:ok, _} = move(ctx, appointment, starts_at: starts_at)
+    current = DateTime.to_iso8601(starts_at)
+    assert [_] = Enum.filter(jobs(:reminder), &(&1.args["params"]["starts_at"] == current))
+  end
+
+  test "a moved no-show hears about the new time", ctx do
+    appointment = book_at(ctx, at(~T[10:00:00]))
+    [attendee] = attendees(ctx, appointment)
+    {:ok, _} = mark(ctx, attendee, :no_show)
+    {:ok, _} = move(ctx, appointment, starts_at: at(~T[15:00:00]))
+    assert :ok = deliver(jobs(:moved))
+  end
+
+  test "emails go to the address the client booked with, while they still have it", ctx do
+    emails = &for(value <- &1, do: %{system: :email, value: value, use: :home})
+
+    patient =
+      create!(ctx, Chironium.Health.Patient, :create_patient_with_person, %{
+        person: %{
+          name: [%{given: ["Nora"], family: "Vidal"}],
+          telecom: emails.(["old@example.com", "Nora@example.com"])
+        }
+      })
+
+    {:ok, _} =
+      visit(ctx, :book, %{
+        service_id: ctx.service.id,
+        starts_at: at(~T[10:00:00]),
+        request_id: Ash.UUID.generate(),
+        given_name: "Nora",
+        family_name: "Vidal",
+        email: " nora@example.com"
+      })
+
+    assert :ok = deliver(jobs(:booked))
+    assert_email_sent(to: "Nora@example.com")
+
+    Chironium.CRM.Person
+    |> Ash.get!(patient.person_id, opts(ctx))
+    |> Ash.Changeset.for_update(:update, %{telecom: emails.(["old@example.com"])}, opts(ctx))
+    |> Ash.update!()
+
+    assert :ok = deliver(jobs(:reminder))
+    assert_email_sent(to: "old@example.com")
+  end
+
   test "cancelling emails the client, and drops the reminder and a late confirmation", ctx do
     appointment = book_at(ctx, at(~T[10:00:00]))
     [reminder] = jobs(:reminder)

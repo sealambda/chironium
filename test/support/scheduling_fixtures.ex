@@ -159,7 +159,8 @@ defmodule Chironium.SchedulingFixtures do
     PublicBooking
     |> Ash.ActionInput.for_action(
       action,
-      Map.put_new(params, :organization, to_string(ctx.organization.slug))
+      Map.put_new(params, :organization, to_string(ctx.organization.slug)),
+      context: %{client_ip: "203.0.113.#{System.unique_integer([:positive])}"}
     )
     |> Ash.run_action()
   end

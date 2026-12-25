@@ -62,6 +62,12 @@ export function MoveAppointmentForm({
     ? chosenStaff
     : (staff[0]?.id ?? "");
 
+  // A time picked on another day would no longer be on screen.
+  const changeDate = (next: string) => {
+    setDate(next);
+    setStartsAt(null);
+  };
+
   const move = async () => {
     if (!startsAt) {
       return;
@@ -100,7 +106,7 @@ export function MoveAppointmentForm({
       <FreeTimePicker
         target={{ appointmentId: appointment.id, scheduleId: staffId || undefined }}
         date={date}
-        onDateChange={setDate}
+        onDateChange={changeDate}
         value={startsAt}
         onChange={setStartsAt}
       />

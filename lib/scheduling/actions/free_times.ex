@@ -21,15 +21,24 @@ defmodule Scheduling.Actions.FreeTimes do
   end
 
   defp demand(scope, %{appointment_id: id} = arguments) when is_binary(id) do
-    opts = Scope.opts(scope) ++ [load: [:service, allocations: :schedule]]
+    case Ash.get(scope.resources.appointment, id, Scope.opts(scope)) do
+      {:ok, %{status: :cancelled}} ->
+        {:error, Error.exception(code: :not_open)}
 
-    with {:ok, appointment} <- Ash.get(scope.resources.appointment, id, opts),
-         do: {:ok, Demand.for_appointment(scope, appointment, arguments[:schedule_id]), [id]}
+      {:ok, appointment} ->
+        {:ok, Demand.for_appointment(scope, appointment, arguments[:schedule_id]), [id]}
+
+      {:error, error} ->
+        {:error, error}
+    end
   end
 
   defp demand(scope, %{service_id: id} = arguments) when is_binary(id) do
     with {:ok, service} <- Ash.get(scope.resources.service, id, Scope.opts(scope)),
-         do: {:ok, Demand.for_service(scope, service, arguments[:schedule_id]), []}
+         do:
+           {:ok,
+            Demand.for_service(scope, service, [arguments[:schedule_id], arguments[:staff_id]]),
+            []}
   end
 
   defp demand(_scope, _arguments), do: {:error, Error.exception(code: :not_bookable)}

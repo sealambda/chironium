@@ -21,3 +21,9 @@ it("offers the times closest to the one that was taken, in order", () => {
   ];
   expect(nearestTimes(times, "2026-01-12T11:00:00Z", 2)).toEqual([times[1], times[2]]);
 });
+
+it("never offers a full session instead of a taken one", () => {
+  const full = { ...at("2026-01-12T10:00:00Z"), placesLeft: 0 };
+  const open = { ...at("2026-01-20T10:00:00Z"), placesLeft: 1 };
+  expect(nearestTimes([full, open], "2026-01-12T10:00:00Z", 2)).toEqual([open]);
+});

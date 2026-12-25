@@ -39,6 +39,13 @@ defmodule ChironiumWeb.BookingTest do
     )
   end
 
+  defp portal_documents,
+    do:
+      :chironium
+      |> Application.app_dir("priv/graphql/portal-documents.json")
+      |> File.read!()
+      |> Jason.decode!()
+
   defp people(ctx), do: Ash.read!(Person, opts(ctx) ++ [page: [limit: 50]]).results
 
   describe "the page" do
@@ -94,6 +101,26 @@ defmodule ChironiumWeb.BookingTest do
 
       body = Jason.encode!(%{query: @page_query, variables: %{organization: ctx.slug}})
       assert conn |> post("/book/gql", body) |> Map.fetch!(:status) == 400
+    end
+
+    test "is the only way to the booking queries, because it limits requests", ctx do
+      conn =
+        ctx.conn |> init_test_session(%{}) |> put_req_header("content-type", "application/json")
+
+      ask = fn conn, path, body ->
+        conn |> post(path, Jason.encode!(body)) |> json_response(200)
+      end
+
+      variables = %{organization: ctx.slug}
+
+      {id, _query} =
+        Enum.find(portal_documents(), fn {_id, query} -> query =~ "query BookingPage" end)
+
+      assert %{"data" => %{"bookingPage" => %{"organizationName" => _}}} =
+               ask.(conn, "/book/gql", %{id: id, variables: variables})
+
+      assert %{"errors" => [%{"code" => "forbidden"}]} =
+               ask.(conn, "/gql", %{query: @page_query, variables: variables})
     end
 
     test "gives visitors nothing but the booking actions", ctx do

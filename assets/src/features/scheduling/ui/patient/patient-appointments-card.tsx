@@ -8,7 +8,7 @@ import {
   useSchedulingSetup,
 } from "@/features/scheduling/hooks/use-scheduling";
 import { ATTENDEE_STATUS } from "@/features/scheduling/model/attendee-status";
-import { scheduleName } from "@/features/scheduling/model/schedules";
+import { currentSchedules, scheduleName } from "@/features/scheduling/model/schedules";
 import { AppointmentDialog } from "@/features/scheduling/ui/appointment/appointment-dialog";
 import { BookAppointmentDialog } from "@/features/scheduling/ui/booking/book-appointment-dialog";
 import * as m from "@/paraglide/messages";
@@ -113,9 +113,9 @@ function AppointmentList({ title, empty, items, onOpen }: Readonly<AppointmentLi
       <ul className="flex flex-col gap-1">
         {items.map(({ id, appointmentId, status, appointment }) => {
           const badge = ATTENDEE_STATUS[status];
-          const staff = appointment.allocations.find(
-            ({ schedule }) => schedule.kind === "STAFF",
-          )?.schedule;
+          const staff = currentSchedules(appointment.allocations).find(
+            (schedule) => schedule.kind === "STAFF",
+          );
           return (
             <li key={id}>
               <button

@@ -68,6 +68,13 @@ defmodule Scheduling.Attendee do
           change {Scheduling.Changes.Leave, audience: :client}
         end
 
+        update :expect_again do
+          description "Internal: clears a no-show when the appointment moves."
+          accept []
+          change set_attribute(:status, :booked)
+          change increment(:version)
+        end
+
         update :release do
           description "Internal: cancels the place along with its appointment."
           accept []

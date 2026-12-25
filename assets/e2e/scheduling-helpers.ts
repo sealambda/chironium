@@ -1,6 +1,13 @@
 import { type Browser, expect, type Locator, type Page } from "@playwright/test";
 
-import { TIMEOUT_MS } from "./helpers";
+import {
+  bootstrapSession,
+  createOrg,
+  createPatient,
+  makePractitioner,
+  TIMEOUT_MS,
+} from "./helpers";
+import { devPlaywrightSwitchScheduling, getPlaywrightE2EEnv } from "./playwright-session";
 
 export const button = (scope: Page | Locator, name: string | RegExp) =>
   scope.getByRole("button", { name, exact: typeof name === "string" });
@@ -151,4 +158,48 @@ export function nextWeekDate(weekday: number, timeZone: string): string {
     month: "2-digit",
     day: "2-digit",
   }).format(date);
+}
+
+/**
+ * An organization with scheduling on. Its owner, Olga Owner, works on weekdays and offers
+ * a consultation and a yoga session for two.
+ */
+export async function createSchedulingOrg(
+  browser: Browser,
+  name: string,
+  ownerEmail: string,
+  patients: string[],
+): Promise<{ page: Page; slug: string }> {
+  const page = await (await browser.newContext({ timezoneId: TIME_ZONE })).newPage();
+  const dialog = page.getByRole("dialog");
+  await bootstrapSession(page, ownerEmail);
+  await createOrg(page, name);
+  await page.goto("/app/settings");
+  await makePractitioner(page, ownerEmail, "Olga", "Owner");
+  for (const patient of patients) {
+    await createPatient(page, patient);
+  }
+  const slug = await devPlaywrightSwitchScheduling(page.request, {
+    ...getPlaywrightE2EEnv(),
+    name,
+    enabled: true,
+  });
+
+  await page.goto("/app/settings");
+  await button(section(page, "Weekly Hours"), "Edit hours").click();
+  await saveDialog(page, async () => {
+    await button(dialog, "Add hours on Monday").click();
+    await button(dialog, "Copy Monday to Tuesday–Friday").click();
+  });
+  for (const service of ["Consultation", "Yoga"]) {
+    await button(section(page, "Services"), "Add service").click();
+    await saveDialog(page, async () => {
+      await dialog.getByLabel("Service name").fill(service);
+      await dialog
+        .getByLabel("Places (more than 1 for a group)")
+        .fill(service === "Yoga" ? "2" : "1");
+      await dialog.getByRole("checkbox", { name: "Olga Owner" }).click();
+    });
+  }
+  return { page, slug };
 }

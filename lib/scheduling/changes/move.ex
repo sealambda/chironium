@@ -4,7 +4,8 @@ defmodule Scheduling.Changes.Move do
   later ones of its series shift by the same number of days and hours.
 
   The old times are freed first, so an appointment can move to a time that
-  overlaps its own. If any new time is not free, nothing moves.
+  overlaps its own. If any new time is not free, nothing moves. Clients marked as
+  no-shows are expected again at the new time.
   """
 
   use Ash.Resource.Change
@@ -107,7 +108,7 @@ defmodule Scheduling.Changes.Move do
     end)
     |> case do
       {:ok, appointments} ->
-        attendees = Booking.attendees(scope, appointments)
+        attendees = scope |> Booking.attendees(appointments) |> Enum.map(&expect(&1, scope))
 
         with :ok <- Listener.announce(:moved, appointments, attendees, scope), do: {:ok, moved}
 
@@ -115,6 +116,11 @@ defmodule Scheduling.Changes.Move do
         {:error, error}
     end
   end
+
+  defp expect(%{status: :no_show} = attendee, scope),
+    do: Booking.update!(scope, attendee, :expect_again)
+
+  defp expect(attendee, _scope), do: attendee
 
   defp reschedule(_scope, %{id: id}, %{id: id} = moved, _demand, _start), do: moved
 

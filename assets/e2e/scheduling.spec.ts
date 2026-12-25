@@ -1,12 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import {
-  acceptInvitation,
   bootstrapSession,
   createOrg,
   createPatient,
   createSessionContext,
-  inviteUser,
   makePractitioner,
   openPatientDetail,
   TIMEOUT_MS,
@@ -20,13 +18,11 @@ import {
   choose,
   choosePatient,
   clickFreeTime,
-  editService,
   expectToast,
   fillDetails,
   nextWeekDate,
   openNextWeek,
   repeat,
-  saveDialog,
   section,
   startOnlineBooking,
   submitOnlineBooking,
@@ -40,10 +36,8 @@ test.describe.configure({ mode: "serial", timeout: 120_000 });
 const run = Date.now();
 const orgName = `Schedule ${run}`;
 const ownerEmail = `schedule-owner-${run}@example.com`;
-const colleagueEmail = `schedule-colleague-${run}@example.com`;
 const clientEmail = `schedule-client-${run}@example.com`;
 const OWNER = "Olga Owner";
-const COLLEAGUE = "Carl Colleague";
 
 let page: Page;
 let slug: string;
@@ -185,10 +179,25 @@ test("a stale edit is refused with an explanation, then the appointment moves", 
   await expect(dialog().getByText(/Someone else changed this/)).toBeVisible();
   await expect(dialog()).toContainText("11:00–12:00");
 
+  // Another day needs another time: the one picked before is off screen.
+  const moveHere = button(dialog(), "Move here");
   await button(dialog(), "11:30").click();
-  await button(dialog(), "Move here").click();
+  await expect(moveHere).toBeEnabled();
+  await dialog().getByTestId("free-time-date").fill(nextWeekDate(2, TIME_ZONE));
+  await expect(moveHere).toBeDisabled();
+  await dialog().getByTestId("free-time-date").fill(nextWeekDate(1, TIME_ZONE));
+  await button(dialog(), "11:30").click();
+  await moveHere.click();
   await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
   await expect(entries()).toContainText("11:30");
+
+  // Moved twice by now, it still reserves the time it shows, and only that one.
+  await clickFreeTime(page, 1, "10:00");
+  await choose(dialog(), "Service", /Consultation/);
+  await expect(button(dialog(), "10:15")).toBeVisible({ timeout: TIMEOUT_MS });
+  await expect(button(dialog(), "11:30")).toHaveCount(0);
+  await expect(button(dialog(), "12:00")).toHaveCount(0);
+  await page.keyboard.press("Escape");
 });
 
 test("staff mark a client arrived, undo it, and cancel", async () => {
@@ -261,7 +270,7 @@ test("a series books around a taken date", async () => {
   await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
 });
 
-test("staff fill a group session until it is full", async () => {
+test("staff fill a group session until it is full", async ({ browser }) => {
   await entries().filter({ hasText: "10:00" }).first().click();
   await expect(dialog().getByText("Places taken: 0/2")).toBeVisible({ timeout: TIMEOUT_MS });
   await choosePatient(dialog(), "Paula Patient");
@@ -273,6 +282,13 @@ test("staff fill a group session until it is full", async () => {
   await choosePatient(dialog(), "Peter Patient");
   await button(dialog(), "Add").click();
   await expect(dialog().getByText("Every place is taken.")).toBeVisible({ timeout: TIMEOUT_MS });
+
+  const visitor = await startOnlineBooking(browser, slug, "Yoga");
+  const full = visitor.getByTestId("booking-time").filter({ hasText: "Places left: 0" });
+  await expect(full).toHaveCount(1, { timeout: TIMEOUT_MS });
+  await expect(full).toBeDisabled();
+  await visitor.context().close();
+
   await button(dialog(), "Remove Peter Patient").click();
   await expect(dialog().getByText("Places taken: 1/2")).toBeVisible({ timeout: TIMEOUT_MS });
   await page.keyboard.press("Escape");
@@ -325,105 +341,6 @@ test("clients book online, choose again when a time is taken, and cancel by emai
   await visitor.context().close();
 });
 
-test("a colleague books only on their own schedule and sees others as busy", async ({
-  browser,
-}) => {
-  const invitation = await inviteUser(page, colleagueEmail, "member");
-  const { context, page: colleague } = await createSessionContext(browser, page, colleagueEmail);
-  await acceptInvitation(colleague, invitation);
-  await page.reload();
-  await makePractitioner(page, colleagueEmail, "Carl", "Colleague");
-  await button(
-    section(page, "Weekly Hours").getByTestId("settings-row").filter({ hasText: COLLEAGUE }),
-    "Edit hours",
-  ).click();
-  await saveDialog(page, async () => {
-    await button(dialog(), "Add hours on Monday").click();
-    await button(dialog(), "Copy Monday to Tuesday–Friday").click();
-  });
-  await editService(page, "Consultation", () =>
-    dialog().getByRole("checkbox", { name: COLLEAGUE }).click(),
-  );
-
-  await openNextWeek(colleague);
-  const shown = colleague.getByRole("combobox", { name: "Schedule shown" });
-  await expect(shown).toContainText(COLLEAGUE);
-  await expect(colleague.getByRole("button", { name: /^Book at/ }).first()).toBeVisible();
-  await shown.click();
-  await colleague.getByRole("option", { name: OWNER }).click();
-  await expect(colleague.getByTestId("calendar-busy").first()).toBeVisible({ timeout: TIMEOUT_MS });
-  await expect(colleague.getByRole("button", { name: /^Book at/ })).toHaveCount(0);
-  await expect(colleague.getByTestId("calendar-entry")).toHaveCount(0);
-  await colleague.goto("/app/settings");
-  await expect(colleague.getByTestId("settings-heading")).toBeVisible({ timeout: TIMEOUT_MS });
-  await expect(colleague.getByTestId("scheduling-settings")).toHaveCount(0);
-  await context.close();
-
-  // Clients can now choose between two practitioners, or anyone.
-  const visitor = await startOnlineBooking(browser, slug, "Consultation");
-  await expect(visitor.getByRole("button", { name: COLLEAGUE })).toBeVisible();
-  await visitor.getByRole("button", { name: "Anyone available" }).click();
-  await expect(visitor.getByTestId("booking-time").first()).toBeVisible({ timeout: TIMEOUT_MS });
-  await visitor.context().close();
-});
-
-test("appointments of a removed practitioner are flagged, then moved or cancelled", async () => {
-  const showColleague = async () => {
-    await openNextWeek(page);
-    await choose(page.locator("main"), "Schedule shown", COLLEAGUE);
-  };
-  for (const [day, patient] of [
-    [4, "Paula Patient"],
-    [5, "Peter Patient"],
-  ] as const) {
-    await showColleague();
-    await clickFreeTime(page, day, "10:00");
-    await choose(dialog(), "Service", /Consultation/);
-    await choosePatient(dialog(), patient);
-    await button(dialog(), "Book").click();
-    await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
-  }
-
-  await page.goto("/app/settings");
-  const row = page.getByRole("row").filter({ hasText: colleagueEmail });
-  await row.locator('[data-testid^="member-actions-"]').click();
-  await page.locator('[data-testid^="member-remove-"]').click();
-  const removal = page.getByTestId("remove-member-dialog");
-  await removal.getByTestId("remove-member-patients-trigger").click();
-  await page.getByTestId("remove-member-patients-option-unassigned").click();
-  await removal.getByTestId("remove-member-confirm-button").click();
-  await expect(removal).toBeHidden({ timeout: TIMEOUT_MS });
-
-  await page.goto("/app/schedule");
-  const warning = page.getByTestId("orphaned-appointments");
-  await expect(warning).toContainText("Appointments without a practitioner", {
-    timeout: TIMEOUT_MS,
-  });
-  const orphans = warning.getByRole("button", { name: new RegExp(COLLEAGUE) });
-  await expect(orphans).toHaveCount(2);
-
-  // Move the first one to the owner.
-  await orphans.first().click();
-  await expect(dialog()).toContainText(COLLEAGUE);
-  await button(dialog(), "Move").click();
-  await expect(dialog().getByRole("combobox", { name: "Practitioner" })).toContainText(OWNER);
-  await button(dialog(), "10:00").click();
-  await button(dialog(), "Move here").click();
-  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
-  await expect(orphans).toHaveCount(1, { timeout: TIMEOUT_MS });
-
-  // Cancel the other one.
-  await orphans.click();
-  await cancelAppointment(dialog());
-  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
-  await expect(warning).toHaveCount(0, { timeout: TIMEOUT_MS });
-
-  await openNextWeek(page);
-  await expect(entries().filter({ hasText: "Paula Patient" }).first()).toBeVisible({
-    timeout: TIMEOUT_MS,
-  });
-});
-
 test("a phone shows one practitioner's day as a list", async () => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/app/schedule");
@@ -451,7 +368,5 @@ test("switching scheduling off hides everything and keeps the data", async () =>
 
   await devPlaywrightSwitchScheduling(page.request, { ...operator, enabled: true });
   await openNextWeek(page);
-  await expect(entries().filter({ hasText: "Paula Patient" }).first()).toBeVisible({
-    timeout: TIMEOUT_MS,
-  });
+  await expect(entries().filter({ hasText: "Yoga 2/2" })).toHaveCount(1, { timeout: TIMEOUT_MS });
 });

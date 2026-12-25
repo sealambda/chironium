@@ -73,5 +73,10 @@ defmodule Chironium.Scheduling.Appointment do
 
   validations do
     validate Chironium.Scheduling.Validations.ClientVisibleToActor, on: [:create]
+
+    validate Chironium.Scheduling.Validations.LaterOnOwnSchedule do
+      on [:update]
+      where action_is([:move, :cancel])
+    end
   end
 end

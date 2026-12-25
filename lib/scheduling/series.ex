@@ -14,6 +14,11 @@ defmodule Scheduling.Series do
           accept [:interval_weeks, :request_id]
           argument :service_id, :uuid, allow_nil?: false
           argument :schedule_id, :uuid
+
+          argument :staff_id, :uuid do
+            description "The staff member for every date; without one, whoever is free on most"
+          end
+
           argument :client_id, :uuid
 
           argument :starts_at, {:array, :utc_datetime} do

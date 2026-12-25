@@ -39,8 +39,9 @@ export function bookingChoices(
     value: schedule.id,
     label: scheduleName(schedule),
   }));
-  // Only someone who may book every practitioner can leave the choice open.
-  if (manageable.length === staff.length) {
+  // Only someone who may book every practitioner can leave the choice open. With a
+  // single one there is no choice, and that may be the practitioner booking.
+  if (manageable.length === staff.length && staff.length > 1) {
     staffOptions.unshift({ value: ANYONE, label: m.scheduling_anyone() });
   }
 

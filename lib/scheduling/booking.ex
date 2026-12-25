@@ -95,8 +95,7 @@ defmodule Scheduling.Booking do
         {:error, Error.exception(code: :not_open)}
 
       true ->
-        {:ok,
-         Ash.load!(appointment, [:service, allocations: [schedule: :bookable]], Scope.opts(scope))}
+        {:ok, appointment}
     end
   end
 
@@ -120,7 +119,6 @@ defmodule Scheduling.Booking do
     |> Ash.Query.sort(:starts_at)
     |> Ash.Query.lock(:for_update)
     |> Ash.read!(Scope.opts(scope))
-    |> Ash.load!([:service, allocations: [schedule: :bookable]], Scope.opts(scope))
   end
 
   @doc "Clients who still have a place in the appointments."

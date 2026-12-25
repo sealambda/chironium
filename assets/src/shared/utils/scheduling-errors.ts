@@ -17,6 +17,7 @@ const MESSAGES: Record<string, () => string> = {
   not_open: m.scheduling_error_not_open,
   too_late_to_cancel: m.scheduling_error_too_late_to_cancel,
   rate_limited: m.scheduling_error_rate_limited,
+  series_with_colleague: m.scheduling_error_series_with_colleague,
   forbidden: m.scheduling_error_forbidden,
 };
 // biome-ignore-end lint/style/useNamingConvention: These are the codes the server sends.

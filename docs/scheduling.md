@@ -122,13 +122,18 @@ Product decisions:
 - **Reminder:** one email, 24 hours before. An appointment booked later than that only gets the confirmation.
 - **Permissions:** owners and admins do everything. Other practitioners book, move, cancel and mark arrivals on their own schedule only, and see colleagues as "Busy". Only owners and admins change services, rooms, hours and closures.
 - **Limits for staff:** staff skip the minimum notice, the cancellation deadline and the booking horizon. They stay inside working hours and outside closures. Nobody can double-book.
-- **Defaults:** a new service needs 2 hours of notice and can be cancelled until 24 hours before. "Anyone available" picks the free practitioner with the fewest appointments that day. An appointment is fulfilled once a client is marked arrived. The booking page and its emails use the organization's language.
+- **Defaults:** a new service needs 2 hours of notice and can be cancelled until 24 hours before. "Anyone available" picks the free practitioner with the fewest appointments that day. A whole series is with one practitioner: whoever is free on most of its dates, and among those the one with the fewest appointments on them. An appointment is fulfilled once a client is marked arrived. The booking page and its emails use the organization's language.
 
 Smaller choices:
 
 - A room or piece of equipment without weekly hours is always open. A practitioner without hours is never bookable.
 - Setup and cleanup must also fit inside the working hours.
 - Moving "this and all later ones" shifts the later ones by the same number of local days and hours, or changes nothing if one doesn't fit.
+- A practitioner can't change "this and all later ones" when a colleague has one of the later ones.
+- Moving an appointment clears a no-show, because the client is expected again.
+- When a room is deleted and the service has no other, its appointments can move without one.
+- Emails about an online booking go to the address typed in the form, while the patient still has it.
+- The booking page's queries work only at the page's own address, which limits requests.
 - A client who books a session again gets the place they already have. The answer never reveals who is a patient.
 - Online clients match an existing patient only when both name and email match, ignoring case.
 - A cancel link has no expiry of its own. The cancellation deadline limits it.

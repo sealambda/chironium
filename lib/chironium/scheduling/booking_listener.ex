@@ -60,6 +60,7 @@ defmodule Chironium.Scheduling.BookingListener do
 
   # Each job names the start it was made for. The worker drops it when the
   # appointment has moved or was cancelled, so no job has to be found and changed.
+  # An appointment that only changes practitioner, or moves back, keeps its job.
   defp schedule_reminders(event) do
     starts = Map.new(event.appointments, &{&1.id, &1.starts_at})
 
@@ -75,7 +76,8 @@ defmodule Chironium.Scheduling.BookingListener do
             tenant: event.tenant,
             starts_at: DateTime.to_iso8601(starts_at)
           },
-          scheduled_at: remind_at
+          scheduled_at: remind_at,
+          unique: [period: :infinity, states: :incomplete]
         )
       end
     end)

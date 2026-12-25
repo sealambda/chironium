@@ -14,8 +14,12 @@ defmodule Scheduling.Demand do
   # Staff hours decide which times are offered; rooms and equipment only narrow them.
   @kinds [:staff, :room, :equipment]
 
-  @doc "What a new appointment for `service` needs. `schedule_id` picks one schedule of its kind."
-  def for_service(%Scope{} = scope, service, schedule_id) do
+  @doc """
+  What a new appointment for `service` needs. `chosen` is a schedule ID, or a list
+  of them, and each picks one schedule of its kind. `nil` picks nothing.
+  """
+  def for_service(%Scope{} = scope, service, chosen) do
+    chosen = chosen |> List.wrap() |> Enum.reject(&is_nil/1)
     schedules = linked_schedules(scope, service.id)
     kinds = Enum.map(schedules, & &1.kind)
 
@@ -28,23 +32,28 @@ defmodule Scheduling.Demand do
       candidates:
         schedules
         |> Enum.filter(& &1.bookable)
-        |> choose(schedule_id)
+        |> then(&Enum.reduce(chosen, &1, fn id, schedules -> choose(schedules, id) end))
         |> group()
         |> require_kinds(kinds),
       # Without a choice, appointments are spread over the staff.
-      balance?: is_nil(schedule_id)
+      balance?: chosen == []
     }
   end
 
   @doc """
   What an existing appointment needs to move. It keeps its own length, setup and
   cleanup, so later changes to the service don't affect it, and prefers the
-  schedules it already has. Requires `service` and `allocations: [schedule: :bookable]`.
+  schedules it already has.
   """
   def for_appointment(%Scope{} = scope, appointment, schedule_id) do
-    [allocation | _] = appointment.allocations
-    current = appointment.allocations |> Enum.map(& &1.schedule) |> Enum.filter(& &1.bookable)
-    kinds = Enum.map(appointment.allocations, & &1.schedule.kind)
+    appointment =
+      Ash.load!(appointment, [:service, allocations: [schedule: :bookable]], Scope.opts(scope))
+
+    # The rest are where the appointment was before it moved.
+    allocations = Enum.filter(appointment.allocations, & &1.active)
+    [allocation | _] = allocations
+    current = allocations |> Enum.map(& &1.schedule) |> Enum.filter(& &1.bookable)
+    kinds = Enum.map(allocations, & &1.schedule.kind)
 
     others =
       scope
@@ -52,10 +61,11 @@ defmodule Scheduling.Demand do
       |> Enum.filter(&(&1.bookable and &1.kind in kinds))
 
     # Staff change only when asked to, while another free room is picked automatically.
-    staff_id =
-      Enum.find_value(appointment.allocations, &(&1.schedule.kind == :staff && &1.schedule_id))
+    staff_id = Enum.find_value(allocations, &(&1.schedule.kind == :staff && &1.schedule_id))
 
     all = Enum.uniq_by(current ++ others, & &1.id)
+    # A room deleted without a replacement is no longer needed, but staff always are.
+    needed = Enum.filter(kinds, &(&1 == :staff or List.keymember?(group(all), &1, 0)))
     new_staff? = Enum.any?(all, &(&1.id == schedule_id and &1.kind == :staff))
     chosen = if(new_staff?, do: all, else: choose(all, staff_id)) |> choose(schedule_id)
 
@@ -64,13 +74,28 @@ defmodule Scheduling.Demand do
       setup: DateTime.diff(appointment.starts_at, allocation.starts_at, :minute),
       cleanup: DateTime.diff(allocation.ends_at, appointment.ends_at, :minute),
       interval: appointment.service.interval_minutes,
-      candidates: chosen |> group() |> require_kinds(kinds)
+      candidates: chosen |> group() |> require_kinds(needed)
     }
   end
 
   @doc "Every schedule that could be used."
   def schedules(%__MODULE__{candidates: candidates}),
     do: Enum.flat_map(candidates, fn {_kind, schedules} -> schedules end)
+
+  @doc "The staff who could be booked."
+  def staff(%__MODULE__{candidates: candidates}) do
+    case List.keyfind(candidates, :staff, 0) do
+      {:staff, schedules} -> schedules
+      nil -> []
+    end
+  end
+
+  @doc "The same demand, for one staff member only."
+  def with_staff(%__MODULE__{} = demand, schedule),
+    do: %{
+      demand
+      | candidates: List.keyreplace(demand.candidates, :staff, 0, {:staff, [schedule]})
+    }
 
   @doc "When an appointment starting at `starts_at` ends for the client."
   def ends_at(demand, starts_at), do: DateTime.add(starts_at, demand.duration, :minute)

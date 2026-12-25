@@ -7,7 +7,11 @@ defmodule Scheduling.Types.Occurrence do
       fields: [
         date: [type: :date, allow_nil?: false],
         starts_at: [type: :utc_datetime],
-        status: [type: Scheduling.Types.OccurrenceStatus, allow_nil?: false]
+        status: [type: Scheduling.Types.OccurrenceStatus, allow_nil?: false],
+        staff_id: [
+          type: :uuid,
+          description: "The staff member, the same on every date. Pass it on when booking."
+        ]
       ]
     ]
 

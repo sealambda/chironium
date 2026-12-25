@@ -85,8 +85,12 @@ defmodule Chironium.Scheduling.PublicBooking do
 
   policies do
     policy always() do
-      description "Open to everyone. The actions check that the organization offers booking."
-      authorize_if always()
+      description """
+      Open to everyone on the booking page. The actions check that the organization
+      offers booking.
+      """
+
+      authorize_if Chironium.Scheduling.Checks.FromBookingPage
     end
   end
 end

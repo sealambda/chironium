@@ -36,6 +36,11 @@ defmodule Chironium.Scheduling.Attendee do
       filter expr(patient_id == ^arg(:patient_id))
       prepare build(sort: ["appointment.starts_at": :desc])
     end
+
+    update :set_contact_email do
+      description "Internal: keeps the address the patient booked with."
+      accept [:contact_email]
+    end
   end
 
   policies do
@@ -52,8 +57,22 @@ defmodule Chironium.Scheduling.Attendee do
     end
 
     # The library and the public booking page run these without authorization.
-    policy action([:create, :join_online, :cancel_online, :release]) do
+    policy action([
+             :create,
+             :join_online,
+             :cancel_online,
+             :expect_again,
+             :release,
+             :set_contact_email
+           ]) do
       forbid_if always()
+    end
+  end
+
+  attributes do
+    attribute :contact_email, :string do
+      description "The address given when booking online, which gets this appointment's emails"
+      sensitive? true
     end
   end
 

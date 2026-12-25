@@ -11,11 +11,12 @@ export function timesByDay(times: TimeOption[], timeZone: string): Map<string, T
   return days;
 }
 
-/** The free times closest to one that was taken, in order. */
+/** The free times closest to one that was taken, in order. Full sessions are left out. */
 export function nearestTimes(times: TimeOption[], wanted: string, count: number): TimeOption[] {
   const distance = (time: TimeOption) =>
     Math.abs(new Date(time.startsAt).getTime() - new Date(wanted).getTime());
-  return [...times]
+  return times
+    .filter((time) => time.placesLeft !== 0)
     .sort((a, b) => distance(a) - distance(b))
     .slice(0, count)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));

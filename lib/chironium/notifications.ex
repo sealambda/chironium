@@ -24,7 +24,7 @@ defmodule Chironium.Notifications do
 
   @doc """
   Dispatch a notification for the given event. Does nothing when email is off.
-  Pass `scheduled_at:` to send it later.
+  Pass `scheduled_at:` to send it later, and Oban's `unique:` to queue it once.
 
   ## Examples
 

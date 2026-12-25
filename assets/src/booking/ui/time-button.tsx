@@ -10,14 +10,19 @@ interface TimeButtonProps {
   onPick: (time: TimeOption) => void;
 }
 
-/** A time to pick. Sessions also show who leads them and the places left. */
+/** A time to pick. Sessions also show who leads them and the places left; full ones can't be picked. */
 export function TimeButton({ time, timeZone, pattern, onPick }: Readonly<TimeButtonProps>) {
   const details = [
     time.practitionerName,
     time.placesLeft === undefined ? null : m.booking_places_left({ count: time.placesLeft }),
   ].filter(Boolean);
   return (
-    <Button variant="outline" onClick={() => onPick(time)} data-testid="booking-time">
+    <Button
+      variant="outline"
+      onClick={() => onPick(time)}
+      disabled={time.placesLeft === 0}
+      data-testid="booking-time"
+    >
       {formatZoned(time.startsAt, pattern, timeZone)}
       {details.length > 0 ? (
         <span className="text-muted-foreground">{details.join(" · ")}</span>

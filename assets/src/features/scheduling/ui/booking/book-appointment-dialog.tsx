@@ -20,7 +20,7 @@ import { isoToDateInput, todayDateInput } from "@/shared/utils/date-time-input";
 
 import { FreeTimePicker } from "./free-time-picker";
 import { PatientPicker } from "./patient-picker";
-import { RepeatFields } from "./repeat-fields";
+import { NO_SERIES, RepeatFields } from "./repeat-fields";
 
 /** What is already known when the dialog opens. */
 export interface BookingDraft {
@@ -66,20 +66,31 @@ export function BookAppointmentDialog({
   const [repeats, setRepeats] = useState(false);
   const [intervalWeeks, setIntervalWeeks] = useState("1");
   const [occurrences, setOccurrences] = useState("10");
-  const [starts, setStarts] = useState<string[]>([]);
+  const [series, setSeries] = useState(NO_SERIES);
 
   const service = services.find((candidate) => candidate.id === serviceId);
   const { room, staffOptions, staffValue, scheduleId } = bookingChoices(setup, service, wantedId);
   const isGroup = service !== undefined && service.places > 1;
-  const hasTimes = repeats ? starts.length > 0 : startsAt !== null;
+  const hasTimes = repeats ? series.starts.length > 0 : startsAt !== null;
+
+  // A time picked on another day would no longer be on screen.
+  const changeDate = (next: string) => {
+    setDate(next);
+    setStartsAt(null);
+  };
   const isReady = service !== undefined && hasTimes && (isGroup || patient !== null);
 
   const book = (organizationId: string): Promise<unknown> => {
     // A session starts empty: patients get their places afterwards.
     const common = { serviceId, scheduleId, clientId: isGroup ? undefined : patient?.id };
     if (repeats) {
-      const series = { ...common, startsAt: starts, intervalWeeks: Number(intervalWeeks) };
-      return bookSeries(organizationId, { ...series, requestId: requestIdFor(series) });
+      const input = {
+        ...common,
+        staffId: series.staffId,
+        startsAt: series.starts,
+        intervalWeeks: Number(intervalWeeks),
+      };
+      return bookSeries(organizationId, { ...input, requestId: requestIdFor(input) });
     }
     const single = { ...common, startsAt: startsAt ?? "" };
     return bookAppointment(organizationId, { ...single, requestId: requestIdFor(single) });
@@ -87,7 +98,7 @@ export function BookAppointmentDialog({
 
   const submit = async () => {
     const message = repeats
-      ? m.scheduling_booked_series({ count: starts.length })
+      ? m.scheduling_booked_series({ count: series.starts.length })
       : m.scheduling_booked();
     if (await run(book, message)) {
       onClose();
@@ -102,7 +113,7 @@ export function BookAppointmentDialog({
       contentClassName="max-h-dvh overflow-y-auto sm:max-w-xl"
       onSubmit={submit}
       submitLabel={
-        repeats ? m.scheduling_book_series({ count: starts.length }) : m.scheduling_book()
+        repeats ? m.scheduling_book_series({ count: series.starts.length }) : m.scheduling_book()
       }
       submitDisabled={!isReady}
       saving={busy}
@@ -146,7 +157,7 @@ export function BookAppointmentDialog({
             <FreeTimePicker
               target={{ serviceId, scheduleId }}
               date={date}
-              onDateChange={setDate}
+              onDateChange={changeDate}
               value={startsAt}
               onChange={setStartsAt}
             />
@@ -162,14 +173,27 @@ export function BookAppointmentDialog({
             onIntervalChange={setIntervalWeeks}
             onOccurrencesChange={setOccurrences}
             target={{ serviceId, scheduleId, startsAt }}
-            onStartsChange={setStarts}
+            onSeriesChange={setSeries}
           />
         ) : null}
+
+        {scheduleId === series.staffId ? null : (
+          <SeriesStaffHint schedule={setup.schedules.find(({ id }) => id === series.staffId)} />
+        )}
 
         <ActionError message={error} />
       </FieldGroup>
     </FormDialog>
   );
+}
+
+/** Tells who was picked when "Anyone available" repeats. */
+function SeriesStaffHint({ schedule }: Readonly<{ schedule: Schedule | undefined }>) {
+  return schedule ? (
+    <p className="text-sm text-muted-foreground">
+      {m.scheduling_series_staff({ name: scheduleName(schedule) })}
+    </p>
+  ) : null;
 }
 
 interface ProviderFieldProps {

@@ -125,6 +125,7 @@ defmodule Scheduling.Appointment do
           accept [:series_id]
           argument :service_id, :uuid, allow_nil?: false
           argument :schedule_id, :uuid
+          argument :staff_id, :uuid
           argument :client_id, :uuid
           argument :starts_at, :utc_datetime, allow_nil?: false
           change {Scheduling.Changes.Book, audience: :staff, announce?: false}
@@ -191,6 +192,10 @@ defmodule Scheduling.Appointment do
             description: "The appointment to move, instead of a service"
 
           argument :schedule_id, :uuid
+
+          argument :staff_id, :uuid,
+            description: "The staff member, when `schedule_id` is a room or equipment"
+
           argument :from, :date, allow_nil?: false
           argument :to, :date, allow_nil?: false
           run Scheduling.Actions.FreeTimes

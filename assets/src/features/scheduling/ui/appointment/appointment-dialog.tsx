@@ -13,7 +13,7 @@ import {
   useSchedulingAction,
   useSchedulingOrg,
 } from "@/features/scheduling/hooks/use-scheduling";
-import { scheduleName } from "@/features/scheduling/model/schedules";
+import { currentSchedules, scheduleName } from "@/features/scheduling/model/schedules";
 import { ActionError } from "@/features/scheduling/ui/action-error";
 import { PatientPicker } from "@/features/scheduling/ui/booking/patient-picker";
 import { ScopeChoice } from "@/features/scheduling/ui/scope-choice";
@@ -52,11 +52,6 @@ export function AppointmentDialog({
   const action = useSchedulingAction();
   const [mode, setMode] = useState<Mode>("details");
 
-  const isOpen = appointment?.status !== "CANCELLED";
-  const schedules = appointment?.allocations
-    .filter((allocation) => allocation.active || !isOpen)
-    .map((allocation) => allocation.schedule);
-
   return (
     <Dialog open={true} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -70,7 +65,7 @@ export function AppointmentDialog({
               {formatStart(appointment.startsAt, timeZone)}–
               {formatZoned(appointment.endsAt, "HH:mm", timeZone)}
               {" · "}
-              {schedules?.map(scheduleName).join(", ")}
+              {currentSchedules(appointment.allocations).map(scheduleName).join(", ")}
             </DialogDescription>
           ) : null}
         </DialogHeader>

@@ -94,6 +94,8 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
     @moduledoc false
     use Ash.Resource.Actions.Implementation
 
+    require Ash.Query
+
     alias Chironium.Notifications
     alias Chironium.Scheduling.Appointment
     alias Chironium.Scheduling.Attendee
@@ -105,7 +107,9 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
       with {:ok, _organization, scope} <- Catalog.open(arguments.organization),
            :ok <- check_rate(arguments.email, context),
            {:ok, patient} <- Clients.find_or_create(arguments, scope.tenant),
-           {:ok, appointment} <- book(arguments, patient, Scheduling.Scope.opts(scope)),
+           opts = Scheduling.Scope.opts(scope),
+           {:ok, appointment} <- book(arguments, patient, opts),
+           :ok <- keep_email(appointment, patient, arguments.email, opts),
            do: {:ok, confirmation(appointment, scope)}
     end
 
@@ -144,6 +148,31 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
 
     defp create(resource, action, opts, params),
       do: resource |> Ash.Changeset.for_create(action, params, opts) |> Ash.create()
+
+    # The page names the typed address, but a patient can have others.
+    defp keep_email(appointment, patient, email, opts) do
+      Attendee
+      |> Ash.Query.filter(
+        appointment_id == ^appointment.id and patient_id == ^patient.id and status != :cancelled
+      )
+      |> Ash.read_one!(opts)
+      |> case do
+        # A repeated request can arrive after the appointment was cancelled.
+        nil ->
+          :ok
+
+        attendee ->
+          attendee
+          |> Ash.Changeset.for_update(
+            :set_contact_email,
+            %{contact_email: String.trim(email)},
+            opts
+          )
+          |> Ash.update!()
+
+          :ok
+      end
+    end
 
     defp confirmation(appointment, scope) do
       appointment =

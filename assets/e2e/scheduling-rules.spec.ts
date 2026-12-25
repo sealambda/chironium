@@ -1,18 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import {
-  bootstrapSession,
-  createOrg,
-  createPatient,
-  makePractitioner,
-  openPatientDetail,
-  TIMEOUT_MS,
-} from "./helpers";
-import {
-  devPlaywrightSendReminders,
-  devPlaywrightSwitchScheduling,
-  getPlaywrightE2EEnv,
-} from "./playwright-session";
+import { openPatientDetail, TIMEOUT_MS } from "./helpers";
+import { devPlaywrightSendReminders, getPlaywrightE2EEnv } from "./playwright-session";
 import {
   button,
   cancelAppointment,
@@ -20,6 +9,7 @@ import {
   choose,
   choosePatient,
   clickFreeTime,
+  createSchedulingOrg,
   editService,
   fillDetails,
   mailsTo,
@@ -49,34 +39,7 @@ const dialog = () => page.getByRole("dialog");
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(180_000);
-  page = await (await browser.newContext({ timezoneId: TIME_ZONE })).newPage();
-  await bootstrapSession(page, ownerEmail);
-  await createOrg(page, orgName);
-  await page.goto("/app/settings");
-  await makePractitioner(page, ownerEmail, "Olga", "Owner");
-  await createPatient(page, "Paula Patient");
-  slug = await devPlaywrightSwitchScheduling(page.request, {
-    ...getPlaywrightE2EEnv(),
-    name: orgName,
-    enabled: true,
-  });
-
-  await page.goto("/app/settings");
-  await button(section(page, "Weekly Hours"), "Edit hours").click();
-  await saveDialog(page, async () => {
-    await button(dialog(), "Add hours on Monday").click();
-    await button(dialog(), "Copy Monday to Tuesday–Friday").click();
-  });
-  for (const name of ["Consultation", "Yoga"]) {
-    await button(section(page, "Services"), "Add service").click();
-    await saveDialog(page, async () => {
-      await dialog().getByLabel("Service name").fill(name);
-      await dialog()
-        .getByLabel("Places (more than 1 for a group)")
-        .fill(name === "Yoga" ? "2" : "1");
-      await dialog().getByRole("checkbox", { name: "Olga Owner" }).click();
-    });
-  }
+  ({ page, slug } = await createSchedulingOrg(browser, orgName, ownerEmail, ["Paula Patient"]));
 });
 
 test.afterAll(async () => {

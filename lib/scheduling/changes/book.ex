@@ -37,7 +37,8 @@ defmodule Scheduling.Changes.Book do
     book = fn ->
       with {:ok, service} <- service(changeset, scope),
            :ok <- check_client(changeset, service, audience),
-           demand = Demand.for_service(scope, service, argument(changeset, :schedule_id)),
+           chosen = [argument(changeset, :schedule_id), argument(changeset, :staff_id)],
+           demand = Demand.for_service(scope, service, chosen),
            :ok <- check_offered(scope, service, demand, starts_at, audience),
            {:ok, schedules} <- Booking.reserve(scope, demand, starts_at) do
         {:ok, service, demand, schedules}

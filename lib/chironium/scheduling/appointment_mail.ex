@@ -20,9 +20,9 @@ defmodule Chironium.Scheduling.AppointmentMail do
   @doc "Returns the email, or `{:cancel, reason}` when it is no longer needed."
   def build(kind, %{"attendee_ids" => ids, "tenant" => tenant} = params) do
     with true <- Switch.enabled?(tenant),
-         [_ | _] = attendees <- attendees(kind, ids, tenant, params),
+         [first | _] = attendees <- attendees(kind, ids, tenant, params),
          email when is_binary(email) <-
-           QuestionnaireRequests.patient_email(hd(attendees).patient_id, tenant) do
+           QuestionnaireRequests.patient_email(first.patient_id, tenant, first.contact_email) do
       {:ok, organization_id} = Authorization.organization_id_from_tenant(tenant)
       organization = Ash.get!(Organization, organization_id, authorize?: false)
 

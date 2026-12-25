@@ -15,7 +15,7 @@ const LOOKAHEAD_DAYS = 13;
 
 interface FreeTimePickerProps {
   /** The service to book, or the appointment to move. */
-  target: Pick<FreeTimesParams, "serviceId" | "appointmentId" | "scheduleId">;
+  target: Pick<FreeTimesParams, "serviceId" | "appointmentId" | "scheduleId" | "staffId">;
   date: string;
   onDateChange: (date: string) => void;
   value: string | null;
@@ -39,6 +39,7 @@ export function FreeTimePicker({
   const times = (data ?? []).filter((time) => isoToDateInput(time, timeZone) === date);
   const nextDay = data?.[0] ? isoToDateInput(data[0], timeZone) : null;
   const selected = value ? new Date(value).getTime() : null;
+  const isSelectedToday = value !== null && isoToDateInput(value, timeZone) === date;
   const isSelectedFree = times.some((time) => new Date(time).getTime() === selected);
 
   return (
@@ -47,7 +48,7 @@ export function FreeTimePicker({
         <FieldLabel>{m.common_date()}</FieldLabel>
         <DatePickerString
           value={date}
-          onChange={(next) => next && onDateChange(next)}
+          onChange={(next) => next && next !== date && onDateChange(next)}
           inputTestId="free-time-date"
         />
       </Field>
@@ -55,7 +56,7 @@ export function FreeTimePicker({
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">{m.scheduling_free_times()}</p>
         {isLoading ? <Skeleton className="h-20 w-full" /> : null}
-        {data && value && !isSelectedFree ? (
+        {data && isSelectedToday && !isSelectedFree ? (
           <p className="text-sm text-warning-muted-foreground">{m.scheduling_time_not_free()}</p>
         ) : null}
         {data && times.length > 0 ? (
