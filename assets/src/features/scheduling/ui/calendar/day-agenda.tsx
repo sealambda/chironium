@@ -1,6 +1,7 @@
 import type { CalendarEntry, Closure, Schedule } from "@/features/scheduling/api/scheduling-api";
 import { agenda, DAY_MINUTES, instantAt, toClock } from "@/features/scheduling/model/calendar";
 import { entryLabel } from "@/features/scheduling/model/entry-label";
+import { freePeriod } from "@/features/scheduling/model/free-period";
 import * as m from "@/paraglide/messages";
 import { Button } from "@/shared/ui/button";
 
@@ -58,14 +59,15 @@ export function DayAgenda({
         // "24:00" is not a time on this date, so a whole day counts until its last minute.
         const lastMinute = instantAt(date, Math.min(end, DAY_MINUTES - 1), timeZone);
         const isPast = new Date(lastMinute).getTime() < Date.now();
-        const period = start === 0 && end === DAY_MINUTES ? m.scheduling_closure_all_day() : range;
         const startsAt = instantAt(date, start, timeZone);
         return (
           <li
             key={`free-${start}`}
             className="flex items-center gap-3 rounded-xl border border-dashed px-4 py-2"
           >
-            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{period}</span>
+            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+              {freePeriod(item.block)}
+            </span>
             <span className="text-sm text-muted-foreground">
               {isPast ? m.scheduling_free_past() : m.scheduling_free()}
             </span>

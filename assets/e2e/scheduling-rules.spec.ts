@@ -5,6 +5,7 @@ import {
   createOrg,
   createPatient,
   makePractitioner,
+  openPatientDetail,
   TIMEOUT_MS,
 } from "./helpers";
 import {
@@ -167,6 +168,60 @@ test("a moved appointment gets one reminder, for its new time", async () => {
     await dialog().getByLabel("Cancel until (hours before)").fill("24");
     await dialog().getByRole("checkbox", { name: "Staff can book only" }).click();
   });
+});
+
+test("a series sends one confirmation with every date", async () => {
+  const confirmations = async () =>
+    (await mailsTo(page, rulesEmail)).filter(({ subject }) =>
+      /^Your (\d+ appointments|appointment) at [^:]*\d$/.test(subject),
+    );
+  const before = (await confirmations()).length;
+
+  await openNextWeek(page);
+  await clickFreeTime(page, 4, "10:00");
+  await choose(dialog(), "Service", /Consultation/);
+  await choosePatient(dialog(), "Rita Rules");
+  await repeat(dialog(), "3");
+  await button(dialog(), "Book 3 appointments").click();
+  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
+
+  await expect
+    .poll(async () => (await confirmations()).length, { timeout: TIMEOUT_MS })
+    .toBe(before + 1);
+  const [mail] = await confirmations();
+  expect(mail?.subject).toBe(`Your 3 appointments at ${orgName}`);
+  const dates = mail?.text_body?.match(/Thursday, [^,]+, \d{4}, 10:00/g) ?? [];
+  expect(new Set(dates).size).toBe(3);
+});
+
+test("an online client is matched to a patient only by both name and email", async ({
+  browser,
+}) => {
+  const bookAs = async (name: string, email: string) => {
+    const visitor = await startOnlineBooking(browser, slug, "Consultation");
+    await visitor.getByTestId("booking-time").first().click();
+    await fillDetails(visitor, email, name);
+    await submitOnlineBooking(visitor);
+    await visitor.context().close();
+  };
+  const inList = (name: string) => page.getByRole("table").getByText(name, { exact: true });
+  const appointments = page.getByTestId("patient-appointments").getByText(/Consultation/);
+
+  await openPatientDetail(page, "Rita Rules");
+  await expect(appointments).toHaveCount(4, { timeout: TIMEOUT_MS });
+
+  // Upper and lower case don't matter.
+  await bookAs("rita RULES", rulesEmail.toUpperCase());
+  // Families often share an email address, so another name is another patient.
+  await bookAs("Rosa Rules", rulesEmail);
+
+  await openPatientDetail(page, "Rosa Rules");
+  await expect(appointments).toHaveCount(1, { timeout: TIMEOUT_MS });
+  await page.goto("/app/patients");
+  await expect(inList("Rosa Rules")).toHaveCount(1, { timeout: TIMEOUT_MS });
+  await expect(inList("Rita Rules")).toHaveCount(1);
+  await openPatientDetail(page, "Rita Rules");
+  await expect(appointments).toHaveCount(5, { timeout: TIMEOUT_MS });
 });
 
 test("when two clients book the same time at once, only one gets it", async ({ browser }) => {
