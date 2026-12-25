@@ -198,7 +198,7 @@ test("appointments of a removed practitioner are flagged, then moved or cancelle
 
   await page.goto("/app/schedule");
   const warning = page.getByTestId("orphaned-appointments");
-  await expect(warning).toContainText("Appointments without a practitioner", {
+  await expect(warning).toContainText("Appointments to reschedule", {
     timeout: TIMEOUT_MS,
   });
   const orphans = warning.getByRole("button", { name: new RegExp(COLLEAGUE) });
@@ -224,4 +224,48 @@ test("appointments of a removed practitioner are flagged, then moved or cancelle
   await expect(entries().filter({ hasText: "Paula Patient" }).first()).toBeVisible({
     timeout: TIMEOUT_MS,
   });
+});
+
+test("a deleted room is named where it still matters, and forgotten where it doesn't", async () => {
+  const rooms = section(page, "Rooms and Equipment");
+  const closures = section(page, "Closures and Time Off");
+  await page.goto("/app/settings");
+  await button(rooms, "Add room or equipment").click();
+  await saveDialog(page, () => dialog().getByLabel("Name", { exact: true }).fill("Blue Room"));
+
+  // A room alone can't be booked, and the form says so.
+  await button(section(page, "Services"), "Add service").click();
+  await saveDialog(page, async () => {
+    await dialog().getByLabel("Service name").fill("Massage");
+    await dialog().getByRole("checkbox", { name: "Blue Room" }).click();
+    await expect(dialog().getByText(/^Choose at least one practitioner/)).toBeVisible();
+    await dialog().getByRole("checkbox", { name: OWNER }).click();
+    await expect(dialog().getByText(/^Choose at least one practitioner/)).toHaveCount(0);
+  });
+  await openNextWeek(page);
+  await clickFreeTime(page, 5, "09:00");
+  await choose(dialog(), "Service", /Massage/);
+  await choosePatient(dialog(), "Peter Patient");
+  await button(dialog(), "Book").click();
+  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
+
+  await page.goto("/app/settings");
+  await button(closures, "Add closure").click();
+  await saveDialog(page, () => choose(dialog(), "Who or what is off", "Blue Room"));
+  await expect(closures).toContainText("Blue Room");
+  await button(
+    rooms.getByTestId("settings-row").filter({ hasText: "Blue Room" }),
+    "Delete",
+  ).click();
+  await button(page.getByRole("alertdialog"), "Delete").click();
+  await expect(closures).toContainText("No upcoming closures.", { timeout: TIMEOUT_MS });
+
+  await page.goto("/app/schedule");
+  const warning = page.getByTestId("orphaned-appointments");
+  await warning.getByRole("button", { name: /Blue Room/ }).click();
+  await button(dialog(), "Move").click();
+  await button(dialog(), "10:00").click();
+  await button(dialog(), "Move here").click();
+  await expect(dialog()).toBeHidden({ timeout: TIMEOUT_MS });
+  await expect(warning).toHaveCount(0, { timeout: TIMEOUT_MS });
 });

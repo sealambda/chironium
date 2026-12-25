@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { SeriesOccurrence } from "@/features/scheduling/api/scheduling-api";
 
-import { seriesStarts } from "./series";
+import { overlapsSeries, seriesStarts } from "./series";
 import { isValidService, toServiceForm, toServiceInput } from "./service-form";
 import { areValidHours, copyMondayToWeekdays } from "./weekly-hours";
 
@@ -41,6 +41,10 @@ describe("service form", () => {
     expect(isValidService({ ...form, name: " " })).toBe(false);
     expect(isValidService({ ...form, durationMinutes: "0" })).toBe(false);
     expect(isValidService({ ...form, places: "1.5" })).toBe(false);
+    // The server refuses these too.
+    expect(isValidService({ ...form, places: "501" })).toBe(false);
+    expect(isValidService({ ...form, durationMinutes: "721" })).toBe(false);
+    expect(isValidService({ ...form, cleanupMinutes: "241" })).toBe(false);
     expect(isValidService({ ...form, minimumNoticeHours: "0.5" })).toBe(true);
   });
 });
@@ -52,4 +56,11 @@ it("books free and replaced dates of a series, and skips the rest", () => {
     { date: "2026-01-26", startsAt: "c", status: "CLOSED" },
   ] as SeriesOccurrence[];
   expect(seriesStarts(occurrences, { "2026-01-26": "d" })).toEqual(["a", "d"]);
+});
+
+it("never offers a series one of its own times again", () => {
+  const starts = ["2026-01-12T10:00:00Z", "2026-01-19T10:00:00Z"];
+  expect(overlapsSeries("2026-01-19T10:00:00Z", starts, 60)).toBe(true);
+  expect(overlapsSeries("2026-01-19T09:15:00Z", starts, 60)).toBe(true);
+  expect(overlapsSeries("2026-01-19T11:00:00Z", starts, 60)).toBe(false);
 });

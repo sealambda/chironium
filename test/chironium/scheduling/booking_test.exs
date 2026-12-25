@@ -350,6 +350,19 @@ defmodule Chironium.Scheduling.BookingTest do
     end
   end
 
+  test "a no-show is kept until staff undo it: the appointment can't be cancelled", ctx do
+    appointment = book!(ctx, ctx.service, params(ctx, ~T[10:00:00]))
+    [attendee] = attendees(ctx, appointment)
+    {:ok, no_show} = mark(ctx, attendee, :no_show)
+
+    assert error_code(cancel(ctx, appointment)) == :no_show
+    assert [%{status: :no_show}] = attendees(ctx, appointment)
+    assert length(active_allocations(ctx, appointment)) == 2
+
+    {:ok, _} = mark(ctx, no_show, :booked)
+    assert {:ok, _} = cancel(ctx, appointment)
+  end
+
   describe "simultaneous edits" do
     test "the second staff member gets a warning instead of overwriting the first", ctx do
       seen_by_both = book!(ctx, ctx.service, params(ctx, ~T[10:00:00]))

@@ -66,6 +66,11 @@ defmodule Chironium.CRM.Person do
         default false
       end
 
+      argument :patients_only, :boolean do
+        description "When true, leaves out persons who are not patients."
+        default false
+      end
+
       argument :search, :string do
         description "Returns only persons whose display name contains this text, ignoring case."
       end
@@ -102,6 +107,7 @@ defmodule Chironium.CRM.Person do
                  else
                    true
                  end and
+                 if(^arg(:patients_only), do: exists(patients, true), else: true) and
                  if is_nil(^arg(:search)) do
                    true
                  else

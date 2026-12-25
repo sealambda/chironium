@@ -3,7 +3,11 @@ import { useState } from "react";
 
 import type { FreeTimesParams, SeriesOccurrence } from "@/features/scheduling/api/scheduling-api";
 import { useSchedulingOrg } from "@/features/scheduling/hooks/use-scheduling";
-import type { Replacements } from "@/features/scheduling/model/series";
+import {
+  overlapsSeries,
+  type Replacements,
+  seriesStarts,
+} from "@/features/scheduling/model/series";
 import * as m from "@/paraglide/messages";
 import { Button } from "@/shared/ui/button";
 import { formatDay, formatZoned } from "@/shared/utils/zoned-format";
@@ -25,6 +29,8 @@ interface SeriesPreviewProps {
   occurrences: SeriesOccurrence[];
   /** What the free times of a replacement are for. */
   target: Pick<FreeTimesParams, "serviceId" | "scheduleId" | "staffId">;
+  /** How long each appointment takes, with setup and cleanup. */
+  minutes: number;
   replacements: Replacements;
   onReplacementsChange: (replacements: Replacements) => void;
 }
@@ -33,6 +39,7 @@ interface SeriesPreviewProps {
 export function SeriesPreview({
   occurrences,
   target,
+  minutes,
   replacements,
   onReplacementsChange,
 }: Readonly<SeriesPreviewProps>) {
@@ -43,6 +50,11 @@ export function SeriesPreview({
     onReplacementsChange({ ...replacements, [date]: startsAt });
     setEditing(null);
   };
+  const otherStarts = (date: string) =>
+    seriesStarts(
+      occurrences.filter((occurrence) => occurrence.date !== date),
+      replacements,
+    );
   const skip = (date: string) => {
     const { [date]: _removed, ...rest } = replacements;
     onReplacementsChange(rest);
@@ -86,6 +98,7 @@ export function SeriesPreview({
                 onDateChange={(day) => setEditing({ date, day })}
                 value={replacement ?? null}
                 onChange={(startsAt) => replace(date, startsAt)}
+                isOffered={(time) => !overlapsSeries(time, otherStarts(date), minutes)}
               />
             ) : null}
           </li>

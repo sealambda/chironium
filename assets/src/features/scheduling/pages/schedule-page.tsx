@@ -18,6 +18,7 @@ import {
 import { type CalendarColumn, CalendarGrid } from "@/features/scheduling/ui/calendar/calendar-grid";
 import { DayAgenda } from "@/features/scheduling/ui/calendar/day-agenda";
 import { OrphanedWarning } from "@/features/scheduling/ui/calendar/orphaned-warning";
+import { LoadError } from "@/features/scheduling/ui/load-error";
 import { OptionSelect } from "@/features/scheduling/ui/option-select";
 import * as m from "@/paraglide/messages";
 import { Button } from "@/shared/ui/button";
@@ -47,7 +48,7 @@ function isReady({ services, schedules }: SchedulingSetup): boolean {
 
 export function SchedulePage() {
   const { enabled } = useSchedulingOrg();
-  const { data: setup, isLoading } = useSchedulingSetup();
+  const { data: setup, isError, refetch } = useSchedulingSetup();
   const navigate = useNavigate();
 
   if (!enabled) {
@@ -60,8 +61,14 @@ export function SchedulePage() {
       />
     );
   }
-  if (isLoading || !setup) {
-    return <Loading />;
+  if (!setup) {
+    return isError ? (
+      <div className="pt-7">
+        <LoadError message={m.scheduling_calendar_load_error()} onRetry={() => void refetch()} />
+      </div>
+    ) : (
+      <Loading />
+    );
   }
 
   return (
@@ -113,24 +120,10 @@ function ScheduleView({ setup }: Readonly<{ setup: SchedulingSetup }>) {
   // Phones always show a single day, which is part of the same week.
   const firstDay = view === "week" ? monday : date;
   const lastDay = view === "week" ? shift(monday, 6) : date;
-  const { data } = useCalendar(
-    toDateTimeStart(firstDay, timeZone) ?? "",
-    toDateTimeStart(shift(lastDay, 1), timeZone) ?? "",
-  );
-
   const columns = buildColumns(view, date, monday, schedules, selected);
   const canBook = setup.schedules.some(
     (schedule) => schedule.kind === "STAFF" && schedule.manageable && schedule.bookable,
   );
-  const calendar = {
-    entries: data?.entries ?? [],
-    closures: data?.closures ?? [],
-    timeZone,
-    onBook: (schedule: Schedule, startsAt: string) =>
-      setDraft({ scheduleId: schedule.id, startsAt }),
-    onOpen: setAppointmentId,
-  };
-
   return (
     <>
       <OrphanedWarning onOpen={setAppointmentId} />
@@ -180,13 +173,15 @@ function ScheduleView({ setup }: Readonly<{ setup: SchedulingSetup }>) {
       </div>
 
       {selected ? (
-        <>
-          <CalendarGrid columns={columns} {...calendar} />
-          <DayAgenda schedule={selected} date={date} {...calendar} />
-          {columns.some(({ schedule }) => schedule.manageable) ? (
-            <p className="hidden text-sm text-muted-foreground lg:block">{m.scheduling_hint()}</p>
-          ) : null}
-        </>
+        <CalendarSection
+          columns={columns}
+          selected={selected}
+          date={date}
+          from={toDateTimeStart(firstDay, timeZone) ?? ""}
+          to={toDateTimeStart(shift(lastDay, 1), timeZone) ?? ""}
+          onBook={(schedule, startsAt) => setDraft({ scheduleId: schedule.id, startsAt })}
+          onOpen={setAppointmentId}
+        />
       ) : (
         <EmptyState icon={CalendarDays} title={m.scheduling_no_rooms()} />
       )}
@@ -200,6 +195,49 @@ function ScheduleView({ setup }: Readonly<{ setup: SchedulingSetup }>) {
           setup={setup}
           onClose={() => setAppointmentId(null)}
         />
+      ) : null}
+    </>
+  );
+}
+
+interface CalendarSectionProps {
+  columns: CalendarColumn[];
+  selected: Schedule;
+  date: string;
+  from: string;
+  to: string;
+  onBook: (schedule: Schedule, startsAt: string) => void;
+  onOpen: (appointmentId: string) => void;
+}
+
+/** The calendar once its appointments are known: without them, every time would look free. */
+function CalendarSection({
+  columns,
+  selected,
+  date,
+  from,
+  to,
+  onBook,
+  onOpen,
+}: Readonly<CalendarSectionProps>) {
+  const { timeZone } = useSchedulingOrg();
+  const { data, isError, refetch } = useCalendar(from, to);
+  const calendar = { timeZone, onBook, onOpen };
+
+  return (
+    <>
+      {isError ? (
+        <LoadError message={m.scheduling_calendar_load_error()} onRetry={() => void refetch()} />
+      ) : null}
+      {data || isError ? null : <Loading />}
+      {data ? (
+        <>
+          <CalendarGrid columns={columns} {...data} {...calendar} />
+          <DayAgenda schedule={selected} date={date} {...data} {...calendar} />
+          {columns.some(({ schedule }) => schedule.manageable) ? (
+            <p className="hidden text-sm text-muted-foreground lg:block">{m.scheduling_hint()}</p>
+          ) : null}
+        </>
       ) : null}
     </>
   );

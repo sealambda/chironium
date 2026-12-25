@@ -155,7 +155,8 @@ function Details({
         </p>
       ) : null}
 
-      {isGroup && canManage && appointment.status === "BOOKED" ? (
+      {/* Someone can still walk in after the first arrivals. */}
+      {isGroup && canManage && appointment.status !== "CANCELLED" ? (
         <AddAttendee appointment={appointment} action={action} />
       ) : null}
 

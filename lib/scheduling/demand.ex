@@ -34,7 +34,8 @@ defmodule Scheduling.Demand do
         |> Enum.filter(& &1.bookable)
         |> then(&Enum.reduce(chosen, &1, fn id, schedules -> choose(schedules, id) end))
         |> group()
-        |> require_kinds(kinds),
+        # Rooms alone can't be booked: somebody has to be there.
+        |> require_kinds([:staff | kinds]),
       # Without a choice, appointments are spread over the staff.
       balance?: chosen == []
     }

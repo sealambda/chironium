@@ -19,6 +19,7 @@ defmodule Scheduling.Error do
     already_booked: "This client already has a place in this session.",
     changed: "Someone else changed this appointment. Reload it and try again.",
     not_open: "This appointment is already cancelled or completed.",
+    no_show: "A client is marked as a no-show. Undo that before cancelling.",
     too_late_to_cancel: "It is too late to cancel this appointment online."
   }
 

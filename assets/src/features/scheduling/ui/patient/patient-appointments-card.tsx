@@ -11,10 +11,12 @@ import { ATTENDEE_STATUS } from "@/features/scheduling/model/attendee-status";
 import { currentSchedules, scheduleName } from "@/features/scheduling/model/schedules";
 import { AppointmentDialog } from "@/features/scheduling/ui/appointment/appointment-dialog";
 import { BookAppointmentDialog } from "@/features/scheduling/ui/booking/book-appointment-dialog";
+import { LoadError } from "@/features/scheduling/ui/load-error";
 import * as m from "@/paraglide/messages";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Skeleton } from "@/shared/ui/skeleton";
 import { formatZoned } from "@/shared/utils/zoned-format";
 
 const PAST_SHOWN = 5;
@@ -23,21 +25,14 @@ const PAST_SHOWN = 5;
 export function PatientAppointmentsCard({ patient }: Readonly<{ patient: PatientOption }>) {
   const { enabled } = useSchedulingOrg();
   const { data: setup } = useSchedulingSetup();
-  const { data = [] } = usePatientAppointments(patient.id);
+  const { data, isError, refetch } = usePatientAppointments(patient.id);
   const [isBooking, setIsBooking] = useState(false);
-  const [showsAllPast, setShowsAllPast] = useState(false);
   const [appointmentId, setAppointmentId] = useState<string | null>(null);
 
   if (!(enabled && setup)) {
     return null;
   }
 
-  const now = Date.now();
-  const startOf = (item: PatientAppointment) => new Date(item.appointment.startsAt).getTime();
-  const isUpcoming = (item: PatientAppointment) =>
-    new Date(item.appointment.endsAt).getTime() > now && item.status !== "CANCELLED";
-  const upcoming = data.filter(isUpcoming).sort((a, b) => startOf(a) - startOf(b));
-  const past = data.filter((item) => !isUpcoming(item)).sort((a, b) => startOf(b) - startOf(a));
   const canBook = setup.schedules.some(
     (schedule) => schedule.kind === "STAFF" && schedule.manageable && schedule.bookable,
   );
@@ -58,27 +53,20 @@ export function PatientAppointmentsCard({ patient }: Readonly<{ patient: Patient
           </CardAction>
         ) : null}
       </CardHeader>
-      <CardContent className="grid gap-6 lg:grid-cols-2">
-        <AppointmentList
-          title={m.scheduling_upcoming()}
-          empty={m.scheduling_upcoming_empty()}
-          items={upcoming}
-          onOpen={setAppointmentId}
-        />
-        <div className="flex flex-col items-start gap-2">
-          <AppointmentList
-            title={m.scheduling_past()}
-            empty={m.scheduling_past_empty()}
-            items={showsAllPast ? past : past.slice(0, PAST_SHOWN)}
-            onOpen={setAppointmentId}
+      {isError ? (
+        <CardContent>
+          <LoadError
+            message={m.scheduling_appointments_load_error()}
+            onRetry={() => void refetch()}
           />
-          {past.length > PAST_SHOWN && !showsAllPast ? (
-            <Button size="sm" variant="link" onClick={() => setShowsAllPast(true)}>
-              {m.scheduling_past_show_all({ count: past.length })}
-            </Button>
-          ) : null}
-        </div>
-      </CardContent>
+        </CardContent>
+      ) : null}
+      {data || isError ? null : (
+        <CardContent>
+          <Skeleton className="h-20 w-full" />
+        </CardContent>
+      )}
+      {data ? <AppointmentLists items={data} onOpen={setAppointmentId} /> : null}
       {isBooking ? (
         <BookAppointmentDialog
           setup={setup}
@@ -94,6 +82,45 @@ export function PatientAppointmentsCard({ patient }: Readonly<{ patient: Patient
         />
       ) : null}
     </Card>
+  );
+}
+
+/** Upcoming appointments next to the past ones, of which only the latest show at first. */
+function AppointmentLists({
+  items,
+  onOpen,
+}: Readonly<Pick<AppointmentListProps, "items" | "onOpen">>) {
+  const [showsAllPast, setShowsAllPast] = useState(false);
+
+  const now = Date.now();
+  const startOf = (item: PatientAppointment) => new Date(item.appointment.startsAt).getTime();
+  const isUpcoming = (item: PatientAppointment) =>
+    new Date(item.appointment.endsAt).getTime() > now && item.status !== "CANCELLED";
+  const upcoming = items.filter(isUpcoming).sort((a, b) => startOf(a) - startOf(b));
+  const past = items.filter((item) => !isUpcoming(item)).sort((a, b) => startOf(b) - startOf(a));
+
+  return (
+    <CardContent className="grid gap-6 lg:grid-cols-2">
+      <AppointmentList
+        title={m.scheduling_upcoming()}
+        empty={m.scheduling_upcoming_empty()}
+        items={upcoming}
+        onOpen={onOpen}
+      />
+      <div className="flex flex-col items-start gap-2">
+        <AppointmentList
+          title={m.scheduling_past()}
+          empty={m.scheduling_past_empty()}
+          items={showsAllPast ? past : past.slice(0, PAST_SHOWN)}
+          onOpen={onOpen}
+        />
+        {past.length > PAST_SHOWN && !showsAllPast ? (
+          <Button size="sm" variant="link" onClick={() => setShowsAllPast(true)}>
+            {m.scheduling_past_show_all({ count: past.length })}
+          </Button>
+        ) : null}
+      </div>
+    </CardContent>
   );
 }
 

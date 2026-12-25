@@ -200,6 +200,28 @@ test("a stale edit is refused with an explanation, then the appointment moves", 
   await page.keyboard.press("Escape");
 });
 
+test("a calendar that can't be loaded never looks free", async () => {
+  await page.route("**/gql*", async (route) => {
+    const body = route.request().postData() ?? "";
+    await (/query (Calendar|PatientAppointments)\b/.test(body) ? route.abort() : route.fallback());
+  });
+  await page.goto("/app/schedule");
+  await expect(page.getByText("The calendar could not be loaded.")).toBeVisible({
+    timeout: TIMEOUT_MS,
+  });
+  await expect(page.getByRole("button", { name: /^Book at/ })).toHaveCount(0);
+  await openPatientDetail(page, "Paula Patient");
+  const card = page.getByTestId("patient-appointments");
+  await expect(card).toContainText("The appointments could not be loaded.", {
+    timeout: TIMEOUT_MS,
+  });
+  await expect(card).not.toContainText("No upcoming appointments");
+  await page.unroute("**/gql*");
+  await button(card, "Try again").click();
+  await expect(card).toContainText("Consultation", { timeout: TIMEOUT_MS });
+  await openNextWeek(page);
+});
+
 test("staff mark a client arrived, undo it, and cancel", async () => {
   await entries().first().click();
   await button(dialog(), "Arrived").click();
@@ -207,6 +229,9 @@ test("staff mark a client arrived, undo it, and cancel", async () => {
   await button(dialog(), "Undo").click();
   await button(dialog(), "No-show").click();
   await expect(button(dialog(), "Undo")).toBeVisible({ timeout: TIMEOUT_MS });
+  await cancelAppointment(dialog());
+  await expect(dialog().getByText(/marked as a no-show/)).toBeVisible({ timeout: TIMEOUT_MS });
+  await button(dialog(), "Back").click();
   await button(dialog(), "Undo").click();
   await expect(button(dialog(), "Arrived")).toBeVisible({ timeout: TIMEOUT_MS });
   await cancelAppointment(dialog());
@@ -291,6 +316,16 @@ test("staff fill a group session until it is full", async ({ browser }) => {
 
   await button(dialog(), "Remove Peter Patient").click();
   await expect(dialog().getByText("Places taken: 1/2")).toBeVisible({ timeout: TIMEOUT_MS });
+
+  // Someone can still walk in after the first arrival.
+  await button(dialog(), "Arrived").click();
+  await expect(button(dialog(), "Undo")).toBeVisible({ timeout: TIMEOUT_MS });
+  await choosePatient(dialog(), "Peter Patient");
+  await button(dialog(), "Add").click();
+  await expect(dialog().getByText("Every place is taken.")).toBeVisible({ timeout: TIMEOUT_MS });
+  await button(dialog(), "Remove Peter Patient").click();
+  await button(dialog(), "Undo").click();
+  await expect(button(dialog(), "Cancel session")).toBeVisible({ timeout: TIMEOUT_MS });
   await page.keyboard.press("Escape");
   await expect(entries().filter({ hasText: "Yoga 1/2" })).toHaveCount(1);
 });

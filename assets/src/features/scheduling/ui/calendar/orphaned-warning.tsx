@@ -5,14 +5,20 @@ import {
   useSchedulingOrg,
 } from "@/features/scheduling/hooks/use-scheduling";
 import { scheduleName } from "@/features/scheduling/model/schedules";
+import { LoadError } from "@/features/scheduling/ui/load-error";
 import * as m from "@/paraglide/messages";
 import { Button } from "@/shared/ui/button";
 import { formatZoned } from "@/shared/utils/zoned-format";
 
-/** Upcoming appointments whose practitioner no longer works here, to move or cancel. */
+/** Upcoming appointments whose practitioner or room is gone, to move or cancel. */
 export function OrphanedWarning({ onOpen }: Readonly<{ onOpen: (appointmentId: string) => void }>) {
   const { timeZone } = useSchedulingOrg();
-  const { data = [] } = useOrphanedAppointments();
+  const { data = [], isError, refetch } = useOrphanedAppointments();
+  if (isError) {
+    return (
+      <LoadError message={m.scheduling_orphaned_load_error()} onRetry={() => void refetch()} />
+    );
+  }
   if (data.length === 0) {
     return null;
   }

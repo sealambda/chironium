@@ -68,6 +68,14 @@ defmodule Scheduling.Attendee do
           change {Scheduling.Changes.Leave, audience: :client}
         end
 
+        update :transfer do
+          description "Internal: a repeated request corrected who the place is for."
+          require_atomic? false
+          accept []
+          argument :client_id, :uuid, allow_nil?: false
+          change Scheduling.Changes.Transfer
+        end
+
         update :expect_again do
           description "Internal: clears a no-show when the appointment moves."
           accept []

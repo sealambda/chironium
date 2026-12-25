@@ -36,9 +36,8 @@ defmodule Scheduling.Changes.BookSeries do
   defp replayed(changeset), do: Changeset.put_context(changeset, :scheduling_replayed?, true)
 
   defp book(changeset, series, scope) do
-    starts =
-      changeset |> Changeset.get_argument(:starts_at) |> Enum.uniq() |> Enum.sort(DateTime)
-
+    # The same start twice fails like any other overlap, so no date is dropped unnoticed.
+    starts = changeset |> Changeset.get_argument(:starts_at) |> Enum.sort(DateTime)
     staff_id = staff_id(changeset, starts, scope)
 
     starts

@@ -31,6 +31,8 @@ interface RepeatFieldsProps {
   onIntervalChange: (value: string) => void;
   onOccurrencesChange: (value: string) => void;
   target: { serviceId: string; scheduleId: string | undefined; startsAt: string };
+  /** How long each appointment takes, with setup and cleanup. */
+  minutes: number;
   onSeriesChange: (series: SeriesChoice) => void;
 }
 
@@ -43,6 +45,7 @@ export function RepeatFields({
   onIntervalChange,
   onOccurrencesChange,
   target,
+  minutes,
   onSeriesChange,
 }: Readonly<RepeatFieldsProps>) {
   const weeks = Number(intervalWeeks);
@@ -90,6 +93,7 @@ export function RepeatFields({
               // Choices made for other dates don't apply to a new set of dates.
               key={`${weeks}-${count}-${target.serviceId}-${target.scheduleId}-${target.startsAt}`}
               params={{ ...target, intervalWeeks: weeks, occurrences: count }}
+              minutes={minutes}
               onSeriesChange={onSeriesChange}
             />
           ) : (
@@ -105,9 +109,11 @@ export function RepeatFields({
 
 function RepeatPreview({
   params,
+  minutes,
   onSeriesChange,
 }: Readonly<{
   params: Parameters<typeof useSeriesPreview>[0];
+  minutes: number;
   onSeriesChange: (series: SeriesChoice) => void;
 }>) {
   const { data, error } = useSeriesPreview(params);
@@ -131,6 +137,7 @@ function RepeatPreview({
     <SeriesPreview
       occurrences={data}
       target={{ ...params, staffId: data[0]?.staffId }}
+      minutes={minutes}
       replacements={replacements}
       onReplacementsChange={setReplacements}
     />

@@ -15,6 +15,7 @@ import {
 import { closurePeriod } from "@/features/scheduling/model/closure-period";
 import { byName, scheduleName } from "@/features/scheduling/model/schedules";
 import { ActionError } from "@/features/scheduling/ui/action-error";
+import { LoadError } from "@/features/scheduling/ui/load-error";
 import { OptionSelect } from "@/features/scheduling/ui/option-select";
 import * as m from "@/paraglide/messages";
 import { Button } from "@/shared/ui/button";
@@ -37,10 +38,14 @@ const EVERYONE = "everyone";
 
 export function ClosuresSection({ schedules }: Readonly<{ schedules: Schedule[] }>) {
   const { timeZone } = useSchedulingOrg();
-  const { data: closures = [] } = useClosures();
+  const { data = [], isError, refetch } = useClosures();
   const [isAdding, setIsAdding] = useState(false);
   const [deleting, setDeleting] = useState<Closure | null>(null);
 
+  // Closures of a deleted room no longer matter.
+  const closures = data.filter(
+    ({ scheduleId }) => !scheduleId || schedules.some(({ id }) => id === scheduleId),
+  );
   const nameOf = (closure: Closure) => {
     const schedule = schedules.find(({ id }) => id === closure.scheduleId);
     return schedule ? scheduleName(schedule) : m.scheduling_closure_everyone();
@@ -48,13 +53,16 @@ export function ClosuresSection({ schedules }: Readonly<{ schedules: Schedule[] 
 
   return (
     <>
+      {isError ? (
+        <LoadError message={m.scheduling_closures_load_error()} onRetry={() => void refetch()} />
+      ) : null}
       <SettingsSection
         title={m.scheduling_closures()}
         description={m.scheduling_closures_desc()}
         addLabel={m.scheduling_closure_add()}
         onAdd={() => setIsAdding(true)}
         empty={m.scheduling_closures_empty()}
-        isEmpty={closures.length === 0}
+        isEmpty={closures.length === 0 && !isError}
       >
         {closures.map((closure) => (
           <SettingsRow
@@ -196,6 +204,7 @@ function ClosureDialog({
           <FieldLabel htmlFor="closure-reason">{m.scheduling_closure_reason()}</FieldLabel>
           <Input
             id="closure-reason"
+            maxLength={200}
             value={reason}
             placeholder={m.scheduling_closure_reason_placeholder()}
             onChange={(event) => setReason(event.target.value)}

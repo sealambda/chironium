@@ -27,12 +27,13 @@ interface NumberField {
   decimal?: boolean;
 }
 
+// The server has the same limits, in `lib/scheduling/service.ex`.
 export const SERVICE_NUMBERS: NumberField[] = [
-  { key: "durationMinutes", label: m.scheduling_field_duration, min: 5, max: 1440 },
-  { key: "places", label: m.scheduling_field_places, min: 1, max: 1000 },
-  { key: "setupMinutes", label: m.scheduling_field_setup, min: 0, max: 480 },
-  { key: "cleanupMinutes", label: m.scheduling_field_cleanup, min: 0, max: 480 },
-  { key: "intervalMinutes", label: m.scheduling_field_interval, min: 5, max: 1440 },
+  { key: "durationMinutes", label: m.scheduling_field_duration, min: 5, max: 720 },
+  { key: "places", label: m.scheduling_field_places, min: 1, max: 500 },
+  { key: "setupMinutes", label: m.scheduling_field_setup, min: 0, max: 240 },
+  { key: "cleanupMinutes", label: m.scheduling_field_cleanup, min: 0, max: 240 },
+  { key: "intervalMinutes", label: m.scheduling_field_interval, min: 5, max: 240 },
   { key: "horizonDays", label: m.scheduling_field_horizon, min: 1, max: 365 },
   { key: "minimumNoticeHours", label: m.scheduling_field_notice, min: 0, max: 720, decimal: true },
   {

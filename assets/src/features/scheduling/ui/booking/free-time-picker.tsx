@@ -2,6 +2,7 @@ import { addDays, parseISO } from "date-fns";
 
 import type { FreeTimesParams } from "@/features/scheduling/api/scheduling-api";
 import { useFreeTimes, useSchedulingOrg } from "@/features/scheduling/hooks/use-scheduling";
+import { LoadError } from "@/features/scheduling/ui/load-error";
 import * as m from "@/paraglide/messages";
 import { Button } from "@/shared/ui/button";
 import { DatePickerString } from "@/shared/ui/date-picker";
@@ -20,6 +21,8 @@ interface FreeTimePickerProps {
   onDateChange: (date: string) => void;
   value: string | null;
   onChange: (startsAt: string) => void;
+  /** Leaves out free times that the user is about to take. */
+  isOffered?: (time: string) => boolean;
 }
 
 /** Picks a day and one of its free times. */
@@ -29,13 +32,20 @@ export function FreeTimePicker({
   onDateChange,
   value,
   onChange,
+  isOffered = () => true,
 }: Readonly<FreeTimePickerProps>) {
   const { timeZone } = useSchedulingOrg();
-  const { data, isLoading } = useFreeTimes(
+  const {
+    data: free,
+    isLoading,
+    isError,
+    refetch,
+  } = useFreeTimes(
     { ...target, from: date, to: toDateInput(addDays(parseISO(date), LOOKAHEAD_DAYS)) },
     Boolean((target.serviceId || target.appointmentId) && date),
   );
 
+  const data = free?.filter(isOffered);
   const times = (data ?? []).filter((time) => isoToDateInput(time, timeZone) === date);
   const nextDay = data?.[0] ? isoToDateInput(data[0], timeZone) : null;
   const selected = value ? new Date(value).getTime() : null;
@@ -56,6 +66,9 @@ export function FreeTimePicker({
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">{m.scheduling_free_times()}</p>
         {isLoading ? <Skeleton className="h-20 w-full" /> : null}
+        {isError ? (
+          <LoadError message={m.booking_load_error()} onRetry={() => void refetch()} />
+        ) : null}
         {data && isSelectedToday && !isSelectedFree ? (
           <p className="text-sm text-warning-muted-foreground">{m.scheduling_time_not_free()}</p>
         ) : null}

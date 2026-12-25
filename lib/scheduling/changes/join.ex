@@ -12,6 +12,7 @@ defmodule Scheduling.Changes.Join do
   alias Scheduling.Listener
   alias Scheduling.Rules
   alias Scheduling.Scope
+  alias Scheduling.Sessions
 
   @impl true
   def change(changeset, opts, context) do
@@ -74,6 +75,9 @@ defmodule Scheduling.Changes.Join do
 
       appointment.places == 1 or
           not Rules.within?(appointment.starts_at, Rules.client_window(scope, service)) ->
+        {:error, Error.exception(code: :not_offered)}
+
+      Sessions.going_ahead([appointment], scope) == [] ->
         {:error, Error.exception(code: :not_offered)}
 
       true ->

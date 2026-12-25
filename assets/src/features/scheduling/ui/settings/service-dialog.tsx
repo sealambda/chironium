@@ -66,6 +66,10 @@ export function ServiceDialog({ service, schedules, onClose }: Readonly<ServiceD
     }))
     .filter(({ options }) => options.length > 0);
 
+  const hasStaff = schedules.some(
+    ({ id, kind, bookable }) => kind === "STAFF" && bookable && form.scheduleIds.includes(id),
+  );
+
   const numberFields = (fields: typeof SERVICE_NUMBERS) => (
     <div className="grid gap-4 sm:grid-cols-2">
       {fields.map(({ key, label, min, max }) => (
@@ -100,6 +104,7 @@ export function ServiceDialog({ service, schedules, onClose }: Readonly<ServiceD
           <FieldLabel htmlFor="service-name">{m.scheduling_service_name()}</FieldLabel>
           <Input
             id="service-name"
+            maxLength={100}
             value={form.name}
             placeholder={m.scheduling_service_name_placeholder()}
             onChange={(event) => update({ name: event.target.value })}
@@ -112,6 +117,11 @@ export function ServiceDialog({ service, schedules, onClose }: Readonly<ServiceD
             <p className="text-sm font-medium">{m.scheduling_service_provided_by()}</p>
             <p className="text-sm text-muted-foreground">{m.scheduling_service_needs_hint()}</p>
           </div>
+          {hasStaff ? null : (
+            <p className="text-sm text-warning-muted-foreground">
+              {m.scheduling_service_needs_staff()}
+            </p>
+          )}
           {groups.map(({ title, options }) => (
             <fieldset key={title} className="flex flex-col gap-2">
               <legend className="mb-1 text-xs text-muted-foreground uppercase">{title}</legend>

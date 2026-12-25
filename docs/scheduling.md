@@ -131,6 +131,12 @@ Smaller choices:
 - Moving "this and all later ones" shifts the later ones by the same number of local days and hours, or changes nothing if one doesn't fit.
 - A practitioner can't change "this and all later ones" when a colleague has one of the later ones.
 - Moving an appointment clears a no-show, because the client is expected again.
+- An appointment with a client marked as a no-show can't be cancelled until staff undo the mark, so the record isn't lost.
+- A service needs a practitioner. With only a room, it is not offered.
+- Clients can't join a session whose practitioner or room is gone, or that falls in a closure. Staff move or cancel it.
+- A client who corrects their details after a connection error keeps the same appointment, under the new details.
+- A contact who books online with the same name and email becomes a patient, without a second record.
+- Changing only the practitioner or room sends no email, because the emails only tell the time.
 - When a room is deleted and the service has no other, its appointments can move without one.
 - Emails about an online booking go to the address typed in the form, while the patient still has it.
 - The booking page's queries work only at the page's own address, which limits requests.

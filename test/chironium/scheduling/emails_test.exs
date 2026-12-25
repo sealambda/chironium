@@ -103,8 +103,11 @@ defmodule Chironium.Scheduling.EmailsTest do
 
     {:ok, appointment} = move(ctx, appointment, starts_at: starts_at, schedule: colleague)
     assert [_] = jobs(:reminder)
+    # The email only tells the time, which is the same.
+    assert jobs(:moved) == []
 
     {:ok, appointment} = move(ctx, appointment, starts_at: at(~T[12:00:00]))
+    assert [_] = jobs(:moved)
     {:ok, _} = move(ctx, appointment, starts_at: starts_at)
     current = DateTime.to_iso8601(starts_at)
     assert [_] = Enum.filter(jobs(:reminder), &(&1.args["params"]["starts_at"] == current))
@@ -149,6 +152,24 @@ defmodule Chironium.Scheduling.EmailsTest do
 
     assert :ok = deliver(jobs(:reminder))
     assert_email_sent(to: "old@example.com")
+  end
+
+  test "a corrected address gets its own confirmation", ctx do
+    wrong = %{
+      service_id: ctx.service.id,
+      starts_at: at(~T[10:00:00]),
+      request_id: Ash.UUID.generate(),
+      given_name: "Nora",
+      family_name: "Vidal",
+      email: "noar@example.com"
+    }
+
+    {:ok, _} = visit(ctx, :book, wrong)
+    forget_jobs()
+    {:ok, _} = visit(ctx, :book, %{wrong | email: "nora@example.com"})
+
+    assert :ok = deliver(jobs(:booked))
+    assert_email_sent(to: "nora@example.com")
   end
 
   test "cancelling emails the client, and drops the reminder and a late confirmation", ctx do

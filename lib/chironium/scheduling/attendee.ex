@@ -63,7 +63,8 @@ defmodule Chironium.Scheduling.Attendee do
              :cancel_online,
              :expect_again,
              :release,
-             :set_contact_email
+             :set_contact_email,
+             :transfer
            ]) do
       forbid_if always()
     end

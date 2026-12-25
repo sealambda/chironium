@@ -1,6 +1,7 @@
 defmodule Chironium.Scheduling.PublicBooking.Clients do
   @moduledoc """
-  Finds the patient a visitor means, or creates one.
+  Finds the patient a visitor means, or creates one. A contact who isn't a
+  patient yet becomes one.
 
   Both the name and the email must match, because families often share an email
   address. An existing patient's details are never changed.
@@ -8,6 +9,7 @@ defmodule Chironium.Scheduling.PublicBooking.Clients do
 
   require Ash.Query
 
+  alias Chironium.CRM.Person
   alias Chironium.Health.Patient
 
   def find_or_create(arguments, tenant) do
@@ -20,7 +22,8 @@ defmodule Chironium.Scheduling.PublicBooking.Clients do
 
     case find(given, family, email, opts) do
       nil -> create(given, family, email, arguments[:phone], opts)
-      patient -> {:ok, patient}
+      %Patient{} = patient -> {:ok, patient}
+      %Person{} = person -> create(Patient, :create, %{person_id: person.id}, opts)
     end
   end
 
@@ -33,19 +36,29 @@ defmodule Chironium.Scheduling.PublicBooking.Clients do
   defp find(given, family, email, opts) do
     name = String.downcase("#{given} #{family}")
 
-    Patient
-    |> Ash.Query.filter(
-      is_nil(person.archived_at) and person.name_search_key == ^name and
-        fragment(
-          "EXISTS (SELECT 1 FROM unnest(?) AS t WHERE t->>'system' = 'email' AND lower(t->>'value') = ?)",
-          person.telecom,
-          ^email
-        )
-    )
-    |> Ash.Query.sort(:id)
-    |> Ash.Query.limit(1)
-    |> Ash.read_one!(opts)
+    people =
+      Ash.Query.filter(
+        Person,
+        name_search_key == ^name and
+          fragment(
+            "EXISTS (SELECT 1 FROM unnest(?) AS t WHERE t->>'system' = 'email' AND lower(t->>'value') = ?)",
+            telecom,
+            ^email
+          )
+      )
+
+    # Of several with the same details, a patient comes before a mere contact.
+    case first(Ash.Query.filter(people, exists(patients, true)), opts) do
+      nil ->
+        first(people, opts)
+
+      person ->
+        person |> Ash.load!(:patients, opts) |> Map.fetch!(:patients) |> Enum.min_by(& &1.id)
+    end
   end
+
+  defp first(query, opts),
+    do: query |> Ash.Query.sort(:id) |> Ash.Query.limit(1) |> Ash.read_one!(opts)
 
   defp create(given, family, email, phone, opts) do
     person = %{
@@ -55,10 +68,11 @@ defmodule Chironium.Scheduling.PublicBooking.Clients do
           if(phone in [nil, ""], do: [], else: [%{system: :phone, value: phone, use: :mobile}])
     }
 
-    Patient
-    |> Ash.Changeset.for_create(:create_patient_with_person, %{person: person}, opts)
-    |> Ash.create()
+    create(Patient, :create_patient_with_person, %{person: person}, opts)
   end
+
+  defp create(resource, action, params, opts),
+    do: resource |> Ash.Changeset.for_create(action, params, opts) |> Ash.create()
 
   defp squish(text), do: text |> String.split() |> Enum.join(" ")
 end

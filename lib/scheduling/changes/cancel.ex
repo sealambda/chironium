@@ -8,6 +8,7 @@ defmodule Scheduling.Changes.Cancel do
 
   alias Ash.Changeset
   alias Scheduling.Booking
+  alias Scheduling.Error
   alias Scheduling.Listener
   alias Scheduling.Scope
 
@@ -23,22 +24,31 @@ defmodule Scheduling.Changes.Cancel do
   defp check(changeset, scope) do
     version = Changeset.get_argument(changeset, :version)
 
-    case Booking.lock_open(scope, changeset.data.id, version) do
-      {:ok, appointment} ->
-        later? = Changeset.get_argument(changeset, :scope) == :later
-
-        changeset
-        |> Changeset.force_change_attributes(%{
-          status: :cancelled,
-          version: appointment.version + 1
-        })
-        |> Changeset.put_context(:scheduling, %{
-          later: if(later?, do: Booking.lock_later(scope, appointment), else: [])
-        })
-
-      {:error, error} ->
-        Changeset.add_error(changeset, error)
+    with {:ok, appointment} <- Booking.lock_open(scope, changeset.data.id, version),
+         later = later(changeset, scope, appointment),
+         :ok <- check_no_shows(scope, [appointment | later]) do
+      changeset
+      |> Changeset.force_change_attributes(%{
+        status: :cancelled,
+        version: appointment.version + 1
+      })
+      |> Changeset.put_context(:scheduling, %{later: later})
+    else
+      {:error, error} -> Changeset.add_error(changeset, error)
     end
+  end
+
+  defp later(changeset, scope, appointment) do
+    if Changeset.get_argument(changeset, :scope) == :later,
+      do: Booking.lock_later(scope, appointment),
+      else: []
+  end
+
+  # Cancelling would erase the record that a client didn't come.
+  defp check_no_shows(scope, appointments) do
+    if scope |> Booking.attendees(appointments) |> Enum.any?(&(&1.status == :no_show)),
+      do: {:error, Error.exception(code: :no_show)},
+      else: :ok
   end
 
   defp cancel(changeset, appointment, scope) do

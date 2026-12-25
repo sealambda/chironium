@@ -97,6 +97,8 @@ const OrphanedAppointmentsQuery = graphql(`
         startsAt
       }
       schedule {
+        kind
+        name
         practitioner {
           name {
             given
@@ -250,7 +252,12 @@ const PreviewSeriesQuery = graphql(`
 
 const SearchPersonsQuery = graphql(`
   query SearchPersonsToBook($search: String) {
-    listPersons(first: 20, search: $search, sort: [{ field: GIVEN_NAME_SORT_KEY, order: ASC }]) {
+    listPersons(
+      first: 20
+      search: $search
+      patientsOnly: true
+      sort: [{ field: GIVEN_NAME_SORT_KEY, order: ASC }]
+    ) {
       results {
         id
         name {
@@ -592,7 +599,7 @@ export async function fetchSeriesPreview(organizationId: string, variables: Seri
   return data.previewSeries;
 }
 
-/** Searches by name. People who are not patients yet are left out. */
+/** The first 20 patients whose name matches. */
 export async function searchPatients(
   organizationId: string,
   search: string,

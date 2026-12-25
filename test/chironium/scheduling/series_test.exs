@@ -120,6 +120,13 @@ defmodule Chironium.Scheduling.SeriesTest do
       assert {:ok, _} = book_series(ctx, ctx.service, Keyword.put(params, :starts_at, starts))
     end
 
+    test "refuses the same start twice instead of dropping one", ctx do
+      [first, second] = weekly(2)
+      params = [schedule: ctx.staff, client: ctx.patient, starts_at: [first, second, second]]
+      assert error_code(book_series(ctx, ctx.service, params)) == :taken
+      assert count(ctx, Appointment) == 0
+    end
+
     test "repeats a group session", ctx do
       yoga = service(ctx, [ctx.staff], %{places: 12})
       {:ok, series} = book_series(ctx, yoga, schedule: ctx.staff, starts_at: weekly(4))

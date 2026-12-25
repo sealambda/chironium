@@ -17,7 +17,8 @@ defmodule Chironium.Scheduling.BookingListener do
     if type in [:booked, :moved], do: add_to_care_teams(event)
 
     if not Map.get(event.shared, :skip_emails?, false) do
-      email_patients(event)
+      # The emails only tell the time, so without a new one there is nothing to say.
+      if event.new_time?, do: email_patients(event)
       if type in [:booked, :moved], do: schedule_reminders(event)
     end
 

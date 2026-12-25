@@ -218,6 +218,44 @@ defmodule ChironiumWeb.BookingTest do
       assert length(people(ctx)) == 3
     end
 
+    test "makes a patient of a contact with the same name and email", ctx do
+      contact =
+        create!(ctx, Person, :create, %{
+          name: [%{given: ["Nora"], family: "Vidal"}],
+          telecom: [%{system: :email, value: "nora@example.com", use: :home}]
+        })
+
+      for time <- [~T[10:00:00], ~T[12:00:00]],
+          do: assert({:ok, _} = visit(ctx, :book, visitor(ctx, %{starts_at: at(time)})))
+
+      assert [%{id: id}] = people(ctx)
+      assert id == contact.id
+      assert [%{person_id: ^id}] = all_patients(ctx)
+    end
+
+    test "details corrected after a lost response take over the same appointment", ctx do
+      wrong = visitor(ctx, %{email: "noar@example.com"})
+      assert {:ok, first} = visit(ctx, :book, wrong)
+      right = %{wrong | email: "nora@example.com"}
+      assert {:ok, ^first} = visit(ctx, :book, right)
+      assert {:ok, ^first} = visit(ctx, :book, right)
+
+      assert [appointment] = Ash.read!(Appointment, opts(ctx))
+      assert [attendee] = attendees(ctx, appointment)
+      assert attendee.contact_email == "nora@example.com"
+      patient = Ash.get!(Patient, attendee.patient_id, opts(ctx) ++ [load: :person])
+      assert [%{value: "nora@example.com"} | _] = patient.person.telecom
+    end
+
+    test "a service with only a room is not offered, and can't be booked", ctx do
+      massage = service(ctx, [room(ctx)], %{name: "Massage"})
+      assert {:ok, %{services: [%{name: "Consultation"}]}} = visit(ctx, :page, %{})
+
+      night = visitor(ctx, %{service_id: massage.id, starts_at: at(~T[03:00:00])})
+      assert {:error, _} = visit(ctx, :book, night)
+      assert count(ctx, Appointment) == 0
+    end
+
     test "never changes an existing patient, nor tells that they exist", ctx do
       patient(ctx, "nora@example.com", "Nora", "Vidal")
       [before] = people(ctx)
@@ -291,6 +329,50 @@ defmodule ChironiumWeb.BookingTest do
       assert {:ok, [%{places_left: 1}]} = visit(ctx, :sessions, %{service_id: ctx.yoga.id})
       assert {:ok, _} = visit(ctx, :book, place(ctx, %{given_name: "Pau"}))
       assert error_code(visit(ctx, :book, place(ctx, %{given_name: "Iris"}))) == :session_full
+    end
+
+    test "corrected details take over the same place", ctx do
+      wrong = place(ctx, %{email: "noar@example.com"})
+      assert {:ok, _} = visit(ctx, :book, wrong)
+      assert {:ok, _} = visit(ctx, :book, %{wrong | email: "nora@example.com"})
+      assert [%{contact_email: "nora@example.com"}] = attendees(ctx, ctx.session)
+    end
+
+    test "correcting details never reveals that this person has a place", ctx do
+      assert {:ok, expected} = visit(ctx, :book, place(ctx, %{}))
+      wrong = place(ctx, %{email: "noar@example.com"})
+      assert {:ok, _} = visit(ctx, :book, wrong)
+
+      right = %{wrong | email: "nora@example.com"}
+      assert {:ok, ^expected} = visit(ctx, :book, right)
+      assert {:ok, ^expected} = visit(ctx, :book, right)
+
+      assert [%{contact_email: "nora@example.com"}] =
+               attendees(ctx, ctx.session) |> Enum.reject(&(&1.status == :cancelled))
+    end
+
+    test "can't be joined when a closure was added, but can once it no longer overlaps", ctx do
+      close(ctx, at(~T[13:00:00]), at(~T[17:00:00]))
+      assert {:ok, [_]} = visit(ctx, :sessions, %{service_id: ctx.yoga.id})
+
+      close(ctx, at(~T[12:30:00]), at(~T[17:00:00]), ctx.staff)
+      assert {:ok, []} = visit(ctx, :sessions, %{service_id: ctx.yoga.id})
+      assert error_code(visit(ctx, :book, place(ctx, %{}))) == :not_offered
+      # Staff can still add someone.
+      assert {:ok, _} = add_client(ctx, ctx.session, patient(ctx))
+    end
+
+    test "can't be joined when the practitioner is gone, while a colleague's can", ctx do
+      colleague = staff(ctx, "Dr. Rossi")
+      yoga = service(ctx, [ctx.staff, colleague], %{name: "Yoga 2", places: 2})
+      gone = book!(ctx, yoga, schedule: ctx.staff, starts_at: at(~T[15:00:00]))
+      kept = book!(ctx, yoga, schedule: colleague, starts_at: at(~T[15:00:00]))
+      practitioner = Ash.get!(Chironium.Health.Practitioner, ctx.staff.practitioner_id, opts(ctx))
+      Ash.destroy!(practitioner, opts(ctx))
+
+      assert {:ok, [%{id: id}]} = visit(ctx, :sessions, %{service_id: yoga.id})
+      assert id == kept.id
+      assert error_code(visit(ctx, :book, place(ctx, %{session_id: gone.id}))) == :not_offered
     end
 
     test "joining twice never reveals that this person has a place", ctx do

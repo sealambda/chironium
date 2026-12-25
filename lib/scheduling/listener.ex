@@ -11,10 +11,11 @@ defmodule Scheduling.Listener do
     One announcement. A series, or a change to "this one and all later ones",
     is a single event with several `appointments`, whose `allocations` and
     their `schedule` are loaded. `attendees` are the clients it concerns, and
-    `shared` is the shared Ash context of the action.
+    `shared` is the shared Ash context of the action. `new_time?` is false when
+    only the staff member or room changed.
     """
     @enforce_keys [:type, :appointments, :attendees, :tenant]
-    defstruct [:type, :appointments, :attendees, :tenant, :actor, shared: %{}]
+    defstruct [:type, :appointments, :attendees, :tenant, :actor, shared: %{}, new_time?: true]
 
     @type t :: %__MODULE__{type: :booked | :moved | :cancelled}
   end
@@ -24,16 +25,18 @@ defmodule Scheduling.Listener do
   alias Scheduling.Scope
 
   @doc false
-  def announce(_type, [], _attendees, _scope), do: :ok
+  def announce(type, appointments, attendees, scope, opts \\ [])
+  def announce(_type, [], _attendees, _scope, _opts), do: :ok
 
-  def announce(type, appointments, attendees, %Scope{} = scope) do
+  def announce(type, appointments, attendees, %Scope{} = scope, opts) do
     scope.listener.handle_event(%Event{
       type: type,
       appointments: Ash.load!(appointments, [allocations: :schedule], Scope.opts(scope)),
       attendees: attendees,
       tenant: scope.tenant,
       actor: scope.actor,
-      shared: scope.shared
+      shared: scope.shared,
+      new_time?: Keyword.get(opts, :new_time?, true)
     })
   end
 end

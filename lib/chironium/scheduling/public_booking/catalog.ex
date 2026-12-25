@@ -26,10 +26,12 @@ defmodule Chironium.Scheduling.PublicBooking.Catalog do
     end
   end
 
-  @doc "Services clients can book, each with its `schedules` that are still available."
+  @doc "Services clients can book, each with its `schedules` that are still available. All have a practitioner."
   def services(scope) do
     Service
-    |> Ash.Query.filter(staff_only == false and exists(schedules, bookable == true))
+    |> Ash.Query.filter(
+      staff_only == false and exists(schedules, kind == :staff and bookable == true)
+    )
     |> Ash.Query.sort(:name)
     |> load_schedules()
     |> Ash.read!(Scheduling.Scope.opts(scope))

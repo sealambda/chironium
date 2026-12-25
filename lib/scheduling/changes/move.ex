@@ -110,7 +110,11 @@ defmodule Scheduling.Changes.Move do
       {:ok, appointments} ->
         attendees = scope |> Booking.attendees(appointments) |> Enum.map(&expect(&1, scope))
 
-        with :ok <- Listener.announce(:moved, appointments, attendees, scope), do: {:ok, moved}
+        new_time? = DateTime.compare(moved.starts_at, changeset.data.starts_at) != :eq
+
+        with :ok <-
+               Listener.announce(:moved, appointments, attendees, scope, new_time?: new_time?),
+             do: {:ok, moved}
 
       {:error, error} ->
         {:error, error}

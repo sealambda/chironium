@@ -173,6 +173,7 @@ export function BookAppointmentDialog({
             onIntervalChange={setIntervalWeeks}
             onOccurrencesChange={setOccurrences}
             target={{ serviceId, scheduleId, startsAt }}
+            minutes={service.setupMinutes + service.durationMinutes + service.cleanupMinutes}
             onSeriesChange={setSeries}
           />
         ) : null}

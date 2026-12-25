@@ -108,8 +108,8 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
            :ok <- check_rate(arguments.email, context),
            {:ok, patient} <- Clients.find_or_create(arguments, scope.tenant),
            opts = Scheduling.Scope.opts(scope),
-           {:ok, appointment} <- book(arguments, patient, opts),
-           :ok <- keep_email(appointment, patient, arguments.email, opts),
+           {:ok, appointment, attendee} <- book(arguments, patient, opts),
+           :ok <- keep_details(attendee, patient, arguments.email, opts),
            do: {:ok, confirmation(appointment, scope)}
     end
 
@@ -129,18 +129,20 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
                client_id: patient.id,
                request_id: arguments.request_id
              }),
-           do: Ash.get(Appointment, attendee.appointment_id, opts)
+           do: {:ok, Ash.get!(Appointment, attendee.appointment_id, opts), attendee}
     end
 
     defp book(%{service_id: service_id, starts_at: starts_at} = arguments, patient, opts)
          when is_binary(service_id) and not is_nil(starts_at) do
-      create(Appointment, :book_online, opts, %{
-        service_id: service_id,
-        schedule_id: arguments[:schedule_id],
-        starts_at: starts_at,
-        client_id: patient.id,
-        request_id: arguments.request_id
-      })
+      with {:ok, appointment} <-
+             create(Appointment, :book_online, opts, %{
+               service_id: service_id,
+               schedule_id: arguments[:schedule_id],
+               starts_at: starts_at,
+               client_id: patient.id,
+               request_id: arguments.request_id
+             }),
+           do: {:ok, appointment, only_attendee(appointment, opts)}
     end
 
     defp book(_arguments, _patient, _opts),
@@ -149,30 +151,42 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
     defp create(resource, action, opts, params),
       do: resource |> Ash.Changeset.for_create(action, params, opts) |> Ash.create()
 
-    # The page names the typed address, but a patient can have others.
-    defp keep_email(appointment, patient, email, opts) do
+    # A repeated request can arrive after the appointment was cancelled: then `nil`.
+    defp only_attendee(appointment, opts) do
       Attendee
-      |> Ash.Query.filter(
-        appointment_id == ^appointment.id and patient_id == ^patient.id and status != :cancelled
-      )
+      |> Ash.Query.filter(appointment_id == ^appointment.id and status != :cancelled)
       |> Ash.read_one!(opts)
-      |> case do
-        # A repeated request can arrive after the appointment was cancelled.
-        nil ->
-          :ok
-
-        attendee ->
-          attendee
-          |> Ash.Changeset.for_update(
-            :set_contact_email,
-            %{contact_email: String.trim(email)},
-            opts
-          )
-          |> Ash.update!()
-
-          :ok
-      end
     end
+
+    # After a lost response, the visitor may correct their details and send the same
+    # request again. The place they already have is then for the corrected client.
+    defp keep_details(
+           %{status: :booked, patient_id: id} = attendee,
+           %{id: patient_id},
+           email,
+           opts
+         )
+         when id != patient_id do
+      with {:ok, attendee} <- update(attendee, :transfer, %{client_id: patient_id}, opts),
+           do: keep_details(attendee, %{id: attendee.patient_id}, email, opts)
+    end
+
+    defp keep_details(%{status: :cancelled}, _patient, _email, _opts), do: :ok
+
+    defp keep_details(%{patient_id: id} = attendee, %{id: id}, email, opts),
+      do: keep_email(attendee, email, opts)
+
+    defp keep_details(_closed, _patient, _email, _opts), do: :ok
+
+    # The page names the typed address, but a patient can have others.
+    defp keep_email(attendee, email, opts) do
+      with {:ok, _attendee} <-
+             update(attendee, :set_contact_email, %{contact_email: String.trim(email)}, opts),
+           do: :ok
+    end
+
+    defp update(record, action, params, opts),
+      do: record |> Ash.Changeset.for_update(action, params, opts) |> Ash.update()
 
     defp confirmation(appointment, scope) do
       appointment =

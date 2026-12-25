@@ -62,6 +62,7 @@ export function ResourceDialog({
           <FieldLabel htmlFor="resource-name">{m.scheduling_resource_name()}</FieldLabel>
           <Input
             id="resource-name"
+            maxLength={100}
             value={name}
             placeholder={m.scheduling_resource_name_placeholder()}
             onChange={(event) => setName(event.target.value)}
