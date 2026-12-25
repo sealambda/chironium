@@ -29,6 +29,8 @@ interface FormDialogProps {
   contentClassName?: string;
   /** Called when the submit button is clicked. */
   onSubmit?: () => void | Promise<void>;
+  /** Names the action when "Save" is too vague. */
+  submitLabel?: string;
   /** Disables the submit button without implying a loading state. */
   submitDisabled?: boolean;
   /** Shows a loading spinner on the submit button and disables the footer. */
@@ -55,6 +57,7 @@ export function FormDialog({
   children,
   contentClassName,
   onSubmit,
+  submitLabel,
   submitDisabled = false,
   saving = false,
   onDelete,
@@ -91,7 +94,7 @@ export function FormDialog({
               loading={saving}
               disabled={saving || submitDisabled}
             >
-              {saving ? m.common_saving() : m.common_save()}
+              {saving ? m.common_saving() : (submitLabel ?? m.common_save())}
             </Button>
           ) : null}
         </DialogFooter>

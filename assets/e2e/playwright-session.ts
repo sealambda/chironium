@@ -105,3 +105,18 @@ export async function writeStorageState(
   await ctx.storageState({ path: params.outPath });
   await ctx.close();
 }
+
+/** Switches scheduling on, which only the server's operator can do. Returns the booking page's slug. */
+export async function devPlaywrightEnableScheduling(
+  request: APIRequestContext,
+  { baseURL, secret, name }: { baseURL: string; secret: string; name: string },
+): Promise<string> {
+  const response = await request.post(`${baseURL}/dev/playwright/scheduling`, {
+    headers: { "x-playwright-e2e-secret": secret },
+    data: { name },
+  });
+  if (!response.ok()) {
+    throw new Error(`Could not switch scheduling on for "${name}": ${await response.text()}`);
+  }
+  return ((await response.json()) as { slug: string }).slug;
+}

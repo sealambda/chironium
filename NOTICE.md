@@ -4,6 +4,8 @@ Chironium is copyright © 2026 Sealambda GmbH and the Chironium contributors, an
 
 This file covers third-party content that the AGPL does **not** cover: the clinical terminologies the source code refers to, and the obligations that come with them. Software dependencies fetched by `mix` and `pnpm` carry their own permissive licenses (MIT, Apache-2.0, BSD, ISC, MPL-2.0, OFL-1.1) and are listed in `mix.lock` and `pnpm-lock.yaml`.
 
+The scheduling library in `lib/scheduling` is an exception to the AGPL: it is licensed under the Apache License 2.0. See [its license](lib/scheduling/LICENSE).
+
 ## What is and is not in this repository
 
 Chironium's data model follows HL7 FHIR and identifies clinical concepts with codes from standard terminologies. The repository contains:

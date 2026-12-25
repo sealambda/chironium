@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+
+import type { SeriesOccurrence } from "@/features/scheduling/api/scheduling-api";
+
+import { seriesStarts } from "./series";
+import { isValidService, toServiceForm, toServiceInput } from "./service-form";
+import { areValidHours, copyMondayToWeekdays } from "./weekly-hours";
+
+const morning = (weekday: number) => ({ weekday, startsAt: "09:00", endsAt: "13:00" });
+
+describe("weekly hours", () => {
+  it("accepts two periods on a day, and refuses overlaps and reversed periods", () => {
+    const afternoon = { weekday: 1, startsAt: "13:00", endsAt: "18:00" };
+    expect(areValidHours([afternoon, morning(1)])).toBe(true);
+    expect(areValidHours([morning(1), { ...afternoon, startsAt: "12:00" }])).toBe(false);
+    expect(areValidHours([{ ...morning(1), endsAt: "09:00" }])).toBe(false);
+  });
+
+  it("copies Monday over the other weekdays and keeps the weekend", () => {
+    const other = { weekday: 3, startsAt: "15:00", endsAt: "16:00" };
+    expect(copyMondayToWeekdays([morning(1), other, morning(6)])).toEqual(
+      [1, 2, 3, 4, 5, 6].map(morning),
+    );
+  });
+});
+
+describe("service form", () => {
+  it("starts with the default booking rules", () => {
+    expect(toServiceInput({ ...toServiceForm(null), name: " Yoga " })).toMatchObject({
+      name: "Yoga",
+      places: 1,
+      minimumNoticeMinutes: 120,
+      cancellationNoticeMinutes: 1440,
+      horizonDays: 60,
+    });
+  });
+
+  it("refuses a missing name, numbers out of range, and half places", () => {
+    const form = { ...toServiceForm(null), name: "Yoga" };
+    expect(isValidService(form)).toBe(true);
+    expect(isValidService({ ...form, name: " " })).toBe(false);
+    expect(isValidService({ ...form, durationMinutes: "0" })).toBe(false);
+    expect(isValidService({ ...form, places: "1.5" })).toBe(false);
+    expect(isValidService({ ...form, minimumNoticeHours: "0.5" })).toBe(true);
+  });
+});
+
+it("books free and replaced dates of a series, and skips the rest", () => {
+  const occurrences = [
+    { date: "2026-01-12", startsAt: "a", status: "FREE" },
+    { date: "2026-01-19", startsAt: "b", status: "TAKEN" },
+    { date: "2026-01-26", startsAt: "c", status: "CLOSED" },
+  ] as SeriesOccurrence[];
+  expect(seriesStarts(occurrences, { "2026-01-26": "d" })).toEqual(["a", "d"]);
+});

@@ -36,6 +36,7 @@ import {
   memberRowHasActions,
   type SettingsMemberTableRow,
 } from "@/features/org/utils/settings-member-table-model";
+import { SchedulingSettings } from "@/features/scheduling/ui/settings/scheduling-settings";
 import * as m from "@/paraglide/messages";
 import { queryClient } from "@/shared/api/query-client";
 import { useCurrentUser } from "@/shared/session/use-current-user";
@@ -45,7 +46,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Loading } from "@/shared/ui/loading";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { patientsQueryKeys, practitionersBulkReassignQueryKey } from "@/shared/utils/query-keys";
+import {
+  patientsQueryKeys,
+  practitionersBulkReassignQueryKey,
+  schedulingQueryKey,
+} from "@/shared/utils/query-keys";
 import { cn } from "@/shared/utils/utils";
 
 export function SettingsPage() {
@@ -94,6 +99,8 @@ export function SettingsPage() {
       await queryClient.invalidateQueries({
         queryKey: practitionersBulkReassignQueryKey(selectedOrg.id),
       });
+      // Every practitioner has a schedule.
+      await queryClient.invalidateQueries({ queryKey: schedulingQueryKey(selectedOrg.id) });
     }
   };
 
@@ -321,6 +328,8 @@ export function SettingsPage() {
           )}
         </CardContent>
       </Card>
+
+      <SchedulingSettings organization={selectedOrg} canManage={canManageMembers} />
 
       {selectedOrg ? (
         <>

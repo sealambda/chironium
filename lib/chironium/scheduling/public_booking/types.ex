@@ -27,7 +27,11 @@ defmodule Chironium.Scheduling.PublicBooking.Types do
           horizon_days: [type: :integer, allow_nil?: false],
           cancellation_notice_minutes: [type: :integer, allow_nil?: false],
           group: [type: :boolean, allow_nil?: false],
-          practitioners: [type: {:array, Practitioner}, allow_nil?: false]
+          practitioners: [
+            type: {:array, Practitioner},
+            allow_nil?: false,
+            constraints: [nil_items?: false]
+          ]
         ]
       ]
 
@@ -42,7 +46,11 @@ defmodule Chironium.Scheduling.PublicBooking.Types do
         fields: [
           organization_name: [type: :string, allow_nil?: false],
           timezone: [type: :string, allow_nil?: false],
-          services: [type: {:array, Service}, allow_nil?: false]
+          services: [
+            type: {:array, Service},
+            allow_nil?: false,
+            constraints: [nil_items?: false]
+          ]
         ]
       ]
 

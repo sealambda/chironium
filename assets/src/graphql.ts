@@ -6,6 +6,7 @@ export const graphql = initGraphQLTada<{
   introspection: introspection;
   scalars: {
     Date: string;
+    Time: string;
     DateTime: string;
     Decimal: string;
     Json: Record<string, unknown>;

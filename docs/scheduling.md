@@ -1,6 +1,6 @@
 # Scheduling Module — Plan
 
-Status: proposed. Nothing here is built yet.
+Status: version 1 is built. The library is in `lib/scheduling`, and Chironium's side in `lib/chironium/scheduling` and `assets/src/features/scheduling`.
 
 A scheduling module that lets an organization run its appointments in Chironium: set working hours, book, move and cancel, without ever double-booking a person or a room.
 
@@ -39,7 +39,7 @@ Weekly hours and series use the organization's local time, so 18:00 stays 18:00 
 ## Booking Rules
 
 - **Back to back:** an appointment ending at 11:00 doesn't conflict with one starting at 11:00. Times are stored in UTC.
-- **Overlaps:** the database constraint ignores cancelled appointments. It needs the PostgreSQL extension `btree_gist`, which Chironium doesn't enable yet.
+- **Overlaps:** the database constraint ignores cancelled appointments. It needs the PostgreSQL extension `btree_gist`.
 - **All or nothing:** booking, moving and cancelling each happen in one transaction. If a move fails, the original appointment stays as it was.
 - **Repeated requests:** sending the same booking twice, for example with a double click, creates one appointment. A client can take only one place in a session.
 - **Simultaneous edits:** if two staff members change the same appointment, the second sees a warning instead of overwriting the first change.
@@ -114,6 +114,25 @@ The form asks for name, email and, optionally, phone number. If the name and ema
 The page extends the existing rate limiter, to slow down bots and email flooding.
 
 The screens reuse the existing components and add no calendar library. Demo organizations get sample appointments.
+
+## Decisions
+
+Product decisions:
+
+- **Reminder:** one email, 24 hours before. An appointment booked later than that only gets the confirmation.
+- **Permissions:** owners and admins do everything. Other practitioners book, move, cancel and mark arrivals on their own schedule only, and see colleagues as "Busy". Only owners and admins change services, rooms, hours and closures.
+- **Limits for staff:** staff skip the minimum notice, the cancellation deadline and the booking horizon. They stay inside working hours and outside closures. Nobody can double-book.
+- **Defaults:** a new service needs 2 hours of notice and can be cancelled until 24 hours before. "Anyone available" picks the free practitioner with the fewest appointments that day. An appointment is fulfilled once a client is marked arrived. The booking page and its emails use the organization's language.
+
+Smaller choices:
+
+- A room or piece of equipment without weekly hours is always open. A practitioner without hours is never bookable.
+- Setup and cleanup must also fit inside the working hours.
+- Moving "this and all later ones" shifts the later ones by the same number of local days and hours, or changes nothing if one doesn't fit.
+- A client who books a session again gets the place they already have. The answer never reveals who is a patient.
+- Online clients match an existing patient only when both name and email match, ignoring case.
+- A cancel link has no expiry of its own. The cancellation deadline limits it.
+- Online booking allows 10 attempts per minute per IP address and 10 per hour per email address.
 
 ## Build Order
 

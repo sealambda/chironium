@@ -114,6 +114,21 @@ defmodule ChironiumWeb.PlaywrightE2EController do
     end
   end
 
+  # Only the server's operator can switch scheduling on, so there is no screen for it.
+  def enable_scheduling(conn, params) do
+    if secret_ok?(conn) do
+      organization =
+        Chironium.Accounts.Organization
+        |> Ash.Query.filter(name == ^params["name"])
+        |> Ash.read_one!(authorize?: false)
+
+      {:ok, organization} = Chironium.Scheduling.Switch.set(to_string(organization.slug), true)
+      json(conn, %{slug: organization.slug})
+    else
+      forbidden(conn)
+    end
+  end
+
   @impl AshAuthentication.Phoenix.Controller
   def sign_out(conn, _params) do
     conn

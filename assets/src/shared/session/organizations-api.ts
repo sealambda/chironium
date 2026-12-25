@@ -10,6 +10,7 @@ const ListOrganizationsQuery = graphql(`
         slug
         timezone
         ownerId
+        schedulingEnabled
         organizationUsers {
           userId
           role
