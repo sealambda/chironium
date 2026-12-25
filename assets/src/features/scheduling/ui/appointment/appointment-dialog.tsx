@@ -28,7 +28,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Loading } from "@/shared/ui/loading";
-import { formatZoned } from "@/shared/utils/zoned-format";
+import { formatStart, formatZoned } from "@/shared/utils/zoned-format";
 
 import { AttendeeRow } from "./attendee-row";
 import { MoveAppointmentForm } from "./move-appointment-form";
@@ -67,7 +67,7 @@ export function AppointmentDialog({
           <DialogTitle>{appointment?.service.name ?? m.scheduling_appointment()}</DialogTitle>
           {appointment ? (
             <DialogDescription>
-              {formatZoned(appointment.startsAt, "EEEE d MMMM yyyy, HH:mm", timeZone)}–
+              {formatStart(appointment.startsAt, timeZone)}–
               {formatZoned(appointment.endsAt, "HH:mm", timeZone)}
               {" · "}
               {schedules?.map(scheduleName).join(", ")}

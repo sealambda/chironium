@@ -13,7 +13,7 @@ import { PortalMessage } from "@/portal/ui/portal-message";
 import { PortalShell } from "@/portal/ui/portal-shell";
 import { Button } from "@/shared/ui/button";
 import { Loading } from "@/shared/ui/loading";
-import { formatZoned } from "@/shared/utils/zoned-format";
+import { formatStart } from "@/shared/utils/zoned-format";
 
 /** Service → practitioner → time → contact details → confirmed. */
 export function BookingApp({ organization }: Readonly<{ organization: string }>) {
@@ -98,7 +98,7 @@ function BookingFlow({
       {service && scheduleId !== undefined ? (
         <StepCard
           title={m.booking_time()}
-          summary={time ? formatZoned(time.startsAt, "EEEE d MMMM yyyy, HH:mm", timezone) : null}
+          summary={time ? formatStart(time.startsAt, timezone) : null}
           onChange={() => flow.pickTime(null)}
         >
           <TimeStep

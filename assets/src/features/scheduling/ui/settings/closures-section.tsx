@@ -12,6 +12,7 @@ import {
   useSchedulingAction,
   useSchedulingOrg,
 } from "@/features/scheduling/hooks/use-scheduling";
+import { closurePeriod } from "@/features/scheduling/model/closure-period";
 import { byName, scheduleName } from "@/features/scheduling/model/schedules";
 import { ActionError } from "@/features/scheduling/ui/action-error";
 import { OptionSelect } from "@/features/scheduling/ui/option-select";
@@ -28,7 +29,6 @@ import {
   toDateTimeStart,
   todayDateInput,
 } from "@/shared/utils/date-time-input";
-import { formatZoned } from "@/shared/utils/zoned-format";
 
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
 import { SettingsRow, SettingsSection } from "./settings-section";
@@ -45,8 +45,6 @@ export function ClosuresSection({ schedules }: Readonly<{ schedules: Schedule[] 
     const schedule = schedules.find(({ id }) => id === closure.scheduleId);
     return schedule ? scheduleName(schedule) : m.scheduling_closure_everyone();
   };
-  const period = ({ startsAt, endsAt }: Closure) =>
-    `${formatZoned(startsAt, "d MMM yyyy, HH:mm", timeZone)} – ${formatZoned(endsAt, "d MMM yyyy, HH:mm", timeZone)}`;
 
   return (
     <>
@@ -62,7 +60,7 @@ export function ClosuresSection({ schedules }: Readonly<{ schedules: Schedule[] 
           <SettingsRow
             key={closure.id}
             title={[nameOf(closure), closure.reason].filter(Boolean).join(" · ")}
-            detail={period(closure)}
+            detail={closurePeriod(closure, timeZone)}
           >
             <Button size="sm" variant="ghost" onClick={() => setDeleting(closure)}>
               {m.common_delete()}
@@ -73,7 +71,7 @@ export function ClosuresSection({ schedules }: Readonly<{ schedules: Schedule[] 
       {isAdding ? <ClosureDialog schedules={schedules} onClose={() => setIsAdding(false)} /> : null}
       {deleting ? (
         <ConfirmDeleteDialog
-          name={deleting.reason ?? nameOf(deleting)}
+          name={deleting.reason ?? closurePeriod(deleting, timeZone)}
           description={m.scheduling_closure_delete_desc()}
           onDelete={(organizationId) => deleteClosure(organizationId, deleting.id)}
           onClose={() => setDeleting(null)}

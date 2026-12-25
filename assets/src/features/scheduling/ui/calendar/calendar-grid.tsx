@@ -40,12 +40,12 @@ export function CalendarGrid({
   onOpen,
 }: Readonly<CalendarGridProps>) {
   const hours = visibleHours(
-    columns.flatMap(({ date, schedule }) => [
-      ...openBlocks({ date, schedule, closures, timeZone }),
-      ...entriesOn({ date, schedule, entries, timeZone }).map((entry) =>
+    columns.flatMap(({ date, schedule }) => openBlocks({ date, schedule, closures, timeZone })),
+    columns.flatMap(({ date, schedule }) =>
+      entriesOn({ date, schedule, entries, timeZone }).map((entry) =>
         blockOn(date, entry, timeZone),
       ),
-    ]),
+    ),
   );
   const rows = Array.from({ length: hours.to - hours.from }, (_, index) => hours.from + index);
   const first = hours.from * 60;

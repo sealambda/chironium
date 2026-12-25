@@ -4,7 +4,7 @@ import type { BookingService, Confirmation } from "@/booking/api/booking-api";
 import * as m from "@/paraglide/messages";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
-import { formatZoned } from "@/shared/utils/zoned-format";
+import { formatStart } from "@/shared/utils/zoned-format";
 
 interface ConfirmedProps {
   confirmation: Confirmation;
@@ -33,7 +33,7 @@ export function Confirmed({
         <CalendarCheck className="size-10 text-success" aria-hidden />
         <h1 className="text-xl font-semibold">{m.booking_confirmed_title()}</h1>
         <p className="font-medium" data-testid="booking-confirmed-time">
-          {formatZoned(confirmation.startsAt, "EEEE d MMMM yyyy, HH:mm", timeZone)}
+          {formatStart(confirmation.startsAt, timeZone)}
         </p>
         <p className="text-muted-foreground">
           {[service.name, confirmation.practitionerName].filter(Boolean).join(" · ")}

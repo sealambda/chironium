@@ -118,6 +118,12 @@ it("ignores always-open rooms when choosing the hours to show", () => {
   ).toEqual({ from: 9, to: 19 });
 });
 
+it("keeps the default hours of an always-open room that has a booking", () => {
+  const open = [{ start: 0, end: 1440 }];
+  expect(visibleHours(open, [{ start: 600, end: 660 }])).toEqual({ from: 8, to: 18 });
+  expect(visibleHours(open, [{ start: 1140, end: 1200 }])).toEqual({ from: 8, to: 20 });
+});
+
 it("keeps the wall-clock time across the change to summer time", () => {
   expect(instantAt("2026-03-28", 600, timeZone)).toBe("2026-03-28T09:00:00.000Z");
   expect(instantAt("2026-03-30", 600, timeZone)).toBe("2026-03-30T08:00:00.000Z");

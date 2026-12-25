@@ -55,17 +55,20 @@ export function DayAgenda({
           );
         }
 
-        const now = Date.now();
-        const isPast =
-          end < DAY_MINUTES && new Date(instantAt(date, end, timeZone)).getTime() < now;
+        // "24:00" is not a time on this date, so a whole day counts until its last minute.
+        const lastMinute = instantAt(date, Math.min(end, DAY_MINUTES - 1), timeZone);
+        const isPast = new Date(lastMinute).getTime() < Date.now();
+        const period = start === 0 && end === DAY_MINUTES ? m.scheduling_closure_all_day() : range;
         const startsAt = instantAt(date, start, timeZone);
         return (
           <li
             key={`free-${start}`}
             className="flex items-center gap-3 rounded-xl border border-dashed px-4 py-2"
           >
-            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{range}</span>
-            <span className="text-sm text-muted-foreground">{m.scheduling_free()}</span>
+            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{period}</span>
+            <span className="text-sm text-muted-foreground">
+              {isPast ? m.scheduling_free_past() : m.scheduling_free()}
+            </span>
             {schedule.manageable && !isPast ? (
               <Button
                 size="sm"

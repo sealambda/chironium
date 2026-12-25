@@ -77,8 +77,11 @@ export function WeeklyHoursDialog({
           const windows = hoursOn(hours, weekday);
           return (
             <li key={weekday} className="flex flex-wrap items-start gap-3 py-2">
-              <span className="w-24 pt-2 text-sm font-medium capitalize">{day}</span>
-              <div className="flex flex-1 flex-col gap-2">
+              <span className="flex-1 pt-2 text-sm font-medium capitalize sm:w-24 sm:flex-none">
+                {day}
+              </span>
+              {/* On phones the periods get their own row, so the times fit. */}
+              <div className="order-last flex basis-full flex-col gap-2 sm:order-none sm:flex-1 sm:basis-0">
                 {windows.length === 0 ? (
                   <span className="pt-2 text-sm text-muted-foreground">
                     {m.scheduling_closed()}
@@ -89,6 +92,7 @@ export function WeeklyHoursDialog({
                   <div key={index} className="flex items-center gap-2">
                     <Input
                       type="time"
+                      className="px-2"
                       aria-label={m.scheduling_opens({ day })}
                       value={window.startsAt}
                       onChange={(event) => change(window, { startsAt: event.target.value })}
@@ -96,6 +100,7 @@ export function WeeklyHoursDialog({
                     <span aria-hidden>–</span>
                     <Input
                       type="time"
+                      className="px-2"
                       aria-label={m.scheduling_closes({ day })}
                       value={window.endsAt}
                       onChange={(event) => change(window, { endsAt: event.target.value })}

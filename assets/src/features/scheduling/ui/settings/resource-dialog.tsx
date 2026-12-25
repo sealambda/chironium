@@ -6,6 +6,7 @@ import {
   type Schedule,
 } from "@/features/scheduling/api/scheduling-api";
 import { useSchedulingAction } from "@/features/scheduling/hooks/use-scheduling";
+import { scheduleName } from "@/features/scheduling/model/schedules";
 import { ActionError } from "@/features/scheduling/ui/action-error";
 import * as m from "@/paraglide/messages";
 import { Field, FieldGroup, FieldLabel } from "@/shared/ui/field";
@@ -41,7 +42,11 @@ export function ResourceDialog({
     <FormDialog
       open={true}
       onOpenChange={(open) => !open && onClose()}
-      title={resource ? m.scheduling_rename() : m.scheduling_resource_add()}
+      title={
+        resource
+          ? m.scheduling_rename_title({ name: scheduleName(resource) })
+          : m.scheduling_resource_add()
+      }
       onSubmit={save}
       submitDisabled={name.trim() === ""}
       saving={busy}

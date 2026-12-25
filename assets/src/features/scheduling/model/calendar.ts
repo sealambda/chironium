@@ -115,15 +115,15 @@ export function slots(blocks: Block[]): Block[] {
   });
 }
 
-/** The hours a calendar must show for these blocks. Always-open rooms don't stretch it. */
-export function visibleHours(blocks: Block[]): { from: number; to: number } {
-  const relevant = blocks.filter((block) => block.end - block.start < DAY_MINUTES);
-  if (relevant.length === 0) {
-    return DEFAULT_HOURS;
-  }
+/** The hours a calendar must show. Always-open rooms get the default hours, unless others are set. */
+export function visibleHours(open: Block[], taken: Block[] = []): { from: number; to: number } {
+  const limited = open.filter((block) => block.end - block.start < DAY_MINUTES);
+  const base =
+    limited.length > 0 ? limited : [{ start: DEFAULT_HOURS.from * 60, end: DEFAULT_HOURS.to * 60 }];
+  const shown = [...base, ...taken];
   return {
-    from: Math.floor(Math.min(...relevant.map((block) => block.start)) / 60),
-    to: Math.ceil(Math.max(...relevant.map((block) => block.end)) / 60),
+    from: Math.floor(Math.min(...shown.map((block) => block.start)) / 60),
+    to: Math.ceil(Math.max(...shown.map((block) => block.end)) / 60),
   };
 }
 

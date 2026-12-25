@@ -183,7 +183,9 @@ function ScheduleView({ setup }: Readonly<{ setup: SchedulingSetup }>) {
         <>
           <CalendarGrid columns={columns} {...calendar} />
           <DayAgenda schedule={selected} date={date} {...calendar} />
-          <p className="hidden text-sm text-muted-foreground lg:block">{m.scheduling_hint()}</p>
+          {columns.some(({ schedule }) => schedule.manageable) ? (
+            <p className="hidden text-sm text-muted-foreground lg:block">{m.scheduling_hint()}</p>
+          ) : null}
         </>
       ) : (
         <EmptyState icon={CalendarDays} title={m.scheduling_no_rooms()} />

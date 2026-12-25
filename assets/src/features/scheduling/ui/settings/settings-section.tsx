@@ -60,7 +60,7 @@ export function SettingsRow({ title, detail, children }: Readonly<SettingsRowPro
         <p className="font-medium">{title}</p>
         <p className="text-sm text-muted-foreground">{detail}</p>
       </div>
-      <div className="flex gap-1">{children}</div>
+      <div className="flex flex-wrap gap-1">{children}</div>
     </li>
   );
 }
