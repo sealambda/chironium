@@ -16,6 +16,9 @@ export type ServiceForm = Record<NumberKey, string> & {
   name: string;
   staffOnly: boolean;
   scheduleIds: string[];
+  online: boolean;
+  /** By schedule. Kept for practitioners who are not chosen now, whose appointments may need them. */
+  videoLinks: Record<string, string>;
 };
 
 interface NumberField {
@@ -58,7 +61,26 @@ export function toServiceForm(service: Service | null): ServiceForm {
     cancellationNoticeHours: String((service?.cancellationNoticeMinutes ?? 1440) / 60),
     staffOnly: service?.staffOnly ?? false,
     scheduleIds: service?.schedules.map((schedule) => schedule.id) ?? [],
+    online: service?.online ?? false,
+    videoLinks: Object.fromEntries(
+      service?.videoLinks.map(({ scheduleId, url }) => [scheduleId, url]) ?? [],
+    ),
   };
+}
+
+// The server has the same rule, in `lib/chironium/scheduling/video_link.ex`.
+const VIDEO_LINK = /^https:\/\/[^\s/?#@]+\.[^\s/?#@]+([/?#]\S*)?$/i;
+
+export const isVideoLink = (link = "") => VIDEO_LINK.test(link.trim());
+
+/** Whether clients of an online service can join, whoever of `staffIds` they get. */
+export function hasVideoLinks(
+  { online, scheduleIds, videoLinks }: ServiceForm,
+  staffIds: string[],
+) {
+  return (
+    !online || staffIds.every((id) => !scheduleIds.includes(id) || isVideoLink(videoLinks[id]))
+  );
 }
 
 export function isValidService(form: ServiceForm): boolean {
@@ -89,5 +111,9 @@ export function toServiceInput(form: ServiceForm): ServiceInput {
     cancellationNoticeMinutes: Math.round(Number(form.cancellationNoticeHours) * 60),
     staffOnly: form.staffOnly,
     scheduleIds: form.scheduleIds,
+    online: form.online,
+    videoLinks: Object.entries(form.videoLinks)
+      .filter(([, url]) => isVideoLink(url))
+      .map(([scheduleId, url]) => ({ scheduleId, url: url.trim() })),
   };
 }

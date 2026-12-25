@@ -135,6 +135,7 @@ defmodule ChironiumWeb.Router do
     get "/book/:slug", BookingController, :show
     get "/booking/cancel", BookingController, :confirm_cancel
     post "/booking/cancel", BookingController, :cancel
+    get "/booking/join", BookingController, :join
   end
 
   pipeline :require_authenticated_user do

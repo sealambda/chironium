@@ -55,6 +55,13 @@ defmodule Chironium.SchedulingFixtures do
     create!(ctx, Service, :create, params)
   end
 
+  @doc "An online service, with a video room for each practitioner in `links`."
+  def online_service(ctx, links, params \\ %{}) do
+    video_links = for {schedule, url} <- links, do: %{schedule_id: schedule.id, url: url}
+    params = Map.merge(%{online: true, video_links: video_links}, params)
+    service(ctx, Enum.map(links, &elem(&1, 0)), params)
+  end
+
   def close(ctx, from, to, schedule \\ nil) do
     create!(ctx, Closure, :create, %{
       starts_at: from,

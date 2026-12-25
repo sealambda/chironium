@@ -5,6 +5,8 @@ defmodule Scheduling.Service do
       use Scheduling.Service,
         schedule: MyApp.Schedule,
         service_schedule: MyApp.ServiceSchedule
+
+  Pass `accept` with the names of the application's own fields that can be edited.
   """
 
   defmacro __using__(opts) do
@@ -12,7 +14,7 @@ defmodule Scheduling.Service do
       actions do
         create :create do
           primary? true
-          accept Scheduling.Service.fields()
+          accept Scheduling.Service.fields() ++ unquote(opts[:accept] || [])
           argument :schedule_ids, {:array, :uuid}, default: []
           change manage_relationship(:schedule_ids, :schedules, type: :append_and_remove)
         end
@@ -20,7 +22,7 @@ defmodule Scheduling.Service do
         update :update do
           primary? true
           require_atomic? false
-          accept Scheduling.Service.fields()
+          accept Scheduling.Service.fields() ++ unquote(opts[:accept] || [])
 
           argument :schedule_ids, {:array, :uuid} do
             description "Replaces the schedules that can provide the service. Leave out to keep them."

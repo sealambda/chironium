@@ -80,7 +80,10 @@ function BookingFlow({
             >
               <span>{option.name}</span>
               <span className="text-muted-foreground">
-                {m.scheduling_minutes({ count: option.durationMinutes })}
+                {[
+                  m.scheduling_minutes({ count: option.durationMinutes }),
+                  ...(option.online ? [m.scheduling_online()] : []),
+                ].join(" · ")}
               </span>
             </Button>
           ))}

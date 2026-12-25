@@ -15,6 +15,7 @@ A scheduling module that lets an organization run its appointments in Chironium:
 7. **Online booking page:** clients book without signing in, and cancel from a private link in their email. The link opens a page with a confirm button, because email scanners open links automatically.
 8. **Rules per service:** minimum notice, cancellation deadline, and "staff can book only".
 9. **Emails:** confirmation, change, cancellation and reminder. Booking a series sends one confirmation listing all its dates. They leave out sensitive details, such as the service name.
+10. **Online services:** instead of in person, a service can take place by video call. Each practitioner has their own link per service, and clients join with a button in their emails.
 
 ## Entities
 
@@ -137,6 +138,9 @@ Smaller choices:
 - A client who corrects their details after a connection error keeps the same appointment, under the new details. If it was cancelled meanwhile, the page says so and offers other times.
 - A contact who books online with the same name and email becomes a patient, without a second record.
 - Changing only the practitioner or room sends no email, because the emails only tell the time.
+- An online service needs a video link for each of its practitioners, and no room. All clients of a practitioner use the same link, so the settings ask for a waiting room.
+- The join button goes through Chironium, which opens the room of whoever has the appointment at that moment. An email sent earlier stays right when the practitioner or their link changes. It works until an hour after the end, and not after a cancellation.
+- Practitioners removed from an online service keep their link for the appointments they still have.
 - When a room is deleted and the service has no other, its appointments can move without one.
 - Emails about an online booking go to the address typed in the form, while the patient still has it.
 - The booking page's queries work only at the page's own address, which limits requests.

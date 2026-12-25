@@ -131,82 +131,87 @@ msgstr ""
 msgid "Your Chironium sign-in link"
 msgstr ""
 
-#: lib/chironium_web/emails/appointment_email.ex:105
-#: lib/chironium_web/emails/appointment_email.ex:121
+#: lib/chironium_web/emails/appointment_email.ex:110
+#: lib/chironium_web/emails/appointment_email.ex:126
 #, elixir-autogen, elixir-format
 msgid "%{organization} expects you at:"
 msgstr ""
 
-#: lib/chironium_web/emails/appointment_email.ex:108
+#: lib/chironium_web/emails/appointment_email.ex:113
 #, elixir-autogen, elixir-format
 msgid "%{organization} now expects you at:"
 msgstr ""
 
-#: lib/chironium_web/emails/appointment_email.ex:32
+#: lib/chironium_web/emails/appointment_email.ex:37
 #, elixir-autogen, elixir-format
 msgid "Cancel this appointment"
 msgstr ""
 
-#: lib/chironium_web/emails/appointment_email.ex:57
+#: lib/chironium_web/emails/appointment_email.ex:62
 #, elixir-autogen, elixir-format
 msgid "New time for your appointment at %{organization}"
 msgid_plural "New times for %{count} appointments at %{organization}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/chironium_web/emails/appointment_email.ex:77
+#: lib/chironium_web/emails/appointment_email.ex:82
 #, elixir-autogen, elixir-format
 msgid "Reminder: your appointment at %{organization}"
 msgstr ""
 
-#: lib/chironium_web/emails/appointment_email.ex:39
-#, elixir-autogen, elixir-format
-msgid "The cancel link is private. Don't forward this email."
-msgstr ""
-
-#: lib/chironium_web/emails/appointment_email.ex:112
+#: lib/chironium_web/emails/appointment_email.ex:117
 #, elixir-autogen, elixir-format
 msgid "This appointment at %{organization} will not take place:"
 msgid_plural "These appointments at %{organization} will not take place:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/chironium_web/emails/appointment_email.ex:47
+#: lib/chironium_web/emails/appointment_email.ex:52
 #, elixir-autogen, elixir-format
 msgid "Your appointment at %{organization}"
 msgid_plural "Your %{count} appointments at %{organization}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/chironium_web/emails/appointment_email.ex:67
+#: lib/chironium_web/emails/appointment_email.ex:72
 #, elixir-autogen, elixir-format
 msgid "Your appointment at %{organization} is cancelled"
 msgid_plural "%{count} appointments at %{organization} are cancelled"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/chironium_web/emails/appointment_email.ex:86
+#: lib/chironium_web/emails/appointment_email.ex:91
 #, elixir-autogen, elixir-format
 msgid "Your appointment has a new time"
 msgid_plural "Your appointments have new times"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/chironium_web/emails/appointment_email.ex:82
+#: lib/chironium_web/emails/appointment_email.ex:87
 #, elixir-autogen, elixir-format
 msgid "Your appointment is booked"
 msgid_plural "Your appointments are booked"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/chironium_web/emails/appointment_email.ex:95
+#: lib/chironium_web/emails/appointment_email.ex:100
 #, elixir-autogen, elixir-format
 msgid "Your appointment is cancelled"
 msgid_plural "Your appointments are cancelled"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/chironium_web/emails/appointment_email.ex:102
+#: lib/chironium_web/emails/appointment_email.ex:107
 #, elixir-autogen, elixir-format
 msgid "Your appointment is coming up"
+msgstr ""
+
+#: lib/chironium_web/emails/appointment_email.ex:32
+#, elixir-autogen, elixir-format
+msgid "Join online"
+msgstr ""
+
+#: lib/chironium_web/emails/appointment_email.ex:44
+#, elixir-autogen, elixir-format
+msgid "The links are private. Don't forward this email."
 msgstr ""

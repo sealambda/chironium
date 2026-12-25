@@ -17,6 +17,7 @@ const BookingPageQuery = graphql(`
         horizonDays
         cancellationNoticeMinutes
         group
+        online
         practitioners {
           scheduleId
           name
@@ -28,7 +29,7 @@ const BookingPageQuery = graphql(`
 
 export const BookingPageDocument = graphql.persisted<typeof BookingPageQuery>(
   // biome-ignore lint/security/noSecrets: A document hash, not a secret.
-  "sha256:ab9d8b12c0f5ef1b6747aba07c4808db384eee640cb6739c6f038f99b5336237",
+  "sha256:4f8d503304b9dbe397cedf79cf9b4c2e3022b376c8f4ec021f26d94d19688650",
 );
 
 const BookingFreeTimesQuery = graphql(`

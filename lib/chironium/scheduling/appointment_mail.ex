@@ -13,6 +13,7 @@ defmodule Chironium.Scheduling.AppointmentMail do
   alias Chironium.Mailer.Renderer
   alias Chironium.Scheduling.Attendee
   alias Chironium.Scheduling.CancelLink
+  alias Chironium.Scheduling.JoinLink
   alias Chironium.Scheduling.Switch
   alias ChironiumWeb.AppointmentTime
   alias ChironiumWeb.Emails.AppointmentEmail
@@ -37,7 +38,7 @@ defmodule Chironium.Scheduling.AppointmentMail do
   defp attendees(kind, ids, tenant, params) do
     Attendee
     |> Ash.Query.filter(id in ^ids)
-    |> Ash.Query.load(:appointment)
+    |> Ash.Query.load(appointment: :video_url)
     |> Ash.read!(tenant: tenant, authorize?: false)
     |> Enum.filter(&current?(kind, &1, params))
     |> Enum.sort_by(& &1.appointment.starts_at, DateTime)
@@ -63,7 +64,8 @@ defmodule Chironium.Scheduling.AppointmentMail do
       Enum.map(attendees, fn attendee ->
         %{
           time: AppointmentTime.format(attendee.appointment.starts_at, organization),
-          cancel_url: if(kind != :cancelled, do: CancelLink.url(attendee.id, tenant))
+          cancel_url: if(kind != :cancelled, do: CancelLink.url(attendee.id, tenant)),
+          join_url: if(attendee.appointment.video_url, do: JoinLink.url(attendee.id, tenant))
         }
       end)
 

@@ -28,6 +28,7 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
         horizon_days: service.horizon_days,
         cancellation_notice_minutes: service.cancellation_notice_minutes,
         group: service.places > 1,
+        online: service.online,
         practitioners:
           for(
             %{practitioner: %{} = practitioner} = schedule <- service.schedules,

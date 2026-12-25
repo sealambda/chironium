@@ -242,12 +242,13 @@ msgstr ""
 msgid "Too many demos were started from your network. Please try again in an hour."
 msgstr ""
 
-#: lib/chironium_web/controllers/booking_controller.ex:24
+#: lib/chironium_web/controllers/booking_controller.ex:25
 #, elixir-autogen, elixir-format
 msgid "Book an appointment"
 msgstr ""
 
 #: lib/chironium_web/controllers/booking_html/cancel.html.heex:47
+#: lib/chironium_web/controllers/booking_html/join.html.heex:22
 #, elixir-autogen, elixir-format
 msgid "Book another appointment"
 msgstr ""
@@ -257,7 +258,7 @@ msgstr ""
 msgid "Cancel appointment"
 msgstr ""
 
-#: lib/chironium_web/controllers/booking_controller.ex:64
+#: lib/chironium_web/controllers/booking_controller.ex:82
 #, elixir-autogen, elixir-format
 msgid "Cancel your appointment"
 msgstr ""
@@ -277,13 +278,14 @@ msgstr ""
 msgid "It's too late to cancel online"
 msgstr ""
 
-#: lib/chironium_web/controllers/booking_controller.ex:71
+#: lib/chironium_web/controllers/booking_controller.ex:89
 #: lib/chironium_web/controllers/booking_html/not_found.html.heex:2
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr ""
 
 #: lib/chironium_web/controllers/booking_html/cancel.html.heex:40
+#: lib/chironium_web/controllers/booking_html/join.html.heex:16
 #, elixir-autogen, elixir-format
 msgid "Please contact the clinic directly."
 msgstr ""
@@ -316,4 +318,24 @@ msgstr ""
 #: lib/chironium_web/controllers/booking_html/cancel.html.heex:20
 #, elixir-autogen, elixir-format
 msgid "Someone else can then book this time. This can't be undone."
+msgstr ""
+
+#: lib/chironium_web/controllers/booking_controller.ex:56
+#, elixir-autogen, elixir-format
+msgid "Join your appointment"
+msgstr ""
+
+#: lib/chironium_web/controllers/booking_html/join.html.heex:8
+#, elixir-autogen, elixir-format
+msgid "This appointment has already taken place"
+msgstr ""
+
+#: lib/chironium_web/controllers/booking_html/join.html.heex:10
+#, elixir-autogen, elixir-format
+msgid "This appointment has no video call"
+msgstr ""
+
+#: lib/chironium_web/controllers/booking_html/join.html.heex:6
+#, elixir-autogen, elixir-format
+msgid "This appointment was cancelled"
 msgstr ""

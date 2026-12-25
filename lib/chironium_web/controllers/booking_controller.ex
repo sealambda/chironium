@@ -1,6 +1,6 @@
 defmodule ChironiumWeb.BookingController do
   @moduledoc """
-  Serves the public booking page, and the page behind the cancel link in emails.
+  Serves the public booking page, and the cancel and join links in emails.
 
   Opening a cancel link changes nothing; only the button on the page cancels.
   """
@@ -8,6 +8,7 @@ defmodule ChironiumWeb.BookingController do
   use ChironiumWeb, :controller
 
   alias Chironium.Scheduling.CancelLink
+  alias Chironium.Scheduling.JoinLink
   alias Chironium.Scheduling.Switch
 
   plug :put_root_layout, html: {ChironiumWeb.Layouts, :portal_root}
@@ -29,10 +30,10 @@ defmodule ChironiumWeb.BookingController do
     end
   end
 
-  def confirm_cancel(conn, params), do: with_link(conn, params, &render_state/3)
+  def confirm_cancel(conn, params), do: with_link(conn, params, CancelLink, &render_state/3)
 
   def cancel(conn, params) do
-    with_link(conn, params, fn conn, organization, attendee ->
+    with_link(conn, params, CancelLink, fn conn, organization, attendee ->
       case CancelLink.cancel(attendee) do
         {:ok, _attendee} -> render_page(conn, organization, attendee, :cancelled)
         # Cancelled or past its deadline since the page was opened.
@@ -41,9 +42,26 @@ defmodule ChironiumWeb.BookingController do
     end)
   end
 
-  defp with_link(conn, params, fun) do
+  def join(conn, params) do
+    with_link(conn, params, JoinLink, fn conn, organization, attendee ->
+      case JoinLink.state(attendee) do
+        {:open, url} ->
+          redirect(conn, external: url)
+
+        state ->
+          render(conn, :join,
+            state: state,
+            organization: organization,
+            appointment: attendee.appointment,
+            page_title: gettext("Join your appointment")
+          )
+      end
+    end)
+  end
+
+  defp with_link(conn, params, link, fun) do
     with %{"token" => token} when is_binary(token) <- params,
-         {:ok, organization, attendee} <- CancelLink.fetch(token) do
+         {:ok, organization, attendee} <- link.fetch(token) do
       conn
       |> assign(:token, token)
       |> put_organization(organization)

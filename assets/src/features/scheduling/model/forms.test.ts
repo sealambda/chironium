@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { SeriesOccurrence } from "@/features/scheduling/api/scheduling-api";
 
 import { overlapsSeries, seriesStarts } from "./series";
-import { isValidService, toServiceForm, toServiceInput } from "./service-form";
+import {
+  hasVideoLinks,
+  isValidService,
+  isVideoLink,
+  toServiceForm,
+  toServiceInput,
+} from "./service-form";
 import { areValidHours, copyMondayToWeekdays } from "./weekly-hours";
 
 const morning = (weekday: number) => ({ weekday, startsAt: "09:00", endsAt: "13:00" });
@@ -46,6 +52,24 @@ describe("service form", () => {
     expect(isValidService({ ...form, durationMinutes: "721" })).toBe(false);
     expect(isValidService({ ...form, cleanupMinutes: "241" })).toBe(false);
     expect(isValidService({ ...form, minimumNoticeHours: "0.5" })).toBe(true);
+  });
+
+  it("needs a video link for each chosen practitioner, only while online", () => {
+    const form = { ...toServiceForm(null), online: true, scheduleIds: ["meier", "room"] };
+    const staffIds = ["meier", "rossi"];
+    expect(hasVideoLinks(form, staffIds)).toBe(false);
+    expect(hasVideoLinks({ ...form, online: false }, staffIds)).toBe(true);
+    const linked = { ...form, videoLinks: { meier: " https://zoom.example.com/j/1?pwd=a " } };
+    expect(hasVideoLinks(linked, staffIds)).toBe(true);
+  });
+
+  it("accepts only secure links, and saves those of practitioners not chosen now", () => {
+    expect(isVideoLink("http://zoom.example.com/j/1")).toBe(false);
+    expect(isVideoLink("https://zoom.example.com@evil.example")).toBe(false);
+    const videoLinks = { meier: " https://zoom.example.com/j/1 ", rossi: "zoom" };
+    expect(toServiceInput({ ...toServiceForm(null), videoLinks }).videoLinks).toEqual([
+      { scheduleId: "meier", url: "https://zoom.example.com/j/1" },
+    ]);
   });
 });
 

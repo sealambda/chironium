@@ -1,3 +1,4 @@
+import { Video } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -19,7 +20,7 @@ import { PatientPicker } from "@/features/scheduling/ui/booking/patient-picker";
 import { ScopeChoice } from "@/features/scheduling/ui/scope-choice";
 import * as m from "@/paraglide/messages";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
+import { Button, buttonVariants } from "@/shared/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +29,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Loading } from "@/shared/ui/loading";
+import { cn } from "@/shared/utils/utils";
 import { formatStart, formatZoned } from "@/shared/utils/zoned-format";
 
 import { AttendeeRow } from "./attendee-row";
@@ -134,6 +136,18 @@ function Details({
           </Badge>
         ) : null}
       </div>
+
+      {appointment.videoUrl ? (
+        <a
+          href={appointment.videoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(buttonVariants({ variant: "outline" }), "self-start")}
+        >
+          <Video aria-hidden />
+          {m.scheduling_join_online()}
+        </a>
+      ) : null}
 
       <ul className="divide-y" aria-label={m.scheduling_attendees()}>
         {(isGroup ? attendees : appointment.attendees).map((attendee) => (

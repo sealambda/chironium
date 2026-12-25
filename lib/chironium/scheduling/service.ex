@@ -9,7 +9,8 @@ defmodule Chironium.Scheduling.Service do
 
   use Scheduling.Service,
     schedule: Chironium.Scheduling.Schedule,
-    service_schedule: Chironium.Scheduling.ServiceSchedule
+    service_schedule: Chironium.Scheduling.ServiceSchedule,
+    accept: [:online, :video_links]
 
   postgres do
     table "services"
@@ -41,6 +42,29 @@ defmodule Chironium.Scheduling.Service do
 
     read :read_including_archived do
       description "Reads deleted services too. Used to label existing appointments."
+    end
+  end
+
+  validations do
+    validate Chironium.Scheduling.Validations.VideoLinks, on: [:create, :update]
+  end
+
+  attributes do
+    attribute :online, :boolean do
+      description "Takes place by video call instead of in person"
+      allow_nil? false
+      public? true
+      default false
+    end
+
+    # Kept for practitioners who stopped providing the service, because their
+    # existing appointments still need the link.
+    attribute :video_links, {:array, Chironium.Scheduling.VideoLink} do
+      description "The video room of each practitioner, used while the service is online"
+      allow_nil? false
+      public? true
+      default []
+      constraints nil_items?: false
     end
   end
 

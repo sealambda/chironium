@@ -71,6 +71,13 @@ defmodule Chironium.Scheduling.Appointment do
     end
   end
 
+  calculations do
+    calculate :video_url, :string, Chironium.Scheduling.Calculations.VideoUrl do
+      description "Where to join an online appointment"
+      public? true
+    end
+  end
+
   validations do
     validate Chironium.Scheduling.Validations.ClientVisibleToActor, on: [:create]
 

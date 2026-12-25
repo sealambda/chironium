@@ -88,17 +88,20 @@ export async function mailsTo(page: Page, email: string): Promise<Mail[]> {
   return data.filter((mail) => mail.to.join().includes(email));
 }
 
-/** The cancel link in the newest email to a client, from the development mailbox. */
-export async function cancelLink(page: Page, email: string): Promise<string> {
+/** The link to cancel or join in the newest email to a client, from the development mailbox. */
+export async function emailedLink(
+  page: Page,
+  email: string,
+  purpose: "cancel" | "join",
+): Promise<string> {
+  // The plain text part wraps links in parentheses.
+  const pattern = new RegExp(String.raw`https?:[^\s()]+/booking/${purpose}[^\s()]+`);
   let link: string | undefined;
   await expect
     .poll(
       async () => {
         const mails = await mailsTo(page, email);
-        link = mails
-          // The plain text part wraps links in parentheses.
-          .map((mail) => mail.text_body?.match(/https?:[^\s()]+\/booking\/cancel[^\s()]+/)?.[0])
-          .find(Boolean);
+        link = mails.map((mail) => mail.text_body?.match(pattern)?.[0]).find(Boolean);
         return link;
       },
       { timeout: 30_000 },
@@ -106,6 +109,8 @@ export async function cancelLink(page: Page, email: string): Promise<string> {
     .toBeTruthy();
   return link ?? "";
 }
+
+export const cancelLink = (page: Page, email: string) => emailedLink(page, email, "cancel");
 
 export async function choose(scope: Locator, label: string, option: string | RegExp) {
   await scope.getByRole("combobox", { name: label }).click();

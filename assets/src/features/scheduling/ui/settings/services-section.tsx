@@ -37,6 +37,7 @@ export function ServicesSection({ setup }: Readonly<{ setup: SchedulingSetup }>)
             detail={[
               m.scheduling_minutes({ count: service.durationMinutes }),
               ...(service.places > 1 ? [m.scheduling_places({ count: service.places })] : []),
+              ...(service.online ? [m.scheduling_online()] : []),
               ...(service.staffOnly ? [m.scheduling_staff_only()] : []),
               service.schedules
                 .flatMap(({ id }) => names.get(id) ?? [])

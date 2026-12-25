@@ -19,6 +19,11 @@ const SchedulingSetupQuery = graphql(`
       minimumNoticeMinutes
       cancellationNoticeMinutes
       staffOnly
+      online
+      videoLinks {
+        scheduleId
+        url
+      }
       schedules {
         id
       }
@@ -135,6 +140,7 @@ const AppointmentQuery = graphql(`
       version
       seriesId
       serviceId
+      videoUrl
       service {
         name
       }

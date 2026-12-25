@@ -11,7 +11,7 @@ defmodule ChironiumWeb.Emails.AppointmentEmail do
 
   attr :kind, :atom, required: true, values: [:booked, :moved, :cancelled, :reminder]
   attr :organization_name, :string, required: true
-  attr :appointments, :list, required: true, doc: "Maps with `time` and `cancel_url`"
+  attr :appointments, :list, required: true, doc: "Maps with `time`, `cancel_url` and `join_url`"
 
   def render(assigns) do
     ~H"""
@@ -27,6 +27,9 @@ defmodule ChironiumWeb.Emails.AppointmentEmail do
         <tr :for={appointment <- @appointments}>
           <td style="padding: 12px 16px; background-color: #f4f4f5; border-bottom: 1px solid #ffffff;">
             <p style="margin: 0; font-weight: 600; color: #18181b;">{appointment.time}</p>
+            <.email_button :if={appointment.join_url} href={appointment.join_url}>
+              {dgettext("emails", "Join online")}
+            </.email_button>
             <p :if={appointment.cancel_url} style="margin: 4px 0 0; font-size: 14px;">
               <a href={appointment.cancel_url} style="color: #4f46e5;">
                 {dgettext("emails", "Cancel this appointment")}
@@ -36,7 +39,7 @@ defmodule ChironiumWeb.Emails.AppointmentEmail do
         </tr>
       </table>
       <p :if={@kind != :cancelled} class="email-muted">
-        {dgettext("emails", "The cancel link is private. Don't forward this email.")}
+        {dgettext("emails", "The links are private. Don't forward this email.")}
       </p>
     </.email_layout>
     """

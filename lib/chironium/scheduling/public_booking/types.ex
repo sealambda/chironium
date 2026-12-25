@@ -27,6 +27,7 @@ defmodule Chironium.Scheduling.PublicBooking.Types do
           horizon_days: [type: :integer, allow_nil?: false],
           cancellation_notice_minutes: [type: :integer, allow_nil?: false],
           group: [type: :boolean, allow_nil?: false],
+          online: [type: :boolean, allow_nil?: false],
           practitioners: [
             type: {:array, Practitioner},
             allow_nil?: false,

@@ -7,8 +7,8 @@ import {
   saveService,
 } from "@/features/scheduling/api/scheduling-api";
 import { useSchedulingAction } from "@/features/scheduling/hooks/use-scheduling";
-import { byName, scheduleName } from "@/features/scheduling/model/schedules";
 import {
+  hasVideoLinks,
   isValidService,
   SERVICE_NUMBERS,
   type ServiceForm,
@@ -21,6 +21,8 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/ui/field";
 import { FormDialog } from "@/shared/ui/form-dialog";
 import { Input } from "@/shared/ui/input";
+
+import { ServiceProviders } from "./service-providers";
 
 interface ServiceDialogProps {
   service: Service | null;
@@ -37,13 +39,6 @@ export function ServiceDialog({ service, schedules, onClose }: Readonly<ServiceD
   const [form, setForm] = useState<ServiceForm>(() => toServiceForm(service));
   const update = (changes: Partial<ServiceForm>) => setForm((prev) => ({ ...prev, ...changes }));
 
-  const toggle = (id: string, checked: boolean) =>
-    update({
-      scheduleIds: checked
-        ? [...form.scheduleIds, id]
-        : form.scheduleIds.filter((candidate) => candidate !== id),
-    });
-
   const save = async () => {
     const input: ServiceInput = toServiceInput(form);
     if (
@@ -53,22 +48,9 @@ export function ServiceDialog({ service, schedules, onClose }: Readonly<ServiceD
     }
   };
 
-  const groups = [
-    { title: m.scheduling_practitioners(), kinds: ["STAFF"] },
-    { title: m.scheduling_rooms(), kinds: ["ROOM"] },
-    { title: m.scheduling_equipment(), kinds: ["EQUIPMENT"] },
-  ]
-    .map(({ title, kinds }) => ({
-      title,
-      options: schedules
-        .filter((schedule) => kinds.includes(schedule.kind) && schedule.bookable)
-        .sort(byName),
-    }))
-    .filter(({ options }) => options.length > 0);
-
-  const hasStaff = schedules.some(
-    ({ id, kind, bookable }) => kind === "STAFF" && bookable && form.scheduleIds.includes(id),
-  );
+  const staffIds = schedules
+    .filter(({ kind, bookable }) => kind === "STAFF" && bookable)
+    .map(({ id }) => id);
 
   const numberFields = (fields: typeof SERVICE_NUMBERS) => (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -96,7 +78,7 @@ export function ServiceDialog({ service, schedules, onClose }: Readonly<ServiceD
       description={service ? m.scheduling_service_edit_desc() : undefined}
       contentClassName="max-h-dvh overflow-y-auto sm:max-w-xl"
       onSubmit={save}
-      submitDisabled={!isValidService(form)}
+      submitDisabled={!(isValidService(form) && hasVideoLinks(form, staffIds))}
       saving={busy}
     >
       <FieldGroup>
@@ -112,34 +94,7 @@ export function ServiceDialog({ service, schedules, onClose }: Readonly<ServiceD
         </Field>
         {numberFields(MAIN_NUMBERS)}
 
-        <div className="flex flex-col gap-3">
-          <div>
-            <p className="text-sm font-medium">{m.scheduling_service_provided_by()}</p>
-            <p className="text-sm text-muted-foreground">{m.scheduling_service_needs_hint()}</p>
-          </div>
-          {hasStaff ? null : (
-            <p className="text-sm text-warning-muted-foreground">
-              {m.scheduling_service_needs_staff()}
-            </p>
-          )}
-          {groups.map(({ title, options }) => (
-            <fieldset key={title} className="flex flex-col gap-2">
-              <legend className="mb-1 text-xs text-muted-foreground uppercase">{title}</legend>
-              {options.map((schedule) => (
-                <Field key={schedule.id} orientation="horizontal">
-                  <Checkbox
-                    id={`service-schedule-${schedule.id}`}
-                    checked={form.scheduleIds.includes(schedule.id)}
-                    onCheckedChange={(checked) => toggle(schedule.id, checked === true)}
-                  />
-                  <FieldLabel htmlFor={`service-schedule-${schedule.id}`}>
-                    {scheduleName(schedule)}
-                  </FieldLabel>
-                </Field>
-              ))}
-            </fieldset>
-          ))}
-        </div>
+        <ServiceProviders form={form} schedules={schedules} onChange={update} />
 
         <p className="text-sm font-medium">{m.scheduling_service_rules()}</p>
         {numberFields(RULE_NUMBERS)}
