@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    # The image contains no documentation. Tags always build: GitHub ignores path filters for them.
+    paths-ignore: ["docs/**", "*.md"]
 
 permissions: {}
 
