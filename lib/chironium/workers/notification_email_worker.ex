@@ -145,7 +145,6 @@ defmodule Chironium.Workers.NotificationEmailWorker do
   @appointment_emails %{
     "appointment_booked" => :booked,
     "appointment_moved" => :moved,
-    "appointment_practitioner_changed" => :practitioner_changed,
     "appointment_cancelled" => :cancelled,
     "appointment_reminder" => :reminder
   }

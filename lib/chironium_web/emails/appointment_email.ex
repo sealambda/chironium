@@ -9,11 +9,7 @@ defmodule ChironiumWeb.Emails.AppointmentEmail do
 
   import ChironiumWeb.Emails.Components
 
-  attr :kind, :atom,
-    required: true,
-    values: [:booked, :moved, :practitioner_changed, :cancelled, :reminder]
-
-  attr :new_practitioner, :boolean, default: false, doc: "Whether a moved one also has another"
+  attr :kind, :atom, required: true, values: [:booked, :moved, :cancelled, :reminder]
   attr :organization_name, :string, required: true
   attr :appointments, :list, required: true, doc: "Maps with `time` and `cancel_url`"
 
@@ -39,9 +35,6 @@ defmodule ChironiumWeb.Emails.AppointmentEmail do
           </td>
         </tr>
       </table>
-      <p :if={@new_practitioner} class="email-text">
-        {dgettext("emails", "You will see a different practitioner.")}
-      </p>
       <p :if={@kind != :cancelled} class="email-muted">
         {dgettext("emails", "The cancel link is private. Don't forward this email.")}
       </p>
@@ -65,16 +58,6 @@ defmodule ChironiumWeb.Emails.AppointmentEmail do
         "emails",
         "New time for your appointment at %{organization}",
         "New times for %{count} appointments at %{organization}",
-        count,
-        organization: organization
-      )
-
-  def subject(:practitioner_changed, count, organization),
-    do:
-      dngettext(
-        "emails",
-        "New practitioner for your appointment at %{organization}",
-        "New practitioner for %{count} appointments at %{organization}",
         count,
         organization: organization
       )
@@ -107,9 +90,6 @@ defmodule ChironiumWeb.Emails.AppointmentEmail do
         count
       )
 
-  defp heading(:practitioner_changed, _count),
-    do: dgettext("emails", "You will see a different practitioner")
-
   defp heading(:cancelled, count),
     do:
       dngettext(
@@ -126,12 +106,6 @@ defmodule ChironiumWeb.Emails.AppointmentEmail do
 
   defp intro(:moved, _count, organization),
     do: dgettext("emails", "%{organization} now expects you at:", organization: organization)
-
-  defp intro(:practitioner_changed, _count, organization),
-    do:
-      dgettext("emails", "The time stays the same. %{organization} still expects you at:",
-        organization: organization
-      )
 
   defp intro(:cancelled, count, organization),
     do:

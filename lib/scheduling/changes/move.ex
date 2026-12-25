@@ -95,8 +95,6 @@ defmodule Scheduling.Changes.Move do
 
   defp record(changeset, moved, scope) do
     %{moves: moves} = changeset.context.scheduling
-    # Releasing the old schedules makes them indistinguishable from earlier ones.
-    new_staff = new_staff(moves, scope)
     Booking.release(scope, Enum.map(moves, fn {appointment, _, _, _} -> appointment end))
 
     moves
@@ -115,24 +113,12 @@ defmodule Scheduling.Changes.Move do
         new_time? = DateTime.compare(moved.starts_at, changeset.data.starts_at) != :eq
 
         with :ok <-
-               Listener.announce(:moved, appointments, attendees, scope,
-                 new_time?: new_time?,
-                 new_staff: new_staff
-               ),
+               Listener.announce(:moved, appointments, attendees, scope, new_time?: new_time?),
              do: {:ok, moved}
 
       {:error, error} ->
         {:error, error}
     end
-  end
-
-  defp new_staff(moves, scope) do
-    for {appointment, _demand, _start, schedules} <- moves,
-        %{allocations: allocations} =
-          Ash.load!(appointment, [allocations: :schedule], Scope.opts(scope)),
-        old = for(%{active: true, schedule: %{kind: :staff, id: id}} <- allocations, do: id),
-        Enum.any?(schedules, &(&1.kind == :staff and &1.id not in old)),
-        do: appointment.id
   end
 
   defp expect(%{status: :no_show} = attendee, scope),

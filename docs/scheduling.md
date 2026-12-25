@@ -136,7 +136,7 @@ Smaller choices:
 - Clients can't join a session whose practitioner or room is gone, or that falls in a closure. Staff move or cancel it.
 - A client who corrects their details after a connection error keeps the same appointment, under the new details. If it was cancelled meanwhile, the page says so and offers other times.
 - A contact who books online with the same name and email becomes a patient, without a second record.
-- When only the practitioner changes, the client gets an email that says so. It doesn't name the new one, because emails leave out sensitive details. Changing only the room sends no email.
+- Changing only the practitioner or room sends no email, because the emails only tell the time.
 - When a room is deleted and the service has no other, its appointments can move without one.
 - Emails about an online booking go to the address typed in the form, while the patient still has it.
 - The booking page's queries work only at the page's own address, which limits requests.
