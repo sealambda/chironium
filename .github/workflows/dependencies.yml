@@ -7,8 +7,10 @@ name: Dependencies
 # requires it.
 
 on:
+  # Drafts skip the jobs below. Marking one as ready runs them.
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     - cron: "0 7 * * 1" # Mondays 07:00 UTC, after Renovate's morning run.
   workflow_dispatch:
@@ -23,6 +25,7 @@ permissions:
 jobs:
   sca:
     name: osv-scanner (dependency CVEs)
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

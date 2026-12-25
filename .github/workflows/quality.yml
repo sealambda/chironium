@@ -6,8 +6,10 @@ name: Quality
 # run in pr-validation.yml, which already sets up the schema + generated files.
 
 on:
+  # Drafts skip the jobs below. Marking one as ready runs them.
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
   group: quality-${{ github.workflow }}-${{ github.ref }}
@@ -19,6 +21,7 @@ permissions:
 jobs:
   biome:
     name: Biome (lint · format · complexity · god-files)
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -37,6 +40,7 @@ jobs:
 
   duplication:
     name: jscpd (copy-paste detection)
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
