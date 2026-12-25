@@ -1,0 +1,146 @@
+# Scheduling Module — Plan
+
+Status: proposed. Nothing here is built yet.
+
+A scheduling module that lets an organization run its appointments in Chironium: set working hours, book, move and cancel, without ever double-booking a person or a room.
+
+## Version 1
+
+1. **Services:** name, length, places, setup and cleanup time, and which staff, rooms or equipment can provide them.
+2. **Availability:** weekly hours, time off and closures.
+3. **Free times:** offered only when everything the service needs is free. By default, times start every 15 minutes, up to 60 days ahead. Each service can change both.
+4. **Staff calendar:** book, move, cancel, and mark each client arrived or no-show.
+5. **Group sessions:** staff schedule a session with several places, such as a class for 12, and clients book a place until it is full.
+6. **Recurring appointments:** staff repeat an appointment or group session every week or every few weeks, a set number of times. Example: "every Tuesday at 18:00, 10 times".
+7. **Online booking page:** clients book without signing in, and cancel from a private link in their email. The link opens a page with a confirm button, because email scanners open links automatically.
+8. **Rules per service:** minimum notice, cancellation deadline, and "staff can book only".
+9. **Emails:** confirmation, change, cancellation and reminder. Booking a series sends one confirmation listing all its dates. They leave out sensitive details, such as the service name.
+
+## Entities
+
+- **Service:** what can be booked, with its length, places and rules. Examples: "Nutrition consultation, 45 min + 10 min cleanup, 1 place" and "Yoga class, 60 min, 12 places".
+- **Schedule:** the calendar of one staff member, room or piece of equipment.
+- **ServiceSchedule:** which schedules can provide which service. A booking takes one of each linked kind.
+- **WorkingHours:** a schedule's weekly hours. Example: "Mondays 9:00–13:00".
+- **Closure:** a period off, for one schedule or the whole organization.
+- **Appointment:** service, start, end, places and status (booked, fulfilled or cancelled). A group session is one appointment with several places.
+- **Series:** links the appointments created together by a repeat. Each one is a normal appointment that can be moved or cancelled on its own.
+- **Attendee:** one client's place in an appointment, with its own status (booked, arrived, cancelled or no-show). An individual appointment has one attendee.
+- **Allocation:** the time an appointment takes from each schedule, including setup and cleanup. A database constraint rejects overlaps, even when two people book at the same moment. Cancelling frees the time.
+
+Free times are calculated on request and never stored, so they can't go stale.
+
+A group session takes the instructor and the room once, however many clients attend, so the overlap rule is the same for individual and group appointments. Booking a place locks the appointment while counting attendees, so a session can't be overfilled.
+
+Before a series is booked, staff see which dates are not free and skip them or pick another time. The series is then booked all at once or not at all. Moving or cancelling applies to one appointment, or to it and all later ones.
+
+Weekly hours and series use the organization's local time, so 18:00 stays 18:00 all year. When the clocks change, a time that is skipped is not offered, and a time that occurs twice is offered once, at its first occurrence.
+
+## Booking Rules
+
+- **Back to back:** an appointment ending at 11:00 doesn't conflict with one starting at 11:00. Times are stored in UTC.
+- **Overlaps:** the database constraint ignores cancelled appointments. It needs the PostgreSQL extension `btree_gist`, which Chironium doesn't enable yet.
+- **All or nothing:** booking, moving and cancelling each happen in one transaction. If a move fails, the original appointment stays as it was.
+- **Repeated requests:** sending the same booking twice, for example with a double click, creates one appointment. A client can take only one place in a session.
+- **Simultaneous edits:** if two staff members change the same appointment, the second sees a warning instead of overwriting the first change.
+- **Clear errors:** a conflict returns its own error, such as "This time was just taken.", never a generic failure.
+- **Reminders:** moving an appointment reschedules its reminder, and cancelling stops it.
+- **Settings changes:** changing a service or working hours never changes existing appointments.
+
+## FHIR
+
+The tables are our own, designed to be translated to FHIR R4 later.
+
+- **Direct match:** Service → `HealthcareService`, Appointment → `Appointment`, Allocation and Attendee → `Appointment.participant`.
+- **Close match:** Schedule → `Schedule` with a `Practitioner`, `Location` or `Device`. Calculated free times → `Slot`.
+- **Partial match:** WorkingHours, Closure and ServiceSchedule. FHIR covers these for staff, only loosely for rooms, and not for equipment.
+- **Not in FHIR R4:** series, number of places, arrival per person in a group, setup and cleanup time, minimum notice, cancellation deadline and "staff can book only".
+
+## Isolation
+
+The module can be reused outside healthcare: "Haircut, 30 min" with a barber and a chair works like a consultation with a practitioner and a room.
+
+It is a library that adds booking behavior to tables the application owns, the way `ash_state_machine` adds states to a resource.
+
+- **The library provides** the standard fields, the overlap rule, the free time calculation, and the book, repeat, move and cancel actions.
+- **Chironium defines** the tables on its own base resources, with its organizations, permissions, history and GraphQL API. It links Schedule to `Practitioner` and Attendee to `Patient` with real foreign keys.
+- The library uses neutral words (staff, client, service), never "patient" or "practitioner", and never reads names or health data.
+- Chironium depends on the library, never the reverse. A test enforces this.
+- The library announces that an appointment was booked, moved or cancelled. Chironium looks up the names and sends the emails.
+- It lives in its own folder under the Apache 2.0 license, while the rest of Chironium stays under the AGPL. It can become a separate package once a second application needs it.
+
+Chironium hides an archived practitioner from booking and flags their future appointments.
+
+**Trade-off:** a library that extends another application's tables takes more work up front than a module with its own. Version 1 supports only PostgreSQL and what Chironium needs.
+
+## Who Sees What
+
+- Practitioners see only patients whose care team they belong to. Booking an appointment adds the booked practitioner to the patient's care team, for new and existing patients. Without this, they couldn't open a patient who booked online.
+- Staff see when everyone is busy, but client names only for patients they can already see. Other appointments show as "Busy".
+- The booking page shows free times and places left, never who booked.
+
+## On or Off per Organization
+
+- Scheduling is off by default, so existing organizations see no change.
+- Whoever operates the instance switches it on for an organization with a server command. Organization owners can see the setting but not change it.
+- When it is off, the server refuses scheduling requests, the app hides its screens, the booking page shows "not found", and no scheduling emails are sent.
+- Switching it off keeps the data.
+
+## Screens
+
+**Schedule page**, a new menu item:
+
+```text
+Tue 12 Jan   < Today >   [Day | Week]   [Practitioners | Rooms]   [+ Book]
+
+        Dr. Meier            Dr. Rossi             Lena Vogt
+09:00   Check-up · Anna K.   (free)                Nutrition · Tom B.
+10:00   (free)               Follow-up · Eva S.    (cleanup)
+```
+
+- Click a free time to book. Choose the patient and service, and a free room is picked automatically. Choose "Repeat" to book a series.
+- Click an appointment to move it, cancel it or mark it arrived.
+- A group session shows its places, such as "Yoga 8/12". Click it to see, add or mark attendees.
+- On a phone, the page becomes one practitioner's day as a list.
+
+**Settings → Scheduling:** services, rooms and equipment, weekly hours, and closures.
+
+**Patient page:** a card with upcoming and past appointments.
+
+**Public booking page:** service → practitioner → time → contact details → confirmed. "Anyone available" is the default practitioner. Group sessions show the places left. If a time is taken meanwhile, the page keeps the details and offers the nearest free times.
+
+The form asks for name, email and, optionally, phone number. If the name and email both match an existing patient, the appointment goes to that patient. Otherwise, Chironium creates the patient. The name must match too, because families often share an email address. The page responds the same way in both cases, so it never reveals who is a patient, and the form never changes an existing patient's details.
+
+The page extends the existing rate limiter, to slow down bots and email flooding.
+
+The screens reuse the existing components and add no calendar library. Demo organizations get sample appointments.
+
+## Build Order
+
+1. The library and Chironium's tables for individual appointments: free times, booking, moving and cancelling. Also the switch per organization.
+2. Settings and the Schedule page, with demo data. This is the first version to show.
+3. Group sessions.
+4. Recurring appointments.
+5. The patient card and emails.
+6. The public booking page.
+
+The Attendee table exists from step 1, so group sessions need no data migration.
+
+Tests cover many clients booking the same time or the last place at once, two staff members editing the same appointment, back-to-back appointments, daylight saving changes, and access to other practitioners' patients.
+
+## What Comes Next
+
+Not part of version 1, roughly in order:
+
+- **Packs:** prepaid sessions, such as "10 consultations". Booking uses one, and cancelling in time gives it back.
+- **Memberships:** sessions included in a subscription plan.
+- **Online booking of a series:** in version 1, only staff can repeat an appointment.
+- **Custom booking questions:** staff attach a questionnaire to a service, and clients fill it in when they book.
+- **Signed-in booking:** patients with an account book, reschedule and see their history.
+- **Holding a time** while the client completes the booking, needed for online payment.
+- **Payments:** online payment, deposits, no-show fees and promo codes.
+- **Waitlist:** offer a cancelled time to the next person.
+- **More reminders:** SMS and WhatsApp.
+- **Calendar sync:** Google and Outlook.
+- **Multiple locations and video appointments.**
+- **FHIR API** for schedules, slots and appointments.
