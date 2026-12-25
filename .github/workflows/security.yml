@@ -4,8 +4,11 @@ name: Security
 # (install: false) so this workflow never builds the Elixir/Erlang toolchain.
 
 on:
+  # Drafts run only gitleaks, because a pushed secret is public at once. Marking one as ready runs
+  # the other jobs.
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
   group: security-${{ github.workflow }}-${{ github.ref }}
@@ -33,6 +36,7 @@ jobs:
 
   sast:
     name: opengrep (SAST)
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -52,6 +56,7 @@ jobs:
 
   workflows:
     name: actionlint + zizmor (workflow security)
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
