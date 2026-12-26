@@ -52,6 +52,18 @@ defmodule Chironium.Accounts.ActorResolver do
     |> Map.get(principal_type)
   end
 
+  @doc "Brings back the principals of accepted grants whose holder had left the organization."
+  def restore_principals(grants, actor, tenant) do
+    grants
+    |> Enum.group_by(& &1.principal_type, & &1.principal_id)
+    |> Enum.each(fn {type, principal_ids} ->
+      resolver = resolver_for(type)
+
+      if resolver && Code.ensure_loaded?(resolver) && function_exported?(resolver, :restore, 3),
+        do: resolver.restore(principal_ids, actor, tenant)
+    end)
+  end
+
   defp resolve_from_grants(grants, principal_types, user, tenant) do
     grants_by_type = Enum.group_by(grants, & &1.principal_type)
 

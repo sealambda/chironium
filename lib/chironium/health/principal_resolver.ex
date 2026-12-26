@@ -45,6 +45,22 @@ defmodule Chironium.Health.PrincipalResolver do
     end)
   end
 
+  @impl true
+  def restore(practitioner_ids, actor, tenant) do
+    Practitioner
+    |> Ash.Query.filter(id in ^practitioner_ids and active == false)
+    |> Ash.read!(tenant: tenant, authorize?: false)
+    |> Enum.each(fn practitioner ->
+      practitioner
+      |> Ash.Changeset.for_update(:update, %{active: true},
+        actor: actor,
+        tenant: tenant,
+        authorize?: false
+      )
+      |> Ash.update!()
+    end)
+  end
+
   defp retire(practitioner, successor_id, actor, tenant) do
     practitioner
     |> Ash.Changeset.for_update(:retire, %{successor_id: successor_id},

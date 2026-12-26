@@ -6,6 +6,7 @@ defmodule Scheduling.Demand do
 
   require Ash.Query
 
+  alias Scheduling.Rules
   alias Scheduling.Scope
 
   @enforce_keys [:duration, :setup, :cleanup, :interval, :candidates]
@@ -17,8 +18,9 @@ defmodule Scheduling.Demand do
   @doc """
   What a new appointment for `service` needs. `chosen` is a schedule ID, or a list
   of them, and each picks one schedule of its kind. `nil` picks nothing.
+  The `:client` audience leaves out the staff who aren't offered to clients.
   """
-  def for_service(%Scope{} = scope, service, chosen) do
+  def for_service(%Scope{} = scope, service, chosen, audience \\ :staff) do
     chosen = chosen |> List.wrap() |> Enum.reject(&is_nil/1)
     schedules = linked_schedules(scope, service.id)
     kinds = Enum.map(schedules, & &1.kind)
@@ -31,7 +33,9 @@ defmodule Scheduling.Demand do
       # A service whose only staff member left still needs one, so it can't be booked.
       candidates:
         schedules
-        |> Enum.filter(& &1.bookable)
+        |> Enum.filter(
+          &(&1.bookable and (audience == :staff or Rules.offered?(scope, service, &1)))
+        )
         |> then(&Enum.reduce(chosen, &1, fn id, schedules -> choose(schedules, id) end))
         |> group()
         # Rooms alone can't be booked: somebody has to be there.

@@ -18,7 +18,7 @@ defmodule Scheduling do
   @doc "Times a client can book online for an individual service, between two local dates."
   def client_free_times(%Scope{} = scope, service, schedule_id, first_day, last_day) do
     if Scheduling.Rules.client_bookable?(service) do
-      demand = Demand.for_service(scope, service, schedule_id)
+      demand = Demand.for_service(scope, service, schedule_id, :client)
       window = Scheduling.Rules.client_window(scope, service)
       FreeTimes.list(scope, demand, first_day, last_day, window)
     else

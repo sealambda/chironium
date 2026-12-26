@@ -1,4 +1,5 @@
-import type { Service, ServiceInput } from "@/features/scheduling/api/scheduling-api";
+import type { Schedule, Service, ServiceInput } from "@/features/scheduling/api/scheduling-api";
+import { byName, scheduleName } from "@/features/scheduling/model/schedules";
 import * as m from "@/paraglide/messages";
 
 type NumberKey =
@@ -81,6 +82,27 @@ export function hasVideoLinks(
   return (
     !online || staffIds.every((id) => !scheduleIds.includes(id) || isVideoLink(videoLinks[id]))
   );
+}
+
+/**
+ * Practitioners of an online service without a video link, whom clients can't book. It
+ * happens when the service was saved while they were away from the organization.
+ */
+export function missingVideoLinks(
+  service: Pick<Service, "online" | "schedules" | "videoLinks">,
+  schedules: Pick<Schedule, "id" | "kind" | "bookable" | "name" | "practitioner">[],
+): string[] {
+  if (!service.online) {
+    return [];
+  }
+  const chosen = new Set(service.schedules.map(({ id }) => id));
+  const linked = new Set(service.videoLinks.map(({ scheduleId }) => scheduleId));
+  return schedules
+    .filter(
+      ({ id, kind, bookable }) => kind === "STAFF" && bookable && chosen.has(id) && !linked.has(id),
+    )
+    .sort(byName)
+    .map(scheduleName);
 }
 
 export function isValidService(form: ServiceForm): boolean {

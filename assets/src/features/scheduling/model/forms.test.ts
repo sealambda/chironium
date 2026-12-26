@@ -7,6 +7,7 @@ import {
   hasVideoLinks,
   isValidService,
   isVideoLink,
+  missingVideoLinks,
   toServiceForm,
   toServiceInput,
 } from "./service-form";
@@ -61,6 +62,30 @@ describe("service form", () => {
     expect(hasVideoLinks({ ...form, online: false }, staffIds)).toBe(true);
     const linked = { ...form, videoLinks: { meier: " https://zoom.example.com/j/1?pwd=a " } };
     expect(hasVideoLinks(linked, staffIds)).toBe(true);
+  });
+
+  it("names the practitioners who can't be booked online without a video link", () => {
+    const schedule = (id: string, kind: "STAFF" | "ROOM" = "STAFF", bookable = true) => ({
+      id,
+      kind,
+      bookable,
+      name: id,
+      practitioner: null,
+    });
+    const service = {
+      online: true,
+      schedules: ["meier", "rossi", "away", "room"].map((id) => ({ id })),
+      videoLinks: [{ scheduleId: "meier", url: "https://zoom.example.com/j/1" }],
+    };
+    const schedules = [
+      schedule("meier"),
+      schedule("rossi"),
+      schedule("away", "STAFF", false),
+      schedule("room", "ROOM"),
+      schedule("not chosen"),
+    ];
+    expect(missingVideoLinks(service, schedules)).toEqual(["rossi"]);
+    expect(missingVideoLinks({ ...service, online: false }, schedules)).toEqual([]);
   });
 
   it("accepts only secure links, and saves those of practitioners not chosen now", () => {

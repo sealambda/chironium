@@ -66,7 +66,8 @@ defmodule Chironium.Accounts.OrganizationUser.Changes.RevokePrincipalGrants do
     shared_ids =
       PrincipalGrant
       |> Ash.Query.filter(
-        principal_id in ^principal_ids and (is_nil(user_id) or user_id != ^user_id)
+        principal_id in ^principal_ids and
+          (user_id != ^user_id or exists(invitation, state == :pending))
       )
       |> Ash.read!(opts)
       |> MapSet.new(& &1.principal_id)

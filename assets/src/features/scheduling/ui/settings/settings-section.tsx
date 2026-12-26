@@ -47,10 +47,12 @@ export function SettingsSection({
 interface SettingsRowProps {
   title: string;
   detail: string;
+  /** Something the owner should fix. */
+  warning?: string | undefined;
   children: ReactNode;
 }
 
-export function SettingsRow({ title, detail, children }: Readonly<SettingsRowProps>) {
+export function SettingsRow({ title, detail, warning, children }: Readonly<SettingsRowProps>) {
   return (
     <li
       className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
@@ -59,6 +61,7 @@ export function SettingsRow({ title, detail, children }: Readonly<SettingsRowPro
       <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
         <p className="font-medium">{title}</p>
         <p className="text-sm text-muted-foreground">{detail}</p>
+        {warning ? <p className="text-sm text-warning-muted-foreground">{warning}</p> : null}
       </div>
       <div className="flex flex-wrap gap-1">{children}</div>
     </li>

@@ -16,18 +16,24 @@ defmodule Scheduling.Appointment do
   fields that each appointment keeps as they were when it was booked. The
   appointment needs attributes with the same names.
 
+  Pass `offered?`, a function that takes a service and a staff member's schedule, to
+  hide that combination from clients. Staff can still book it.
+
   The `:book`, `:book_online`, `:move` and `:cancel` actions are for the
   application's API. The rest are internal.
   """
 
   defmacro __using__(opts) do
+    offered? = opts[:offered?] || quote(do: fn _service, _schedule -> true end)
+
     quote do
       @doc false
       def __scheduling__,
         do: %{
           time_zone: unquote(opts[:time_zone]),
           listener: unquote(opts[:listener]),
-          keep: unquote(opts[:keep] || [])
+          keep: unquote(opts[:keep] || []),
+          offered?: unquote(offered?)
         }
 
       unquote(booking_actions())

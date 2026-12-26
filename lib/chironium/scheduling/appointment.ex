@@ -15,7 +15,8 @@ defmodule Chironium.Scheduling.Appointment do
     allocation: Chironium.Scheduling.Allocation,
     time_zone: &Chironium.Accounts.OrganizationCalendar.time_zone/1,
     listener: Chironium.Scheduling.BookingListener,
-    keep: [:online]
+    keep: [:online],
+    offered?: &Chironium.Scheduling.VideoLink.offered?/2
 
   postgres do
     table "appointments"

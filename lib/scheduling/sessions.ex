@@ -27,12 +27,16 @@ defmodule Scheduling.Sessions do
 
   @doc """
   Leaves out sessions that staff still have to move or cancel, because someone or
-  something they need is gone, or a closure was added later.
+  something they need is gone, or a closure was added later. Also leaves out those
+  with a staff member who isn't offered to clients.
   """
   def going_ahead([], _scope), do: []
 
   def going_ahead(sessions, %Scope{} = scope) do
-    sessions = Ash.load!(sessions, [allocations: [schedule: :bookable]], Scope.opts(scope))
+    sessions =
+      Ash.load!(sessions, [:service, allocations: [schedule: :bookable]], Scope.opts(scope))
+
+    kept = scope.resources.appointment.__scheduling__().keep
     from = sessions |> Enum.map(& &1.starts_at) |> Enum.min(DateTime)
     to = sessions |> Enum.map(& &1.ends_at) |> Enum.max(DateTime)
 
@@ -44,7 +48,10 @@ defmodule Scheduling.Sessions do
     Enum.filter(sessions, fn session ->
       schedules = for %{active: true, schedule: schedule} <- session.allocations, do: schedule
 
-      Enum.all?(schedules, & &1.bookable) and
+      # A session keeps some fields of the service as they were when it was scheduled.
+      service = Map.merge(session.service, Map.take(session, kept))
+
+      Enum.all?(schedules, &(&1.bookable and Rules.offered?(scope, service, &1))) and
         not Enum.any?(closures, &closes?(&1, session, schedules))
     end)
   end

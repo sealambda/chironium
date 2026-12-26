@@ -12,6 +12,15 @@ defmodule Chironium.Scheduling.VideoLink do
     type :video_link
   end
 
+  @doc """
+  Whether patients can book the service with this practitioner. An online service
+  needs their video link, which can be missing after they return to the organization.
+  """
+  def offered?(%{online: false}, _schedule), do: true
+
+  def offered?(%{video_links: links}, schedule),
+    do: Enum.any?(links, &(&1.schedule_id == schedule.id))
+
   attributes do
     attribute :schedule_id, :uuid do
       allow_nil? false

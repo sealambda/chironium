@@ -6,8 +6,8 @@ defmodule Scheduling.Scope do
 
   alias Ash.Resource.Info
 
-  @enforce_keys [:resources, :tenant, :time_zone, :listener, :now]
-  defstruct [:resources, :tenant, :actor, :time_zone, :listener, :now, shared: %{}]
+  @enforce_keys [:resources, :tenant, :time_zone, :listener, :offered?, :now]
+  defstruct [:resources, :tenant, :actor, :time_zone, :listener, :offered?, :now, shared: %{}]
 
   @type t :: %__MODULE__{}
 
@@ -22,6 +22,7 @@ defmodule Scheduling.Scope do
       actor: Map.get(context, :actor),
       time_zone: config.time_zone.(tenant),
       listener: config.listener,
+      offered?: config.offered?,
       shared: get_in(context, [Access.key(:source_context, %{}), :shared]) || %{},
       now: DateTime.truncate(DateTime.utc_now(), :second)
     }

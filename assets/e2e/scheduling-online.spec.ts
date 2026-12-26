@@ -1,6 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { openPatientDetail, TIMEOUT_MS } from "./helpers";
+import {
+  acceptInvitation,
+  createSessionContext,
+  inviteUser,
+  makePractitioner,
+  openPatientDetail,
+  TIMEOUT_MS,
+} from "./helpers";
 import {
   button,
   cancelAppointment,
@@ -8,6 +15,7 @@ import {
   editService,
   emailedLink,
   fillDetails,
+  saveDialog,
   section,
   startOnlineBooking,
   submitOnlineBooking,
@@ -17,6 +25,8 @@ test.describe.configure({ mode: "serial", timeout: 120_000 });
 
 const run = Date.now();
 const clientEmail = `online-client-${run}@example.com`;
+const colleagueEmail = `online-colleague-${run}@example.com`;
+const COLLEAGUE = "Carl Colleague";
 const VIDEO_LINK = "https://zoom.example.com/j/1234567890";
 
 let page: Page;
@@ -92,4 +102,70 @@ test("a client books online, and joins from the email until it is cancelled", as
   await visitor.goto(link);
   await expect(visitor.getByText("This appointment was cancelled")).toBeVisible();
   await visitor.context().close();
+});
+
+test("a practitioner who returns needs a video link before clients can book them", async ({
+  browser,
+}) => {
+  const dialog = page.getByRole("dialog");
+  const invitation = await inviteUser(page, colleagueEmail, "member");
+  const { context, page: colleague } = await createSessionContext(browser, page, colleagueEmail);
+  await acceptInvitation(colleague, invitation);
+  await page.goto("/app/settings");
+  await makePractitioner(page, colleagueEmail, "Carl", "Colleague");
+  await button(
+    section(page, "Weekly Hours").getByTestId("settings-row").filter({ hasText: COLLEAGUE }),
+    "Edit hours",
+  ).click();
+  await saveDialog(page, () => button(dialog, "Add hours on Monday").click());
+  await editService(page, "Consultation", () =>
+    dialog.getByRole("checkbox", { name: COLLEAGUE }).click(),
+  );
+
+  // They leave, and the service goes online while they are away.
+  const member = page.getByRole("row").filter({ hasText: colleagueEmail });
+  await member.locator('[data-testid^="member-actions-"]').click();
+  await page.locator('[data-testid^="member-remove-"]').click();
+  await page.getByTestId("remove-member-confirm-button").click();
+  await expect(member).toHaveCount(0, { timeout: TIMEOUT_MS });
+  await editService(page, "Consultation", async () => {
+    await expect(dialog.getByRole("checkbox", { name: COLLEAGUE })).toHaveCount(0);
+    await button(dialog, "Online").click();
+  });
+
+  // They come back with their old record.
+  await page.getByTestId("settings-invite-member-button").click();
+  await dialog.getByTestId("invite-member-email-input").fill(colleagueEmail);
+  await dialog.getByTestId("invite-member-practitioner-checkbox").click();
+  await dialog.getByTestId("invite-member-returning-trigger").click();
+  await page.getByRole("option", { name: `${COLLEAGUE} (returning)` }).click();
+  await expect(dialog.getByText("Once they accept", { exact: false })).toBeVisible();
+  await dialog.getByTestId("invite-member-submit-button").click();
+  const url = await dialog.getByTestId("invitation-link-input").inputValue();
+  const code = await dialog.getByTestId("invitation-code-value").inputValue();
+  await acceptInvitation(colleague, { url, code });
+  await context.close();
+
+  await page.goto("/app/settings");
+  const service = section(page, "Services")
+    .getByTestId("settings-row")
+    .filter({ hasText: "Consultation" });
+  const warning = service.getByText(`Video link missing: ${COLLEAGUE}`, { exact: false });
+  await expect(warning).toBeVisible({ timeout: TIMEOUT_MS });
+
+  // With one practitioner on offer, clients go straight to the times.
+  const before = await startOnlineBooking(browser, slug, "Consultation.*Online");
+  await expect(before.getByTestId("booking-time").first()).toBeVisible({ timeout: TIMEOUT_MS });
+  await expect(before.getByRole("button", { name: COLLEAGUE })).toHaveCount(0);
+  await before.context().close();
+
+  await editService(page, "Consultation", async () => {
+    await expect(button(dialog, "Save")).toBeDisabled();
+    await dialog.getByLabel(`Video link of ${COLLEAGUE}`).fill("https://meet.example.com/carl");
+  });
+  await expect(warning).toHaveCount(0);
+  const after = await startOnlineBooking(browser, slug, "Consultation.*Online");
+  await after.getByRole("button", { name: COLLEAGUE }).click();
+  await expect(after.getByTestId("booking-time").first()).toBeVisible({ timeout: TIMEOUT_MS });
+  await after.context().close();
 });

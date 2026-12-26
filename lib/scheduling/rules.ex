@@ -8,6 +8,10 @@ defmodule Scheduling.Rules do
   @doc "Whether clients book times of this service themselves. Group sessions are scheduled by staff."
   def client_bookable?(service), do: not service.staff_only and service.places == 1
 
+  @doc "Whether clients can book `service` with this schedule. Only staff can be held back."
+  def offered?(%Scope{} = scope, service, schedule),
+    do: schedule.kind != :staff or scope.offered?.(service, schedule)
+
   @doc "The first and last instant at which a client can start an appointment."
   def client_window(%Scope{} = scope, service) do
     last_day =

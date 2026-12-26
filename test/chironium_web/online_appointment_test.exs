@@ -214,6 +214,101 @@ defmodule ChironiumWeb.OnlineAppointmentTest do
     refute inspect(page) =~ "zoom"
   end
 
+  describe "a practitioner who returns without a video link" do
+    setup ctx do
+      lose_link(ctx, ctx.service, [%{schedule_id: ctx.staff.id, url: @meier}])
+    end
+
+    # The service is saved without their link while they are away.
+    defp lose_link(ctx, service, links) do
+      practitioner =
+        Ash.get!(Chironium.Health.Practitioner, ctx.colleague.practitioner_id, opts(ctx))
+
+      practitioner = update!(ctx, practitioner, :update, %{active: false})
+      update!(ctx, reload(ctx, service), :update, %{video_links: links})
+      update!(ctx, practitioner, :update, %{active: true})
+      :ok
+    end
+
+    defp online_times(ctx, params \\ %{}) do
+      params = Map.merge(%{service_id: ctx.service.id, from: day(), to: day()}, params)
+      {:ok, times} = visit(ctx, :free_times, params)
+      Enum.map(times, &clock(&1.starts_at))
+    end
+
+    defp book_online(ctx, params) do
+      visitor = %{
+        given_name: "Eva",
+        family_name: "Ruiz",
+        email: "eva@example.com",
+        request_id: Ash.UUID.generate()
+      }
+
+      visit(ctx, :book, Map.merge(visitor, params))
+    end
+
+    test "is not offered to patients until the link is added", ctx do
+      {:ok, %{services: [service]}} = visit(ctx, :page, %{})
+      assert Enum.map(service.practitioners, & &1.schedule_id) == [ctx.staff.id]
+
+      # At 10:00 only the colleague is free.
+      refute "10:00" in online_times(ctx)
+      assert online_times(ctx, %{schedule_id: ctx.colleague.id}) == []
+
+      booking = %{service_id: ctx.service.id, starts_at: at(~T[10:00:00])}
+      assert {:error, _} = book_online(ctx, booking)
+      assert {:error, _} = book_online(ctx, Map.put(booking, :schedule_id, ctx.colleague.id))
+
+      links =
+        for {s, url} <- [{ctx.staff, @meier}, {ctx.colleague, @rossi}],
+            do: %{schedule_id: s.id, url: url}
+
+      update!(ctx, reload(ctx, ctx.service), :update, %{video_links: links})
+      assert "10:00" in online_times(ctx)
+      assert {:ok, %{practitioner_name: "Dr. Rossi"}} = book_online(ctx, booking)
+    end
+
+    test "is still offered for services in person, and to staff", ctx do
+      visit = service(ctx, [ctx.colleague], %{name: "Visit"})
+      assert "10:00" in online_times(ctx, %{service_id: visit.id})
+
+      client = patient(ctx, "tom@example.com", "Tom")
+      booking = [schedule: ctx.colleague, client: client, starts_at: at(~T[10:00:00])]
+      assert {:ok, %{online: true}} = book(ctx, ctx.service, booking)
+    end
+
+    test "hides a service nobody else provides", ctx do
+      update!(ctx, ctx.service, :update, %{schedule_ids: [ctx.staff.id]})
+
+      Ash.get!(Chironium.Health.Practitioner, ctx.staff.practitioner_id, opts(ctx))
+      |> then(&update!(ctx, &1, :update, %{active: false}))
+
+      assert {:ok, %{services: []}} = visit(ctx, :page, %{})
+    end
+
+    test "patients can't join their online sessions, only those in person", ctx do
+      yoga = service(ctx, [ctx.colleague], %{name: "Yoga", places: 5})
+      in_person = book!(ctx, yoga, schedule: ctx.colleague, starts_at: at(~T[12:00:00]))
+
+      # The service goes online with a link, which is lost while they are away.
+      link = [%{schedule_id: ctx.colleague.id, url: @rossi}]
+      update!(ctx, yoga, :update, %{online: true, video_links: link})
+      online = book!(ctx, yoga, schedule: ctx.colleague, starts_at: at(~T[14:00:00]))
+
+      sessions = fn ->
+        visit(ctx, :sessions, %{service_id: yoga.id}) |> elem(1) |> Enum.map(& &1.id)
+      end
+
+      assert sessions.() == [in_person.id, online.id]
+
+      lose_link(ctx, yoga, [])
+
+      assert sessions.() == [in_person.id]
+      assert {:error, _} = book_online(ctx, %{session_id: online.id})
+      assert {:ok, _} = book_online(ctx, %{session_id: in_person.id})
+    end
+  end
+
   describe "settings" do
     defp create(ctx, params) do
       params = Map.merge(%{name: "Video", duration_minutes: 30, online: true}, params)

@@ -6,12 +6,20 @@ import {
   type Service,
 } from "@/features/scheduling/api/scheduling-api";
 import { scheduleName } from "@/features/scheduling/model/schedules";
+import { missingVideoLinks } from "@/features/scheduling/model/service-form";
 import * as m from "@/paraglide/messages";
 import { Button } from "@/shared/ui/button";
 
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
 import { ServiceDialog } from "./service-dialog";
 import { SettingsRow, SettingsSection } from "./settings-section";
+
+function videoLinkWarning(service: Service, setup: SchedulingSetup) {
+  const names = missingVideoLinks(service, setup.schedules);
+  return names.length > 0
+    ? m.scheduling_video_links_missing({ names: names.join(", ") })
+    : undefined;
+}
 
 export function ServicesSection({ setup }: Readonly<{ setup: SchedulingSetup }>) {
   // `null` as the service means a new one.
@@ -44,6 +52,7 @@ export function ServicesSection({ setup }: Readonly<{ setup: SchedulingSetup }>)
                 .sort((a, b) => a.localeCompare(b))
                 .join(", ") || m.scheduling_service_nobody(),
             ].join(" · ")}
+            warning={videoLinkWarning(service, setup)}
           >
             <Button size="sm" variant="ghost" onClick={() => setEditing({ service })}>
               {m.scheduling_edit()}

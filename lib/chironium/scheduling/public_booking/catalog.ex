@@ -26,7 +26,7 @@ defmodule Chironium.Scheduling.PublicBooking.Catalog do
     end
   end
 
-  @doc "Services clients can book, each with its `schedules` that are still available. All have a practitioner."
+  @doc "Services clients can book, each with its `schedules` that are still offered. All have a practitioner."
   def services(scope) do
     Service
     |> Ash.Query.filter(
@@ -35,6 +35,17 @@ defmodule Chironium.Scheduling.PublicBooking.Catalog do
     |> Ash.Query.sort(:name)
     |> load_schedules()
     |> Ash.read!(Scheduling.Scope.opts(scope))
+    |> Enum.map(&offered_schedules(&1, scope))
+    |> Enum.filter(fn service -> Enum.any?(service.schedules, &(&1.kind == :staff)) end)
+  end
+
+  # Sessions keep what the service was when they were scheduled, so each one is
+  # checked on its own.
+  defp offered_schedules(%{places: places} = service, _scope) when places > 1, do: service
+
+  defp offered_schedules(service, scope) do
+    schedules = Enum.filter(service.schedules, &Scheduling.Rules.offered?(scope, service, &1))
+    %{service | schedules: schedules}
   end
 
   def fetch_service(scope, id) do

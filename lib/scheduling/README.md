@@ -26,4 +26,5 @@ end
 - `Scheduling.Attendee` takes the name of your own relationship to a client, so clients are linked with a real foreign key.
 - `time_zone` receives the tenant and returns an IANA time zone. Weekly hours and series are read in it.
 - `listener` implements `Scheduling.Listener` and runs in the same transaction as the booking.
+- `offered?` is optional. It receives a service and a staff member's schedule, and returns whether clients can book them together.
 - The repository must install the `btree_gist` extension.
