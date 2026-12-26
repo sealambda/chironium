@@ -16,7 +16,7 @@ defmodule Chironium.Scheduling.JoinLink do
   def url(attendee_id, tenant), do: ClientLink.url("/booking/join", @salt, attendee_id, tenant)
   def fetch(token), do: ClientLink.fetch(@salt, token, appointment: :video_url)
 
-  @doc "The video room as `{:open, url}`, or why there is none: `:cancelled`, `:past` or `:in_person`."
+  @doc "The video room as `{:open, url}`, or why there is none: `:cancelled`, `:past` or `:no_video`."
   def state(%{appointment: appointment} = attendee) do
     closes_at = DateTime.add(appointment.ends_at, @open_after_end_minutes, :minute)
 
@@ -24,7 +24,7 @@ defmodule Chironium.Scheduling.JoinLink do
       :cancelled in [attendee.status, appointment.status] -> :cancelled
       DateTime.after?(DateTime.utc_now(), closes_at) -> :past
       appointment.video_url -> {:open, appointment.video_url}
-      true -> :in_person
+      true -> :no_video
     end
   end
 end

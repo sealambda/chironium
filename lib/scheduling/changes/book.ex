@@ -48,6 +48,9 @@ defmodule Scheduling.Changes.Book do
     case Booking.once(scope, changeset.resource, request_id, book) do
       {:ok, service, demand, schedules} ->
         changeset
+        |> Changeset.force_change_attributes(
+          Map.take(service, changeset.resource.__scheduling__().keep)
+        )
         |> Changeset.force_change_attributes(%{
           service_id: service.id,
           starts_at: starts_at,

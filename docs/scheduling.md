@@ -140,7 +140,8 @@ Smaller choices:
 - Changing only the practitioner or room sends no email, because the emails only tell the time.
 - An online service needs a video link for each of its practitioners, and no room. All clients of a practitioner use the same link, so the settings ask for a waiting room.
 - The join button goes through Chironium, which opens the room of whoever has the appointment at that moment. An email sent earlier stays right when the practitioner or their link changes. It works until an hour after the end, and not after a cancellation.
-- Practitioners removed from an online service keep their link for the appointments they still have.
+- An appointment stays in person or online as it was booked, even if the service changes later. Only new bookings follow the service.
+- Practitioners removed from an online service keep their link for the appointments they still have. If an online appointment's practitioner has no link, staff see a warning on it.
 - When a room is deleted and the service has no other, its appointments can move without one.
 - Emails about an online booking go to the address typed in the form, while the patient still has it.
 - The booking page's queries work only at the page's own address, which limits requests.

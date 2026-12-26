@@ -13,6 +13,7 @@ import { devPlaywrightSwitchScheduling, getPlaywrightE2EEnv } from "./playwright
 import {
   bookYoga,
   button,
+  cancelAnytime,
   cancelAppointment,
   cancelLink,
   choose,
@@ -341,6 +342,7 @@ test("clients book a place in a session online", async ({ browser }) => {
 test("clients book online, choose again when a time is taken, and cancel by email", async ({
   browser,
 }) => {
+  await cancelAnytime(page, "Consultation");
   const visitor = await startOnlineBooking(browser, slug, "Consultation");
   await visitor.getByTestId("booking-time").first().click();
   await visitor.getByRole("button", { name: "Book appointment" }).click();

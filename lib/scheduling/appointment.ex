@@ -12,7 +12,9 @@ defmodule Scheduling.Appointment do
         listener: MyApp.BookingEmails
 
   Pass `service_read_action` when deleted services should keep their name on
-  existing appointments.
+  existing appointments, and `keep` with the names of the application's own service
+  fields that each appointment keeps as they were when it was booked. The
+  appointment needs attributes with the same names.
 
   The `:book`, `:book_online`, `:move` and `:cancel` actions are for the
   application's API. The rest are internal.
@@ -22,7 +24,11 @@ defmodule Scheduling.Appointment do
     quote do
       @doc false
       def __scheduling__,
-        do: %{time_zone: unquote(opts[:time_zone]), listener: unquote(opts[:listener])}
+        do: %{
+          time_zone: unquote(opts[:time_zone]),
+          listener: unquote(opts[:listener]),
+          keep: unquote(opts[:keep] || [])
+        }
 
       unquote(booking_actions())
       unquote(changing_actions())

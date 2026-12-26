@@ -140,6 +140,7 @@ const AppointmentQuery = graphql(`
       version
       seriesId
       serviceId
+      online
       videoUrl
       service {
         name

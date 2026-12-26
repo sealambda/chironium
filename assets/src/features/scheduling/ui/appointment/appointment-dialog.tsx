@@ -137,17 +137,7 @@ function Details({
         ) : null}
       </div>
 
-      {appointment.videoUrl ? (
-        <a
-          href={appointment.videoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(buttonVariants({ variant: "outline" }), "self-start")}
-        >
-          <Video aria-hidden />
-          {m.scheduling_join_online()}
-        </a>
-      ) : null}
+      <JoinOnline appointment={appointment} />
 
       <ul className="divide-y" aria-label={m.scheduling_attendees()}>
         {(isGroup ? attendees : appointment.attendees).map((attendee) => (
@@ -185,6 +175,29 @@ function Details({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Where an online appointment takes place, or a warning when nobody can join it. */
+function JoinOnline({ appointment }: Readonly<Pick<SectionProps, "appointment">>) {
+  if (!appointment.online || appointment.status === "CANCELLED") {
+    return null;
+  }
+  if (!appointment.videoUrl) {
+    return (
+      <p className="text-sm text-warning-muted-foreground">{m.scheduling_video_link_missing()}</p>
+    );
+  }
+  return (
+    <a
+      href={appointment.videoUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(buttonVariants({ variant: "outline" }), "self-start")}
+    >
+      <Video aria-hidden />
+      {m.scheduling_join_online()}
+    </a>
   );
 }
 

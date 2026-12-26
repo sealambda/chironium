@@ -65,7 +65,11 @@ defmodule Chironium.Scheduling.AppointmentMail do
         %{
           time: AppointmentTime.format(attendee.appointment.starts_at, organization),
           cancel_url: if(kind != :cancelled, do: CancelLink.url(attendee.id, tenant)),
-          join_url: if(attendee.appointment.video_url, do: JoinLink.url(attendee.id, tenant))
+          # Someone who left a session is told about it while the session goes ahead.
+          join_url:
+            if(kind != :cancelled and attendee.appointment.video_url,
+              do: JoinLink.url(attendee.id, tenant)
+            )
         }
       end)
 

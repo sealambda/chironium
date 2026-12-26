@@ -57,10 +57,10 @@ defmodule Chironium.Scheduling.Service do
       default false
     end
 
-    # Kept for practitioners who stopped providing the service, because their
-    # existing appointments still need the link.
+    # Kept for practitioners who stopped providing the service, and while it takes
+    # place in person, because existing online appointments still need the link.
     attribute :video_links, {:array, Chironium.Scheduling.VideoLink} do
-      description "The video room of each practitioner, used while the service is online"
+      description "The video room of each practitioner, for online appointments"
       allow_nil? false
       public? true
       default []

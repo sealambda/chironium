@@ -78,6 +78,14 @@ test("a client books online, and joins from the email until it is cancelled", as
     "href",
     VIDEO_LINK,
   );
+
+  // The appointment stays online when the service changes to in person.
+  await editService(page, "Consultation", async () => {
+    await button(dialog, "In person").click();
+  });
+  await openPatientDetail(page, "Clara Client");
+  await appointments.getByRole("button", { name: /Consultation/ }).click();
+  await expect(dialog.getByRole("link", { name: "Join online" })).toBeVisible();
   await cancelAppointment(dialog);
   await expect(dialog).toBeHidden({ timeout: TIMEOUT_MS });
 

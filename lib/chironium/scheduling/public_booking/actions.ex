@@ -84,6 +84,7 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
              starts_at: session.starts_at,
              ends_at: session.ends_at,
              places_left: session.places_left,
+             online: session.online,
              practitioner_name: Catalog.practitioner_name(session)
            }
          end)}
@@ -210,6 +211,7 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
         starts_at: appointment.starts_at,
         ends_at: appointment.ends_at,
         practitioner_name: Catalog.practitioner_name(appointment),
+        online: appointment.online,
         email_sent: Notifications.email_enabled?()
       }
     end

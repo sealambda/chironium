@@ -44,6 +44,15 @@ export async function editService(
   await saveDialog(page, change);
 }
 
+/**
+ * Lets clients cancel until the start. The first free time can be less than a day away,
+ * which depends on when the tests run.
+ */
+export const cancelAnytime = (page: Page, service: string) =>
+  editService(page, service, (dialog) =>
+    dialog.getByLabel("Cancel until (hours before)").fill("0"),
+  );
+
 /** Opens next week, which is always in the future, on the owner's schedule. */
 export async function openNextWeek(target: Page) {
   await target.goto("/app/schedule");

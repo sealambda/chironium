@@ -42,7 +42,7 @@ export function Confirmed({
           {m.booking_timezone({ timezone: timeZone })}
         </p>
         <p>{confirmation.emailSent ? emailText : m.booking_confirmed_no_email()}</p>
-        {service.online ? (
+        {confirmation.online ? (
           <p>{confirmation.emailSent ? m.booking_online_email() : m.booking_online_no_email()}</p>
         ) : null}
         <Button variant="outline" onClick={onRestart}>

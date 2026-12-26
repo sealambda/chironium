@@ -95,11 +95,9 @@ defmodule ChironiumWeb.OnlineAppointmentTest do
       assert ctx |> join() |> html_response(200) =~ "This appointment was cancelled"
     end
 
-    test "opens nothing once the service takes place in person", ctx do
-      update!(ctx, ctx.service, :update, %{online: false})
-      html = ctx |> join() |> html_response(200)
-      assert html =~ "This appointment has no video call"
-      refute html =~ "zoom"
+    test "opens nothing without a video room", ctx do
+      update!(ctx, ctx.service, :update, %{online: false, video_links: []})
+      assert ctx |> join() |> html_response(200) =~ "This appointment has no video call"
     end
 
     test "works until an hour after the end", ctx do
@@ -144,6 +142,58 @@ defmodule ChironiumWeb.OnlineAppointmentTest do
     client = patient(ctx, "tom@example.com", "Tom")
     book!(ctx, service, schedule: ctx.staff, client: client, starts_at: at(~T[12:00:00]))
     refute emailed(:booked) =~ "/booking/join"
+  end
+
+  test "someone who leaves a session gets no join link, though it goes ahead", ctx do
+    yoga = online_service(ctx, [{ctx.staff, @meier}], %{name: "Yoga", places: 2})
+    session = book!(ctx, yoga, schedule: ctx.staff, starts_at: at(~T[12:00:00]))
+    {:ok, place} = add_client(ctx, session, patient(ctx, "tom@example.com", "Tom"))
+    Chironium.Repo.delete_all(Oban.Job)
+
+    {:ok, _} = CancelLink.cancel(place)
+    refute emailed(:cancelled) =~ "/booking/join"
+  end
+
+  describe "after the service changes" do
+    test "to in person, booked appointments stay online and new ones don't", ctx do
+      update!(ctx, ctx.service, :update, %{online: false})
+      assert redirected_to(join(ctx)) == @meier
+
+      {:ok, moved} = move(ctx, ctx.appointment, starts_at: at(~T[14:00:00]))
+      assert moved.online
+      assert redirected_to(join(ctx)) == @meier
+
+      booking = [schedule: ctx.staff, client: patient(ctx, "tom@example.com", "Tom")]
+      refute book!(ctx, ctx.service, [starts_at: at(~T[10:00:00])] ++ booking).online
+    end
+
+    test "to online, booked appointments and sessions stay in person", ctx do
+      visit = service(ctx, [ctx.staff], %{name: "Visit"})
+      yoga = service(ctx, [ctx.staff], %{name: "Yoga", places: 2})
+      client = patient(ctx, "tom@example.com", "Tom")
+      booking = [schedule: ctx.staff, client: client, starts_at: at(~T[12:00:00])]
+      appointment = book!(ctx, visit, booking)
+      session = book!(ctx, yoga, schedule: ctx.staff, starts_at: at(~T[14:00:00]))
+
+      links = [%{schedule_id: ctx.staff.id, url: @meier}]
+
+      for service <- [visit, yoga],
+          do: update!(ctx, service, :update, %{online: true, video_links: links})
+
+      assert video_url(%{ctx | appointment: appointment}) == nil
+      assert video_url(%{ctx | appointment: session}) == nil
+
+      page = %{organization: to_string(ctx.organization.slug), service_id: yoga.id}
+      assert {:ok, [%{online: false}]} = visit(ctx, :sessions, page)
+    end
+  end
+
+  test "a series booked online is online on every date", ctx do
+    starts_at = [at(~T[12:00:00]), at(~T[12:00:00], 14)]
+    booking = [schedule: ctx.staff, client: patient(ctx, "tom@example.com", "Tom")]
+    assert {:ok, series} = book_series(ctx, ctx.service, [starts_at: starts_at] ++ booking)
+    appointments = Ash.load!(series, :appointments, opts(ctx)).appointments
+    assert Enum.map(appointments, & &1.online) == [true, true]
   end
 
   test "staff see where to join, until the appointment is cancelled", ctx do

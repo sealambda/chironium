@@ -82,6 +82,7 @@ defmodule Chironium.Scheduling.PublicBooking.Types do
           starts_at: [type: :utc_datetime, allow_nil?: false],
           ends_at: [type: :utc_datetime, allow_nil?: false],
           places_left: [type: :integer, allow_nil?: false],
+          online: [type: :boolean, allow_nil?: false],
           practitioner_name: [type: :string]
         ]
       ]
@@ -98,6 +99,7 @@ defmodule Chironium.Scheduling.PublicBooking.Types do
           starts_at: [type: :utc_datetime, allow_nil?: false],
           ends_at: [type: :utc_datetime, allow_nil?: false],
           practitioner_name: [type: :string],
+          online: [type: :boolean, allow_nil?: false],
           email_sent: [type: :boolean, allow_nil?: false]
         ]
       ]

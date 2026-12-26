@@ -20,6 +20,8 @@ export interface TimeOption {
   startsAt: string;
   sessionId?: string;
   placesLeft?: number;
+  /** A session keeps what its service was when staff scheduled it. */
+  online?: boolean;
   practitionerName?: string | null;
 }
 

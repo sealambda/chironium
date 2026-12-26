@@ -3,6 +3,8 @@ import * as m from "@/paraglide/messages";
 import { Button } from "@/shared/ui/button";
 import { formatZoned } from "@/shared/utils/zoned-format";
 
+const placeName = (online: boolean) => (online ? m.scheduling_online() : m.scheduling_in_person());
+
 interface TimeButtonProps {
   time: TimeOption;
   timeZone: string;
@@ -10,10 +12,11 @@ interface TimeButtonProps {
   onPick: (time: TimeOption) => void;
 }
 
-/** A time to pick. Sessions also show who leads them and the places left; full ones can't be picked. */
+/** A time to pick. Sessions also show who leads them, where, and the places left; full ones can't be picked. */
 export function TimeButton({ time, timeZone, pattern, onPick }: Readonly<TimeButtonProps>) {
   const details = [
     time.practitionerName,
+    time.online === undefined ? null : placeName(time.online),
     time.placesLeft === undefined ? null : m.booking_places_left({ count: time.placesLeft }),
   ].filter(Boolean);
   return (

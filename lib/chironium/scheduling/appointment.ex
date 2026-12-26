@@ -14,7 +14,8 @@ defmodule Chironium.Scheduling.Appointment do
     attendee: Chironium.Scheduling.Attendee,
     allocation: Chironium.Scheduling.Allocation,
     time_zone: &Chironium.Accounts.OrganizationCalendar.time_zone/1,
-    listener: Chironium.Scheduling.BookingListener
+    listener: Chironium.Scheduling.BookingListener,
+    keep: [:online]
 
   postgres do
     table "appointments"
@@ -68,6 +69,15 @@ defmodule Chironium.Scheduling.Appointment do
     # The library and the public booking page run these without authorization.
     policy action([:book_online, :book_in_series, :reschedule, :mark_cancelled, :set_status]) do
       forbid_if always()
+    end
+  end
+
+  attributes do
+    attribute :online, :boolean do
+      description "Takes place by video call, as the service did when it was booked"
+      allow_nil? false
+      public? true
+      default false
     end
   end
 

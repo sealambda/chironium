@@ -4,6 +4,7 @@ import { openPatientDetail, TIMEOUT_MS } from "./helpers";
 import { devPlaywrightSendReminders, getPlaywrightE2EEnv } from "./playwright-session";
 import {
   button,
+  cancelAnytime,
   cancelAppointment,
   cancelLink,
   choose,
@@ -258,6 +259,7 @@ test("a series keeps its local time all year, except when the clocks jump over i
 
 test("a retry after the appointment was cancelled offers other times", async ({ browser }) => {
   const email = `lost-answer-${run}@example.com`;
+  await cancelAnytime(page, "Consultation");
   const visitor = await startOnlineBooking(browser, slug, "Consultation");
   await visitor.getByTestId("booking-time").first().click();
   await fillDetails(visitor, email);

@@ -8,15 +8,15 @@ defmodule Chironium.Scheduling.Calculations.VideoUrl do
 
   @impl true
   def load(_query, _opts, _context),
-    do: [:status, service: [:online, :video_links], allocations: [:active, :schedule_id]]
+    do: [:status, :online, service: [:video_links], allocations: [:active, :schedule_id]]
 
   @impl true
   def calculate(appointments, _opts, _context), do: Enum.map(appointments, &url/1)
 
-  defp url(%{status: status, service: %{online: true} = service} = appointment)
+  defp url(%{status: status, online: true} = appointment)
        when status != :cancelled do
     current = for %{active: true, schedule_id: id} <- appointment.allocations, do: id
-    Enum.find_value(service.video_links, &(&1.schedule_id in current && &1.url))
+    Enum.find_value(appointment.service.video_links, &(&1.schedule_id in current && &1.url))
   end
 
   defp url(_appointment), do: nil

@@ -63,6 +63,7 @@ const BookingSessionsQuery = graphql(`
       id
       startsAt
       placesLeft
+      online
       practitionerName
     }
   }
@@ -70,7 +71,7 @@ const BookingSessionsQuery = graphql(`
 
 export const BookingSessionsDocument = graphql.persisted<typeof BookingSessionsQuery>(
   // biome-ignore lint/security/noSecrets: A document hash, not a secret.
-  "sha256:79d6fb29403ba46db8878965be38f32440408293393bfeeb6897136888c045a2",
+  "sha256:9f4a896742f7173ec0a7f1aadb9237767a5e3819dba14ccc66bb0cdc8de37f84",
 );
 
 const BookOnlineMutation = graphql(`
@@ -79,6 +80,7 @@ const BookOnlineMutation = graphql(`
       startsAt
       endsAt
       practitionerName
+      online
       emailSent
     }
   }
@@ -86,5 +88,5 @@ const BookOnlineMutation = graphql(`
 
 export const BookOnlineDocument = graphql.persisted<typeof BookOnlineMutation>(
   // biome-ignore lint/security/noSecrets: A document hash, not a secret.
-  "sha256:9c6a91927d54f65691c19413f87cef970c0e68df0340cc67a35c9a51cc9c6dae",
+  "sha256:3165195eb9b04b6c8d227aabb2989b3f28ca9d2d91d9d46396c1e7d981559582",
 );
