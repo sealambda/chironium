@@ -99,6 +99,45 @@ defmodule ChironiumWeb.Router do
     get "/signed-out", PortalController, :app
   end
 
+  # Public booking page. No session is read: a visitor has no role, and staff who
+  # open the page book like anyone else.
+  pipeline :booking_browser do
+    plug :accepts, ["html"]
+    plug :fetch_session
+    plug :protect_from_forgery
+    plug :put_secure_browser_headers, %{"referrer-policy" => "no-referrer"}
+    plug ChironiumWeb.Plugs.SetLocale
+  end
+
+  pipeline :booking_graphql do
+    plug :fetch_session
+    plug :protect_from_forgery
+    plug :put_secure_browser_headers, %{"referrer-policy" => "no-referrer"}
+    plug ChironiumWeb.Plugs.RequirePersistedDocument
+    plug ChironiumWeb.Plugs.SetClientIp
+    plug ChironiumWeb.Plugs.SetLocale
+    plug AshGraphql.Plug
+  end
+
+  scope "/book" do
+    pipe_through [:booking_graphql]
+
+    # Persisted documents only, like the portal, and without an actor or tenant:
+    # only the `PublicBooking` actions are open to that.
+    post "/gql", Absinthe.Plug,
+      schema: ChironiumWeb.GraphqlSchema,
+      document_providers: [ChironiumWeb.PortalDocuments]
+  end
+
+  scope "/", ChironiumWeb do
+    pipe_through [:booking_browser]
+
+    get "/book/:slug", BookingController, :show
+    get "/booking/cancel", BookingController, :confirm_cancel
+    post "/booking/cancel", BookingController, :cancel
+    get "/booking/join", BookingController, :join
+  end
+
   pipeline :require_authenticated_user do
     plug ChironiumWeb.Plugs.RequireAuthenticatedUser
   end
@@ -170,6 +209,8 @@ defmodule ChironiumWeb.Router do
       post "/session", PlaywrightE2EController, :create
       post "/user", PlaywrightE2EController, :ensure_user
       post "/invitation-code", PlaywrightE2EController, :invitation_code
+      post "/scheduling", PlaywrightE2EController, :switch_scheduling
+      post "/reminders", PlaywrightE2EController, :send_reminders
     end
   end
 

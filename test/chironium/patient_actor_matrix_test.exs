@@ -20,6 +20,8 @@ defmodule Chironium.PatientActorMatrixTest do
     owner = generate(user())
     organization = generate(organization(actor: owner))
     tenant = "org_#{organization.id}"
+    # Otherwise scheduling's switch would refuse everything and hide a leak behind it.
+    {:ok, _organization} = Chironium.Scheduling.Switch.set(organization.slug, true)
 
     patient =
       Chironium.Health.Patient

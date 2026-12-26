@@ -18,6 +18,11 @@ export function tasksListQueryKey(organizationId: string) {
   return ["tasks", "list", organizationId] as const;
 }
 
+/** Everything about scheduling in an organization: a booking can change any of it. */
+export function schedulingQueryKey(organizationId: string) {
+  return ["scheduling", organizationId] as const;
+}
+
 /** A patient's questionnaire responses (patient detail history). */
 export function patientResponsesQueryKey(organizationId: string, patientId: string) {
   return ["questionnaire-responses", organizationId, patientId] as const;

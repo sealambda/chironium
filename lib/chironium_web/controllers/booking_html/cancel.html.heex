@@ -1,0 +1,49 @@
+<.card>
+  <p class="text-sm text-auth-muted">{@organization.name}</p>
+  <h1 class="text-xl font-semibold">
+    <%= case @state do %>
+      <% :open -> %>
+        {gettext("Cancel your appointment?")}
+      <% :cancelled -> %>
+        {gettext("Your appointment is cancelled")}
+      <% :closed -> %>
+        {gettext("This appointment can't be cancelled")}
+      <% :too_late -> %>
+        {gettext("It's too late to cancel online")}
+    <% end %>
+  </h1>
+  <p class="font-medium" data-testid="cancel-appointment-time">
+    {ChironiumWeb.AppointmentTime.format(@appointment.starts_at, @organization)}
+  </p>
+  <%= case @state do %>
+    <% :open -> %>
+      <p>{gettext("Someone else can then book this time. This can't be undone.")}</p>
+      <form method="post" action={~p"/booking/cancel"}>
+        <input type="hidden" name="_csrf_token" value={get_csrf_token()} />
+        <input type="hidden" name="token" value={@token} />
+        <button
+          type="submit"
+          class="h-10 w-full rounded-md bg-auth-primary text-sm font-medium text-auth-primary-fg transition-colors hover:bg-auth-primary-hover focus:outline-none focus-visible:ring-3 focus-visible:ring-auth-ring/50"
+          data-testid="cancel-appointment-submit"
+        >
+          {gettext("Cancel appointment")}
+        </button>
+      </form>
+      <p class="text-sm text-auth-muted">
+        {gettext("To keep your appointment, close this page.")}
+      </p>
+    <% :cancelled -> %>
+      <p>{gettext("You can close this page.")}</p>
+    <% :closed -> %>
+      <p>{gettext("It was already cancelled or has taken place.")}</p>
+    <% :too_late -> %>
+      <p>{gettext("Please contact the clinic directly.")}</p>
+  <% end %>
+  <a
+    :if={@state == :cancelled}
+    href={~p"/book/#{@organization.slug}"}
+    class="text-center text-sm underline underline-offset-4"
+  >
+    {gettext("Book another appointment")}
+  </a>
+</.card>

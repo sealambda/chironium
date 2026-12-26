@@ -18,6 +18,7 @@ import { MedicationsSupplementsCard } from "@/features/patients/ui/detail/medica
 import { MenstrualCycleCard } from "@/features/patients/ui/detail/menstrual-cycle-card";
 import { NutritionCard } from "@/features/patients/ui/detail/nutrition-card";
 import { invalidatePersonDetail } from "@/features/patients/utils/person-detail-cache";
+import { PatientAppointmentsCard } from "@/features/scheduling/ui/patient/patient-appointments-card";
 import * as m from "@/paraglide/messages";
 import { useOrg } from "@/shared/session/use-org";
 import type { SubscriptionRecord } from "@/shared/types/subscriptions";
@@ -222,6 +223,12 @@ function PatientDetailCards({
           </div>
         </div>
       </Section>
+
+      {patientId ? (
+        <PatientAppointmentsCard
+          patient={{ id: patientId, name: formatPersonName(person?.name) }}
+        />
+      ) : null}
 
       {/* Activity feed — full width below the mini-dashboard */}
       <Section

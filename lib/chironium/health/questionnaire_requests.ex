@@ -124,23 +124,30 @@ defmodule Chironium.Health.QuestionnaireRequests do
     end
   end
 
-  @doc "The patient's first email address, from their person record, or `nil`."
-  def patient_email(patient_id, tenant) do
+  @doc """
+  The patient's email address, from their person record, or `nil`. It is the
+  `preferred` one while they still have it, and otherwise their first.
+  """
+  def patient_email(patient_id, tenant, preferred \\ nil) do
     case Ash.get(Chironium.Health.Patient, patient_id,
            tenant: tenant,
            authorize?: false,
            load: [:person]
          ) do
       {:ok, %{person: %{telecom: telecom}}} when is_list(telecom) ->
-        Enum.find_value(telecom, fn
-          %{system: :email, value: value} when is_binary(value) and value != "" -> value
-          _ -> nil
-        end)
+        emails =
+          for %{system: :email, value: value} when is_binary(value) and value != "" <- telecom,
+              do: value
+
+        Enum.find(emails, List.first(emails), &same_email?(&1, preferred))
 
       _ ->
         nil
     end
   end
+
+  defp same_email?(_email, nil), do: false
+  defp same_email?(email, preferred), do: String.downcase(email) == String.downcase(preferred)
 
   @doc "A display name from a FHIR `HumanName` list, or `nil`."
   def display_name([name | _]) do

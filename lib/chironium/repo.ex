@@ -15,6 +15,8 @@ defmodule Chironium.Repo do
     # Add extensions here, and the migration generator will install them.
     [
       "ash-functions",
+      # Lets the scheduling constraint compare schedule IDs in a GiST index.
+      "btree_gist",
       "citext",
       "pg_trgm",
       "vector",

@@ -119,6 +119,44 @@ defmodule Chironium.Accounts.OrganizationMemberRemovalTest do
     end
   end
 
+  describe "inviting a removed practitioner back with their old record" do
+    test "makes them active only once they accept", ctx do
+      remove!(ctx, ctx.membership)
+      invitation = invite_back!(ctx)
+      refute get_practitioner(ctx, ctx.practitioner).active
+
+      Ash.update!(invitation, %{}, action: :accept, actor: ctx.member)
+      assert get_practitioner(ctx, ctx.practitioner).active
+      assert [%{principal_id: principal_id}] = grants_of(ctx, ctx.member)
+      assert principal_id == ctx.practitioner.id
+    end
+
+    test "a pending invitation keeps the practitioner in use, a revoked one doesn't", ctx do
+      invitation = invite_back!(ctx)
+      remove!(ctx, ctx.membership)
+      assert get_practitioner(ctx, ctx.practitioner).active != false
+
+      membership = create_membership(ctx, ctx.member, :member)
+      create_grant(ctx, ctx.member, ctx.practitioner)
+      Ash.update!(invitation, %{}, action: :revoke, actor: ctx.owner)
+      remove!(ctx, membership)
+      refute get_practitioner(ctx, ctx.practitioner).active
+    end
+
+    defp invite_back!(ctx) do
+      grant = %{principal_type: :practitioner, principal_id: ctx.practitioner.id}
+      invitation = %{email: ctx.member.email, role: :member, principal_grants: [grant]}
+
+      ctx.organization
+      |> Ash.Changeset.for_update(:invite_users, %{invitations: [invitation]}, actor: ctx.owner)
+      |> Ash.update!()
+
+      Chironium.Accounts.Invitation
+      |> Ash.Query.filter(email == ^ctx.member.email)
+      |> Ash.read_one!(authorize?: false)
+    end
+  end
+
   describe "a member who acts as two practitioners" do
     test "hands a patient they share to the successor once", ctx do
       second_practitioner = create_practitioner(ctx)

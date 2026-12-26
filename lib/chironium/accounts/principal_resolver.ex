@@ -44,5 +44,15 @@ defmodule Chironium.Accounts.PrincipalResolver do
               tenant :: String.t()
             ) :: :ok | {:error, term()}
 
-  @optional_callbacks release: 4
+  @doc """
+  Brings back released principals when someone accepts an invitation to act as
+  them, inside the caller's transaction. Those still in use stay as they are.
+  `actor` is whoever accepts, for the audit trail.
+
+  Optional: a principal type that is never released omits it.
+  """
+  @callback restore(principal_ids :: [String.t()], actor :: struct(), tenant :: String.t()) ::
+              :ok
+
+  @optional_callbacks release: 4, restore: 3
 end

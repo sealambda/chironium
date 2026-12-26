@@ -1,0 +1,24 @@
+<.card>
+  <p class="text-sm text-auth-muted">{@organization.name}</p>
+  <h1 class="text-xl font-semibold">
+    <%= case @state do %>
+      <% :cancelled -> %>
+        {gettext("This appointment was cancelled")}
+      <% :past -> %>
+        {gettext("This appointment has already taken place")}
+      <% :no_video -> %>
+        {gettext("This appointment has no video call")}
+    <% end %>
+  </h1>
+  <p class="font-medium">
+    {ChironiumWeb.AppointmentTime.format(@appointment.starts_at, @organization)}
+  </p>
+  <p :if={@state == :no_video}>{gettext("Please contact the clinic directly.")}</p>
+  <a
+    :if={@state != :no_video}
+    href={~p"/book/#{@organization.slug}"}
+    class="text-center text-sm underline underline-offset-4"
+  >
+    {gettext("Book another appointment")}
+  </a>
+</.card>

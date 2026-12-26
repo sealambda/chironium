@@ -11,7 +11,7 @@
     <.live_title default="Chironium">{assigns[:page_title]}</.live_title>
     <%= if assigns[:spa?] do %>
       <PhoenixVite.Components.assets
-        names={["src/portal.tsx"]}
+        names={[assigns[:entry] || "src/portal.tsx"]}
         manifest={{:chironium, "priv/static/.vite/manifest.json"}}
         dev_server={PhoenixVite.Components.has_vite_watcher?(ChironiumWeb.Endpoint)}
         to_url={fn p -> static_url(@conn, p) end}

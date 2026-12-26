@@ -18,11 +18,11 @@ import { ThemeSwitcher } from "./theme-switcher";
 type NavItem = (typeof navItems)[number];
 type NavVariant = "desktop" | "mobile";
 
-function getVisibleNavItems(hasSelectedOrg: boolean) {
-  if (!hasSelectedOrg) {
+function getVisibleNavItems(selectedOrg: { schedulingEnabled: boolean } | null) {
+  if (!selectedOrg) {
     return [];
   }
-  return navItems;
+  return navItems.filter((item) => !item.requiresScheduling || selectedOrg.schedulingEnabled);
 }
 
 /**
@@ -37,7 +37,7 @@ export function SideNav({
   const { selectedOrg, availableOrgs, selectOrg } = useOrg();
   const pendingCount = usePendingTasks().data?.length ?? 0;
 
-  const visibleNavItems = getVisibleNavItems(Boolean(selectedOrg));
+  const visibleNavItems = getVisibleNavItems(selectedOrg);
 
   return (
     <nav
@@ -94,7 +94,7 @@ export function MobileSideNav({
   const pendingCount = usePendingTasks().data?.length ?? 0;
   const [isOpen, setIsOpen] = useState(false);
 
-  const visibleNavItems = getVisibleNavItems(Boolean(selectedOrg));
+  const visibleNavItems = getVisibleNavItems(selectedOrg);
 
   const closeMenu = () => {
     setIsOpen(false);

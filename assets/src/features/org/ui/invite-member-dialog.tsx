@@ -7,6 +7,7 @@ import {
 } from "@/features/org/api/org-api";
 import { ORGANIZATION_MEMBER_ROLE_OPTIONS } from "@/features/org/constants/organization-member-role-options";
 import { InvitationLinkResult } from "@/features/org/ui/invitation-link-result";
+import { ReturningPractitionerField } from "@/features/org/ui/returning-practitioner-field";
 import { createPractitioner } from "@/features/practitioners/api/practitioners-api";
 import * as m from "@/paraglide/messages";
 import type { OrganizationUserRole } from "@/shared/types/schema-enums";
@@ -58,6 +59,7 @@ export function InviteMemberDialog({
   const [inviteAsPractitioner, setInviteAsPractitioner] = useState(false);
   const [practitionerGivenName, setPractitionerGivenName] = useState("");
   const [practitionerFamilyName, setPractitionerFamilyName] = useState("");
+  const [returningPractitionerId, setReturningPractitionerId] = useState<string | null>(null);
   const [isInviting, setIsInviting] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [sent, setSent] = useState<SentInvitation | null>(null);
@@ -70,6 +72,7 @@ export function InviteMemberDialog({
     setInviteAsPractitioner(false);
     setPractitionerGivenName("");
     setPractitionerFamilyName("");
+    setReturningPractitionerId(null);
     setIsInviting(false);
     setSent(null);
   };
@@ -91,7 +94,7 @@ export function InviteMemberDialog({
 
     const givenName = practitionerGivenName.trim();
     const familyName = practitionerFamilyName.trim();
-    if (inviteAsPractitioner && !givenName && !familyName) {
+    if (inviteAsPractitioner && !returningPractitionerId && !givenName && !familyName) {
       setInviteError(m.practitioner_create_error_name());
       return;
     }
@@ -101,16 +104,15 @@ export function InviteMemberDialog({
     try {
       let link: InvitationLink;
       if (inviteAsPractitioner) {
-        const practitioner = await createPractitioner(organizationId, {
-          givenName,
-          familyName,
-          birthDate: "",
-        });
+        // A returning practitioner becomes active again when the invitation is accepted.
+        const principalId =
+          returningPractitionerId ??
+          (await createPractitioner(organizationId, { givenName, familyName, birthDate: "" })).id;
         link = await inviteUserWithPrincipalGrants({
           organizationId,
           email: normalizedEmail,
           role: inviteRole,
-          principalGrants: [{ principalType: "PRACTITIONER", principalId: practitioner.id }],
+          principalGrants: [{ principalType: "PRACTITIONER", principalId }],
         });
       } else {
         link = await inviteUserToOrganization({
@@ -233,6 +235,14 @@ export function InviteMemberDialog({
               </Field>
 
               {inviteAsPractitioner ? (
+                <ReturningPractitionerField
+                  organizationId={organizationId}
+                  value={returningPractitionerId}
+                  onChange={setReturningPractitionerId}
+                />
+              ) : null}
+
+              {inviteAsPractitioner && !returningPractitionerId ? (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field>
                     <FieldLabel required>{m.practitioner_create_given_label()}</FieldLabel>

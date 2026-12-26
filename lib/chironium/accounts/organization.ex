@@ -47,6 +47,11 @@ defmodule Chironium.Accounts.Organization do
       change Chironium.Accounts.Organization.Changes.LockCreation
     end
 
+    update :switch_scheduling do
+      description "Switches scheduling on or off. Only server commands run it, without authorization."
+      accept [:scheduling_enabled]
+    end
+
     update :invite_users do
       argument :invitations, {:array, :map} do
         allow_nil? false
@@ -74,6 +79,11 @@ defmodule Chironium.Accounts.Organization do
       description "Organisation owners and power users can update organisation details."
       authorize_if relates_to_actor_via(:owner)
       authorize_if Chironium.Accounts.Checks.PowerUser
+    end
+
+    policy action(:switch_scheduling) do
+      description "Nobody can switch scheduling through the API."
+      forbid_if always()
     end
 
     policy action_type(:read) do
@@ -126,6 +136,13 @@ defmodule Chironium.Accounts.Organization do
       The IANA timezone that turns the organization's calendar dates into
       instants, for example the end of a questionnaire's due day.
       """
+    end
+
+    attribute :scheduling_enabled, :boolean do
+      description "Whether the organization uses appointment scheduling"
+      public? true
+      allow_nil? false
+      default false
     end
   end
 

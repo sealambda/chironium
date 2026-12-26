@@ -105,3 +105,38 @@ export async function writeStorageState(
   await ctx.storageState({ path: params.outPath });
   await ctx.close();
 }
+
+interface OrganizationParams {
+  baseURL: string;
+  secret: string;
+  name: string;
+}
+
+/** Switches scheduling on or off, which only the server's operator can do. Returns the booking page's slug. */
+export async function devPlaywrightSwitchScheduling(
+  request: APIRequestContext,
+  { baseURL, secret, name, enabled }: OrganizationParams & { enabled: boolean },
+): Promise<string> {
+  const response = await request.post(`${baseURL}/dev/playwright/scheduling`, {
+    headers: { "x-playwright-e2e-secret": secret },
+    data: { name, enabled },
+  });
+  if (!response.ok()) {
+    throw new Error(`Could not switch scheduling for "${name}": ${await response.text()}`);
+  }
+  return ((await response.json()) as { slug: string }).slug;
+}
+
+/** Runs the organization's waiting appointment reminders now. */
+export async function devPlaywrightSendReminders(
+  request: APIRequestContext,
+  { baseURL, secret, name }: OrganizationParams,
+): Promise<void> {
+  const response = await request.post(`${baseURL}/dev/playwright/reminders`, {
+    headers: { "x-playwright-e2e-secret": secret },
+    data: { name },
+  });
+  if (!response.ok()) {
+    throw new Error(`Could not send the reminders of "${name}": ${await response.text()}`);
+  }
+}

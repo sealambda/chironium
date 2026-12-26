@@ -424,6 +424,8 @@ async function createOrganization(data: {
   return {
     ...organization,
     organizationUsers: [],
+    // Only the server's operator switches it on.
+    schedulingEnabled: false,
   };
 }
 

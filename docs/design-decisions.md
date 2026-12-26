@@ -55,3 +55,13 @@ A running log of non-trivial UI/UX and architecture decisions, for cross-session
   - Reminders created before this change were saved at the browser's local midnight. Read in `Etc/UTC`, those from east of UTC show a day early until the organization's timezone is set.
 - **Alternatives considered:** Sending a plain date and converting on the server. Reminders go through the generic `createTask`/`updateTask` with `requestedPeriod`, so it would need new date arguments there as well as undoing the `due_at` argument, for the same result.
 - **Scope:** Questionnaire requests and reminders. Clinical dates, such as condition onsets or medication periods, still use the browser's zone.
+
+## 2026-12-25 — Scheduling is a library with its own booking page
+
+- **Library:** the booking rules live in `lib/scheduling` and know nothing about patients or practitioners. Chironium owns the tables and passes in who a client is. It may become a separate package.
+- **No double bookings:** a database constraint on allocations decides, not a check before writing. Free times are calculated on request and never stored.
+- **Public booking page:** a third entry point next to the staff app and the patient portal, at `/book/<organization>`. It only runs persisted documents and has no actor, so only the `PublicBooking` actions are open to it.
+- **Error codes:** the server names each conflict with a code, such as `taken`. The screens translate it, so a message never comes from the server.
+- **Stale edits:** changes send the version that was on screen. If someone else changed the appointment, staff see a warning and the current details.
+
+See [scheduling.md](scheduling.md) for the product rules.

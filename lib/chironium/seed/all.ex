@@ -7,6 +7,7 @@ defmodule Chironium.Seed.All do
 
   alias Chironium.Seed.{
     Allergies,
+    Appointments,
     CareTeams,
     ClinicalNotes,
     Conditions,
@@ -54,6 +55,9 @@ defmodule Chironium.Seed.All do
     MenstrualCycles.seed(tenant, patients, practitioners)
     ClinicalNotes.seed(tenant, patients, practitioners)
     log.("[Seed] Clinical data created.")
+
+    Appointments.seed(tenant, patients)
+    log.("[Seed] Appointments created.")
 
     {practitioners, patients}
   end
