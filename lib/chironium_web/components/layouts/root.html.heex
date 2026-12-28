@@ -27,6 +27,8 @@
     <.live_title default="Chironium" suffix=" · Health management platform">
       {assigns[:page_title]}
     </.live_title>
+    <link rel="icon" href={~p"/favicon.ico"} />
+    <link rel="icon" type="image/svg+xml" href={static_url(@conn, "/images/favicon.svg")} />
     <%!--
       Phoenix-only CSS (daisyUI + Tailwind for server-rendered auth pages) is
       compiled by `@tailwindcss/cli` outside of Vite and served as a static
