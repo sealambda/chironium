@@ -29,10 +29,13 @@ interface FormDialogProps {
   contentClassName?: string;
   /** Called when the submit button is clicked. */
   onSubmit?: () => void | Promise<void>;
+  /** Names the action when "Save" is too vague. */
+  submitLabel?: string;
   /** Disables the submit button without implying a loading state. */
   submitDisabled?: boolean;
   /** Shows a loading spinner on the submit button and disables the footer. */
   saving?: boolean;
+  stickyFooter?: boolean;
   /**
    * When provided, a destructive Delete button is rendered on the left side of
    * the footer. The parent is responsible for showing a confirmation dialog.
@@ -55,8 +58,10 @@ export function FormDialog({
   children,
   contentClassName,
   onSubmit,
+  submitLabel,
   submitDisabled = false,
   saving = false,
+  stickyFooter = false,
   onDelete,
   deleteDisabled = false,
 }: Readonly<FormDialogProps>) {
@@ -71,7 +76,13 @@ export function FormDialog({
 
         {children}
 
-        <DialogFooter>
+        <DialogFooter
+          className={
+            stickyFooter
+              ? "sticky -bottom-4 z-10 -mx-4 -mb-4 border-t bg-background p-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6"
+              : undefined
+          }
+        >
           {onDelete !== undefined && (
             <Button
               variant="outline"
@@ -91,7 +102,7 @@ export function FormDialog({
               loading={saving}
               disabled={saving || submitDisabled}
             >
-              {saving ? m.common_saving() : m.common_save()}
+              {saving ? m.common_saving() : (submitLabel ?? m.common_save())}
             </Button>
           ) : null}
         </DialogFooter>

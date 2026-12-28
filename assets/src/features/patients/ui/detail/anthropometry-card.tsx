@@ -14,9 +14,9 @@ import {
   CIRCUMFERENCE_LABELS,
   DeltaPill,
 } from "@/features/patients/ui/detail/anthropometry-measurement-details";
-import { PatientDetailEmptyCard } from "@/features/patients/ui/detail/patient-detail-empty-card";
 import { SelfReportedBadge } from "@/features/patients/ui/detail/self-reported-badge";
 import * as m from "@/paraglide/messages";
+import { PatientDetailEmptyCard } from "@/shared/ui/patient-detail-empty-card";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { computeDelta, formatAnthropometryValue } from "@/shared/utils/measurement-utils";
 import { cn } from "@/shared/utils/utils";

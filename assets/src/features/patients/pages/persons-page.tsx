@@ -35,6 +35,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { InfiniteScrollSentinel } from "@/shared/ui/infinite-scroll-sentinel";
 import { ListSearchField } from "@/shared/ui/list-search-field";
 import { Loading } from "@/shared/ui/loading";
+import { PageHeader } from "@/shared/ui/page-header";
 import { patientsQueryKeys } from "@/shared/utils/query-keys";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -298,47 +299,38 @@ export function PatientsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 pt-7">
-      <header className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <div className="flex items-baseline gap-2">
-            <h1
-              className="text-xl leading-9 font-bold tracking-wide text-foreground uppercase"
-              data-testid="patients-heading"
-            >
-              {m.patients_title()}
-            </h1>
-            <span className="text-sm text-muted-foreground">({matchCount})</span>
-          </div>
-          {hiddenByFiltersCount > 0 && !hasSearchQuery ? (
-            <p className="text-sm text-muted-foreground">
-              {m.patients_filters_hidden_count({ count: hiddenByFiltersCount })}
-            </p>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {showListControls ? (
-            <div className="hidden items-center gap-2 xl:flex">
-              <div className="w-72">
-                <ListSearchField
-                  value={search}
-                  onChange={setSearch}
-                  placeholder={m.patients_search_placeholder()}
-                />
-              </div>
-              <PatientSortDropdown
-                sortOption={sortOption}
-                onSortOptionChange={handleSortOptionChange}
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={m.patients_title()}
+        testId="patients-heading"
+        count={matchCount}
+        description={
+          hiddenByFiltersCount > 0 && !hasSearchQuery
+            ? m.patients_filters_hidden_count({ count: hiddenByFiltersCount })
+            : undefined
+        }
+      >
+        {showListControls ? (
+          <div className="hidden items-center gap-2 xl:flex">
+            <div className="w-72">
+              <ListSearchField
+                value={search}
+                onChange={setSearch}
+                placeholder={m.patients_search_placeholder()}
               />
-              <PatientFiltersButton listFilters={listFilters} onClick={() => setFilterOpen(true)} />
             </div>
-          ) : null}
-          <Button onClick={() => setOnboardingOpen(true)} data-testid="patients-new-button-header">
-            <Plus data-icon="inline-start" aria-hidden />
-            <span className="sr-only sm:not-sr-only">{m.patient_add()}</span>
-          </Button>
-        </div>
-      </header>
+            <PatientSortDropdown
+              sortOption={sortOption}
+              onSortOptionChange={handleSortOptionChange}
+            />
+            <PatientFiltersButton listFilters={listFilters} onClick={() => setFilterOpen(true)} />
+          </div>
+        ) : null}
+        <Button onClick={() => setOnboardingOpen(true)} data-testid="patients-new-button-header">
+          <Plus data-icon="inline-start" aria-hidden />
+          <span className="sr-only sm:not-sr-only">{m.patient_add()}</span>
+        </Button>
+      </PageHeader>
 
       {showListControls ? (
         <div className="flex items-center gap-2 xl:hidden">

@@ -89,7 +89,8 @@ export default defineConfig({
       // keeps the SPA bundle smaller. See `pnpm phoenix:css-build`.
       // `src/portal.tsx` is the patient portal: a separate entry so patients never
       // load the staff app, its analytics or its stores.
-      input: ["js/app.js", "src/main.tsx", "src/portal.tsx"],
+      // `src/booking.tsx` is the public booking page, separate for the same reason.
+      input: ["js/app.js", "src/main.tsx", "src/portal.tsx", "src/booking.tsx"],
       output: {
         // Vendor chunk for better caching.
         manualChunks(id) {

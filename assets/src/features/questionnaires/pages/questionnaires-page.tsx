@@ -25,6 +25,7 @@ import {
 } from "@/shared/ui/dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Loading } from "@/shared/ui/loading";
+import { PageHeader } from "@/shared/ui/page-header";
 import { getDateLocale } from "@/shared/utils/date-locale";
 import { cn } from "@/shared/utils/utils";
 
@@ -203,16 +204,13 @@ export function QuestionnairesPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 pt-7">
-      <header className="flex items-start justify-between gap-3">
-        <h1 className="text-xl leading-9 font-bold tracking-wide text-foreground uppercase">
-          {m.questionnaire_library_title()}
-        </h1>
+    <div className="flex flex-col gap-4">
+      <PageHeader title={m.questionnaire_library_title()}>
         <Button onClick={() => setPickerOpen(true)}>
-          <Plus className="size-4" />
+          <Plus data-icon="inline-start" aria-hidden />
           <span className="sr-only sm:not-sr-only">{m.questionnaire_new()}</span>
         </Button>
-      </header>
+      </PageHeader>
 
       {renderContent()}
 

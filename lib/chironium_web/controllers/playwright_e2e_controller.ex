@@ -10,8 +10,14 @@ defmodule ChironiumWeb.PlaywrightE2EController do
   use ChironiumWeb, :controller
   use AshAuthentication.Phoenix.Controller
 
+  import Ecto.Query, only: [where: 3]
+
+  alias Chironium.Accounts.Authorization
   alias Chironium.Accounts.Invitation
+  alias Chironium.Accounts.Organization
   alias Chironium.Dev.PlaywrightE2EFixtures
+  alias Chironium.Scheduling.Switch
+  alias Chironium.Workers.NotificationEmailWorker
   alias ChironiumWeb.SessionSignIn
 
   require Ash.Query
@@ -114,11 +120,46 @@ defmodule ChironiumWeb.PlaywrightE2EController do
     end
   end
 
+  # Only the server's operator can switch scheduling on or off, so there is no screen for it.
+  def switch_scheduling(conn, %{"name" => name, "enabled" => enabled?})
+      when is_boolean(enabled?) do
+    if secret_ok?(conn) do
+      {:ok, organization} = Switch.set(to_string(fetch_organization!(name).slug), enabled?)
+      json(conn, %{slug: organization.slug})
+    else
+      forbidden(conn)
+    end
+  end
+
+  # Runs an organization's waiting reminder jobs now, because a test can't wait a day.
+  def send_reminders(conn, %{"name" => name}) do
+    if secret_ok?(conn) do
+      tenant = Authorization.tenant_for(fetch_organization!(name).id)
+
+      Oban.Job
+      |> where([job], job.state == "scheduled")
+      |> where([job], fragment("?->>'type'", job.args) == "appointment_reminder")
+      |> where([job], fragment("?->'params'->>'tenant'", job.args) == ^tenant)
+      |> Chironium.Repo.all()
+      |> Enum.each(&NotificationEmailWorker.perform/1)
+
+      send_resp(conn, 204, "")
+    else
+      forbidden(conn)
+    end
+  end
+
   @impl AshAuthentication.Phoenix.Controller
   def sign_out(conn, _params) do
     conn
     |> put_status(:no_content)
     |> send_resp(204, "")
+  end
+
+  defp fetch_organization!(name) do
+    Organization
+    |> Ash.Query.filter(name == ^name)
+    |> Ash.read_one!(authorize?: false, not_found_error?: true)
   end
 
   defp return_url(conn) do

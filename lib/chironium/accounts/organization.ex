@@ -39,12 +39,21 @@ defmodule Chironium.Accounts.Organization do
   end
 
   actions do
-    defaults [:read, :destroy, update: [:name, :slug, :preferred_locale, :timezone]]
+    defaults [
+      :read,
+      :destroy,
+      update: [:name, :slug, :preferred_locale, :timezone, :booking_address, :booking_email]
+    ]
 
     create :create do
       accept [:name, :slug, :timezone]
       change relate_actor(:owner)
       change Chironium.Accounts.Organization.Changes.LockCreation
+    end
+
+    update :switch_scheduling do
+      description "Switches scheduling on or off. Only server commands run it, without authorization."
+      accept [:scheduling_enabled]
     end
 
     update :invite_users do
@@ -74,6 +83,11 @@ defmodule Chironium.Accounts.Organization do
       description "Organisation owners and power users can update organisation details."
       authorize_if relates_to_actor_via(:owner)
       authorize_if Chironium.Accounts.Checks.PowerUser
+    end
+
+    policy action(:switch_scheduling) do
+      description "Nobody can switch scheduling through the API."
+      forbid_if always()
     end
 
     policy action_type(:read) do
@@ -126,6 +140,25 @@ defmodule Chironium.Accounts.Organization do
       The IANA timezone that turns the organization's calendar dates into
       instants, for example the end of a questionnaire's due day.
       """
+    end
+
+    attribute :booking_address, :string do
+      description "Public address shown to clients booking an in-person visit"
+      constraints max_length: 300, trim?: true
+      public? true
+    end
+
+    attribute :booking_email, :string do
+      description "Public contact for scheduling questions"
+      constraints max_length: 254, trim?: true, match: ~r/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/
+      public? true
+    end
+
+    attribute :scheduling_enabled, :boolean do
+      description "Whether the organization uses appointment scheduling"
+      public? true
+      allow_nil? false
+      default false
     end
   end
 

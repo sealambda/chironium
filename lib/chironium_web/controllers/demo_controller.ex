@@ -40,7 +40,7 @@ defmodule ChironiumWeb.DemoController do
   defp limit_starts(conn) do
     key = {:demo_start, network(PortalRateLimit.client_ip(conn))}
 
-    case ChironiumWeb.RateLimit.hit(key, @hour_ms, Demo.config(:starts_per_network)) do
+    case Chironium.RateLimit.hit(key, @hour_ms, Demo.config(:starts_per_network)) do
       {:allow, _count} ->
         start(conn)
 

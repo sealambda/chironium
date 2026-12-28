@@ -6,6 +6,8 @@ import { OrgSelector } from "@/features/org/ui/org-selector";
 import { usePendingTasks } from "@/features/tasks/hooks/use-pending-tasks";
 import * as m from "@/paraglide/messages";
 import { LanguageToggle } from "@/shared/session/language-toggle";
+import { hasModule } from "@/shared/session/org-modules";
+import type { OrganizationRecord } from "@/shared/session/organizations-api";
 import { useOrg } from "@/shared/session/use-org";
 import { Button } from "@/shared/ui/button";
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
@@ -18,11 +20,13 @@ import { ThemeSwitcher } from "./theme-switcher";
 type NavItem = (typeof navItems)[number];
 type NavVariant = "desktop" | "mobile";
 
-function getVisibleNavItems(hasSelectedOrg: boolean) {
-  if (!hasSelectedOrg) {
+function getVisibleNavItems(selectedOrg: OrganizationRecord | null) {
+  if (!selectedOrg) {
     return [];
   }
-  return navItems;
+  return navItems.filter(
+    (item) => !item.requiredModule || hasModule(selectedOrg, item.requiredModule),
+  );
 }
 
 /**
@@ -37,7 +41,7 @@ export function SideNav({
   const { selectedOrg, availableOrgs, selectOrg } = useOrg();
   const pendingCount = usePendingTasks().data?.length ?? 0;
 
-  const visibleNavItems = getVisibleNavItems(Boolean(selectedOrg));
+  const visibleNavItems = getVisibleNavItems(selectedOrg);
 
   return (
     <nav
@@ -94,7 +98,7 @@ export function MobileSideNav({
   const pendingCount = usePendingTasks().data?.length ?? 0;
   const [isOpen, setIsOpen] = useState(false);
 
-  const visibleNavItems = getVisibleNavItems(Boolean(selectedOrg));
+  const visibleNavItems = getVisibleNavItems(selectedOrg);
 
   const closeMenu = () => {
     setIsOpen(false);
@@ -131,7 +135,7 @@ export function MobileSideNav({
         <SheetContent side="left" className="w-[calc(100vw-3rem)] max-w-xs p-0 sm:hidden">
           <div className="pt-safe pb-safe flex h-full min-h-svh flex-col">
             <div className="px-4 pt-4 pb-3">
-              <p className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              <p className="px-1 text-xs font-semibold text-muted-foreground">
                 {m.nav_organization()}
               </p>
               <div className="pt-2">
@@ -147,9 +151,7 @@ export function MobileSideNav({
             </div>
 
             <div className="border-t border-border/40 px-4 pt-5 pb-2">
-              <p className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                {m.nav_menu()}
-              </p>
+              <p className="px-1 text-xs font-semibold text-muted-foreground">{m.nav_menu()}</p>
             </div>
 
             <div className="flex flex-1 flex-col gap-1 px-3 pt-0">
@@ -185,7 +187,7 @@ function SidebarPreferences({ variant }: Readonly<{ variant: NavVariant }>) {
     <div className="flex flex-col gap-2">
       <p
         className={cn(
-          "px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
+          "px-1 text-xs font-semibold text-muted-foreground",
           isDesktop && "hidden md:block",
         )}
       >

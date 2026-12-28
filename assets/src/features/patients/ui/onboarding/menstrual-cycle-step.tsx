@@ -195,9 +195,7 @@ export function MenstrualCycleStep({
 
         {/* ── Period End — linked End Date + Duration ── */}
         <div className="rounded-lg border border-border/50 bg-muted/10 p-3">
-          <p className="mb-3 text-xs font-medium tracking-wide text-foreground uppercase">
-            {m.field_cycle_end_date()}
-          </p>
+          <p className="mb-3 text-xs font-medium text-foreground">{m.field_cycle_end_date()}</p>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* End Date Picker */}

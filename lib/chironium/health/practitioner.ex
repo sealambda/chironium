@@ -16,6 +16,11 @@ defmodule Chironium.Health.Practitioner do
     table "practitioners"
   end
 
+  archive do
+    # Appointments of an archived practitioner still show who they were with.
+    exclude_read_actions [:read_including_archived]
+  end
+
   graphql do
     type :practitioner
 
@@ -39,6 +44,10 @@ defmodule Chironium.Health.Practitioner do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    read :read_including_archived do
+      description "Reads archived practitioners too. Used to label their appointments."
+    end
 
     update :retire do
       description """
@@ -77,6 +86,10 @@ defmodule Chironium.Health.Practitioner do
     policy action_type([:create, :update, :destroy]) do
       forbid_if always()
     end
+  end
+
+  changes do
+    change Chironium.Health.Practitioner.Changes.AddSchedule, on: [:create]
   end
 
   attributes do

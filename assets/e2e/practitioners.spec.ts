@@ -128,7 +128,7 @@ test("full invite and patient assignment lifecycle", async ({ browser, page }) =
   const memberCtx = await createSessionContext(browser, page, memberEmail);
   await acceptInvitation(memberCtx.page, memberInvitation);
 
-  await page.goto("/app/settings");
+  await page.goto("/app/settings?tab=members");
   await dismissOrganizationInvitationIfPresent(page);
   await makePractitioner(page, managerEmail, "Manager", "Practitioner");
   await makePractitioner(page, memberEmail, "Member", "Practitioner");

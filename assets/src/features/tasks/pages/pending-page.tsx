@@ -23,6 +23,7 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Loading } from "@/shared/ui/loading";
+import { PageHeader } from "@/shared/ui/page-header";
 import { getDateLocale } from "@/shared/utils/date-locale";
 import { inZone } from "@/shared/utils/date-time-input";
 import { formatPersonName } from "@/shared/utils/person-utils";
@@ -178,14 +179,8 @@ export function PendingPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 pt-7">
-      <header className="flex flex-col gap-0.5">
-        <h1 className="text-xl font-bold tracking-wide text-foreground uppercase">
-          {m.pending_title()}
-        </h1>
-        <p className="text-sm text-muted-foreground">{m.pending_subtitle()}</p>
-      </header>
-
+    <div className="flex flex-col gap-4">
+      <PageHeader title={m.pending_title()} description={m.pending_subtitle()} />
       {renderContent()}
 
       <QuestionnaireLinkDialog

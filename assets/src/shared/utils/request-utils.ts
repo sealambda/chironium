@@ -22,8 +22,11 @@ export function submitForm(action: string, method: "post" | "delete" = "post"): 
   const form = document.createElement("form");
   form.method = "post";
   form.action = action;
-  const fields = { _csrf_token: getCsrfToken() ?? "", _method: method };
-  for (const [name, value] of Object.entries(fields)) {
+  const fields = [
+    ["_csrf_token", getCsrfToken() ?? ""],
+    ["_method", method],
+  ] as const;
+  for (const [name, value] of fields) {
     const input = document.createElement("input");
     input.type = "hidden";
     input.name = name;

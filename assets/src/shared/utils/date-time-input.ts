@@ -124,3 +124,8 @@ export function getDatePickerDisplayFormat() {
 
   return parts.map((p) => map[p.type] || p.value).join("");
 }
+
+/** The later of two calendar dates, such as "2026-01-12". */
+export function laterDate(a: string, b: string): string {
+  return a.localeCompare(b) >= 0 ? a : b;
+}

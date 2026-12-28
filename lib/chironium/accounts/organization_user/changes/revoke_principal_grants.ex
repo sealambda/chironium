@@ -57,7 +57,8 @@ defmodule Chironium.Accounts.OrganizationUser.Changes.RevokePrincipalGrants do
     end)
   end
 
-  # A principal that another member or a pending invitation holds stays in use.
+  # A principal that another member holds stays in use. An open invitation doesn't
+  # count: nobody may ever accept it, and accepting it brings the principal back.
   defp held_by_nobody_else([], _opts), do: []
 
   defp held_by_nobody_else([%{user_id: user_id} | _] = grants, opts) do
@@ -65,9 +66,7 @@ defmodule Chironium.Accounts.OrganizationUser.Changes.RevokePrincipalGrants do
 
     shared_ids =
       PrincipalGrant
-      |> Ash.Query.filter(
-        principal_id in ^principal_ids and (is_nil(user_id) or user_id != ^user_id)
-      )
+      |> Ash.Query.filter(principal_id in ^principal_ids and user_id != ^user_id)
       |> Ash.read!(opts)
       |> MapSet.new(& &1.principal_id)
 

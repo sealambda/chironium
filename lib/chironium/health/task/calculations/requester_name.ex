@@ -11,7 +11,7 @@ defmodule Chironium.Health.Task.Calculations.RequesterName do
   require Ash.Query
 
   alias Chironium.Health.Practitioner
-  alias Chironium.Health.QuestionnaireRequests
+  alias Chironium.Datatypes.HumanName
 
   @impl true
   def load(_query, _opts, _context), do: [:requester_practitioner_id]
@@ -24,7 +24,7 @@ defmodule Chironium.Health.Task.Calculations.RequesterName do
       Practitioner
       |> Ash.Query.filter(id in ^ids)
       |> Ash.read!(tenant: context.tenant, authorize?: false)
-      |> Map.new(&{&1.id, QuestionnaireRequests.display_name(&1.name)})
+      |> Map.new(&{&1.id, HumanName.display_name(&1.name)})
 
     Enum.map(tasks, &Map.get(names, &1.requester_practitioner_id))
   end

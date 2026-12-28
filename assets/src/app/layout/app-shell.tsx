@@ -18,7 +18,7 @@ function AppShellInner({ children, onCreateOrgClick, onJoinOrgClick }: AppShellP
   const { isDetailMode } = useDetailMode();
 
   return (
-    <div className="flex min-h-svh w-full max-w-full overflow-x-hidden bg-background">
+    <div className="flex min-h-svh w-full max-w-full overflow-x-clip bg-background">
       {/* Side Navigation - Hidden on mobile (compact), visible on tablet+ (medium+). */}
       {/* Also hidden when in detail mode. */}
       {!isDetailMode && (
@@ -39,7 +39,7 @@ function AppShellInner({ children, onCreateOrgClick, onJoinOrgClick }: AppShellP
         {/* Main content area with safe padding for fixed nav and safe areas. */}
         <main
           className={cn(
-            "min-w-0 flex-1 overflow-x-hidden overflow-y-auto",
+            "min-w-0 flex-1 overflow-x-clip",
             // Top padding for fixed header: 64px (h-16) per M3 small app bar.
             "pt-16",
             "pb-6 sm:pb-8",

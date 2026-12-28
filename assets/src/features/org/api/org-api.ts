@@ -424,6 +424,10 @@ async function createOrganization(data: {
   return {
     ...organization,
     organizationUsers: [],
+    // Only the server's operator switches it on.
+    schedulingEnabled: false,
+    bookingAddress: null,
+    bookingEmail: null,
   };
 }
 
@@ -604,12 +608,19 @@ export async function updateOrganizationSettings(params: {
   organizationId: string;
   preferredLocale?: string;
   timezone?: string;
+  bookingAddress?: string | null;
+  bookingEmail?: string | null;
 }): Promise<void> {
   const result = await requestGraphql({
     document: UpdateOrganizationMutation,
     variables: {
       id: params.organizationId,
-      input: { preferredLocale: params.preferredLocale, timezone: params.timezone },
+      input: {
+        preferredLocale: params.preferredLocale,
+        timezone: params.timezone,
+        bookingAddress: params.bookingAddress,
+        bookingEmail: params.bookingEmail,
+      },
     },
     organizationId: params.organizationId,
   });

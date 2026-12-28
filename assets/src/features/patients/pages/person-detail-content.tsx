@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, UserPlus } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { UserPlus } from "lucide-react";
+import { useState } from "react";
 
 import { selectCurrentStateSnapshot } from "@/features/patients/api/anthropometry-api.selectors";
 import type { GoalRecord } from "@/features/patients/api/goals-api";
@@ -18,59 +18,13 @@ import { MedicationsSupplementsCard } from "@/features/patients/ui/detail/medica
 import { MenstrualCycleCard } from "@/features/patients/ui/detail/menstrual-cycle-card";
 import { NutritionCard } from "@/features/patients/ui/detail/nutrition-card";
 import { invalidatePersonDetail } from "@/features/patients/utils/person-detail-cache";
+import { PatientAppointmentsCard } from "@/features/scheduling/ui/patient/patient-appointments-card";
 import * as m from "@/paraglide/messages";
 import { useOrg } from "@/shared/session/use-org";
 import type { SubscriptionRecord } from "@/shared/types/subscriptions";
 import { Button } from "@/shared/ui/button";
+import { DetailSection as Section } from "@/shared/ui/detail-section";
 import { formatPersonName } from "@/shared/utils/person-utils";
-
-interface SectionProps {
-  title: string;
-  action?: ReactNode;
-  children: ReactNode;
-  collapsible?: boolean;
-  defaultExpanded?: boolean;
-}
-
-function Section({
-  title,
-  action,
-  children,
-  collapsible = false,
-  defaultExpanded = true,
-}: Readonly<SectionProps>) {
-  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
-
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex h-8 items-center justify-between px-1">
-        {collapsible ? (
-          <button
-            type="button"
-            onClick={() => setIsExpanded((current) => !current)}
-            className="flex items-center gap-1.5"
-            aria-expanded={isExpanded}
-          >
-            <h2 className="text-sm font-medium tracking-wider text-muted-foreground uppercase">
-              {title}
-            </h2>
-            {isExpanded ? (
-              <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
-            ) : (
-              <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-            )}
-          </button>
-        ) : (
-          <h2 className="text-sm font-medium tracking-wider text-muted-foreground uppercase">
-            {title}
-          </h2>
-        )}
-        {action}
-      </div>
-      {isExpanded ? children : null}
-    </section>
-  );
-}
 
 // Stable empty-array references to avoid re-creating on every render.
 const EMPTY_GOALS: GoalRecord[] = [];
@@ -222,6 +176,16 @@ function PatientDetailCards({
           </div>
         </div>
       </Section>
+
+      {patientId ? (
+        <PatientAppointmentsCard
+          patient={{
+            id: patientId,
+            birthDate: person?.birthDate,
+            name: formatPersonName(person?.name),
+          }}
+        />
+      ) : null}
 
       {/* Activity feed — full width below the mini-dashboard */}
       <Section

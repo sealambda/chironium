@@ -140,7 +140,7 @@ export async function inviteUser(
 ): Promise<SharedInvitation> {
   const { baseURL, secret } = getPlaywrightE2EEnv();
 
-  await page.goto("/app/settings");
+  await page.goto("/app/settings?tab=members");
   await expect(page.getByTestId("settings-heading")).toBeVisible({
     timeout: TIMEOUT_MS,
   });

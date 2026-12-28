@@ -8,7 +8,6 @@ import {
 import * as m from "@/paraglide/messages";
 import type { Locale } from "@/paraglide/runtime";
 import { toLocaleOrDefault } from "@/shared/i18n/locales";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import {
   Combobox,
   ComboboxContent,
@@ -18,6 +17,7 @@ import {
   ComboboxList,
 } from "@/shared/ui/combobox";
 import { LocaleFlagLabel, LocaleSelect } from "@/shared/ui/locale-select";
+import { SettingsCard } from "@/shared/ui/settings-card";
 
 interface OrgLanguageFieldProps {
   value: Locale;
@@ -136,44 +136,39 @@ export function OrganizationCard({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{m.settings_org_section_title()}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <dl className="grid gap-3 text-sm sm:grid-cols-[180px_1fr]">
-          <dt className="text-muted-foreground">{m.settings_org_name_label()}</dt>
-          <dd>{organization?.name ?? selectedOrg.name}</dd>
+    <SettingsCard title={m.settings_org_section_title()}>
+      <dl className="grid gap-3 text-sm sm:grid-cols-[180px_1fr]">
+        <dt className="text-muted-foreground">{m.settings_org_name_label()}</dt>
+        <dd>{organization?.name ?? selectedOrg.name}</dd>
 
-          <dt className="text-muted-foreground">{m.settings_org_id_label()}</dt>
-          <dd className="break-all">{organization?.id ?? selectedOrg.id}</dd>
+        <dt className="text-muted-foreground">{m.settings_org_id_label()}</dt>
+        <dd className="break-all">{organization?.id ?? selectedOrg.id}</dd>
 
-          <dt className="text-muted-foreground">{m.settings_org_slug_label()}</dt>
-          <dd>{organization?.slug ?? selectedOrg.slug}</dd>
+        <dt className="text-muted-foreground">{m.settings_org_slug_label()}</dt>
+        <dd className="break-all">{organization?.slug ?? selectedOrg.slug}</dd>
 
-          <dt className="text-muted-foreground">{m.settings_org_language_label()}</dt>
-          <dd>
-            <OrgLanguageField
-              value={orgLocaleValue}
-              editable={canEdit}
-              onChange={(locale) => {
-                void handleLocaleChange(locale);
-              }}
-            />
-          </dd>
+        <dt className="text-muted-foreground">{m.settings_org_language_label()}</dt>
+        <dd>
+          <OrgLanguageField
+            value={orgLocaleValue}
+            editable={canEdit}
+            onChange={(locale) => {
+              void handleLocaleChange(locale);
+            }}
+          />
+        </dd>
 
-          <dt className="text-muted-foreground">{m.settings_org_timezone_label()}</dt>
-          <dd>
-            <OrgTimezoneField
-              value={organization?.timezone ?? selectedOrg.timezone}
-              editable={canEdit}
-              onChange={(timezone) => {
-                void handleTimezoneChange(timezone);
-              }}
-            />
-          </dd>
-        </dl>
-      </CardContent>
-    </Card>
+        <dt className="text-muted-foreground">{m.settings_org_timezone_label()}</dt>
+        <dd>
+          <OrgTimezoneField
+            value={organization?.timezone ?? selectedOrg.timezone}
+            editable={canEdit}
+            onChange={(timezone) => {
+              void handleTimezoneChange(timezone);
+            }}
+          />
+        </dd>
+      </dl>
+    </SettingsCard>
   );
 }

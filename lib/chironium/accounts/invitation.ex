@@ -194,6 +194,12 @@ defmodule Chironium.Accounts.Invitation do
                  end
                end)
 
+               Chironium.Accounts.ActorResolver.restore_principals(
+                 pending_grants,
+                 context.actor,
+                 tenant
+               )
+
                # Archive the accepted invitation so the same email can be re-invited later.
                Ash.destroy!(result, authorize?: false)
 

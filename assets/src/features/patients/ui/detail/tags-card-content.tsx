@@ -13,16 +13,7 @@ interface TagsCardTitleProps {
 }
 
 export function TagsCardTitle({ children, className }: Readonly<TagsCardTitleProps>) {
-  return (
-    <p
-      className={cn(
-        "text-sm font-semibold tracking-widest text-foreground/70 uppercase",
-        className,
-      )}
-    >
-      {children}
-    </p>
-  );
+  return <p className={cn("text-sm font-semibold text-foreground/70", className)}>{children}</p>;
 }
 
 interface TagsCardPillListProps {

@@ -6,6 +6,7 @@ defmodule ChironiumWeb.GraphqlSchema do
       Chironium.Accounts,
       Chironium.CRM,
       Chironium.Health,
+      Chironium.Scheduling,
       Chironium.Subscriptions,
       Chironium.Terminology
     ],
