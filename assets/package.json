@@ -57,7 +57,7 @@
     "n2words": "^6.3.0",
     "phoenix": "1.8.19",
     "phoenix_html": "4.4.0",
-    "phoenix_live_view": "1.2.17",
+    "phoenix_live_view": "1.2.18",
     "posthog-js": "^1.438.13",
     "react": "^19.3.1",
     "react-day-picker": "^10.0.2",

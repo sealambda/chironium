@@ -282,8 +282,8 @@ importers:
         specifier: 4.4.0
         version: 4.4.0
       phoenix_live_view:
-        specifier: 1.2.17
-        version: 1.2.17
+        specifier: 1.2.18
+        version: 1.2.18
       posthog-js:
         specifier: ^1.438.13
         version: 1.457.12(@types/react@19.3.3)(react@19.3.1)
@@ -3273,8 +3273,8 @@ packages:
   phoenix_html@4.4.0:
     resolution: {integrity: sha512-PSNL+RqM1vospHIBNxaEbgtbX0Tm6XNEFQrkzQzByAl0t5ehHTvHSMNu3QU0y7gr4rODF2PpMGJMZLWNbcTGUg==}
 
-  phoenix_live_view@1.2.17:
-    resolution: {integrity: sha512-2vZYj3CXrlyzjqqVLKlbQCWG1KC33fu+U07EC2MjDbRFiCtNQmNgcSsRKScapyAuXWZL3eKG+HYczmo1bBe2WA==}
+  phoenix_live_view@1.2.18:
+    resolution: {integrity: sha512-22BeFFEOZLZFWb2Hg42RVbqXy2DFMRqL0UeRriFSlO8opVncOQ53ko2hqitHObQZEhT+GHOZ5597PzHTm8CrKg==}
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
@@ -6631,7 +6631,7 @@ snapshots:
 
   phoenix_html@4.4.0: {}
 
-  phoenix_live_view@1.2.17: {}
+  phoenix_live_view@1.2.18: {}
 
   picocolors@1.1.1: {}
 
