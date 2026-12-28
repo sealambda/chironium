@@ -9,6 +9,8 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta name="chironium:source-code-url" content={source_code_url()} />
     <.live_title default="Chironium">{assigns[:page_title]}</.live_title>
+    <link rel="icon" href={~p"/favicon.ico"} />
+    <link rel="icon" type="image/svg+xml" href={static_url(@conn, "/images/favicon.svg")} />
     <%= if assigns[:spa?] do %>
       <PhoenixVite.Components.assets
         names={["src/portal.tsx"]}
