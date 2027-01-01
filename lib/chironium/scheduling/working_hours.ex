@@ -2,7 +2,7 @@ defmodule Chironium.Scheduling.WorkingHours do
   @moduledoc "A schedule's weekly hours, in the organization's local time."
 
   use Chironium.Scheduling.Resource, type: :working_hours
-  use Scheduling.WorkingHours, schedule: Chironium.Scheduling.Schedule
+  use AshBookings.WorkingHours, schedule: Chironium.Scheduling.Schedule
 
   postgres do
     table "working_hours"

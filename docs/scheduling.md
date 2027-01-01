@@ -1,6 +1,6 @@
 # Scheduling Module — Plan
 
-Status: version 1 is built. The library is in `lib/scheduling`, and Chironium's side in `lib/chironium/scheduling` and `assets/src/features/scheduling`.
+Version 1 is built. The [AshBookings library](../lib/ash_bookings/README.md) provides the booking rules. Chironium's domain lives in `lib/chironium/scheduling` and its UI in `assets/src/features/scheduling`.
 
 A scheduling module that lets an organization run its appointments in Chironium: set working hours, book, move and cancel, without ever double-booking a person or a room.
 
@@ -59,9 +59,9 @@ The tables are our own, designed to be translated to FHIR R4 later.
 
 ## Isolation
 
-The module can be reused outside healthcare: "Haircut, 30 min" with a barber and a chair works like a consultation with a practitioner and a room.
+`AshBookings` works outside healthcare, too. Booking a haircut with a barber and a chair works like booking a consultation with a practitioner and a room.
 
-It is a library that adds booking behavior to tables the application owns, the way `ash_state_machine` adds states to a resource.
+The library adds booking behavior to resources the application owns, the way `ash_state_machine` adds states to a resource.
 
 - **The library provides** the standard fields, the overlap rule, the free time calculation, and the book, repeat, move and cancel actions.
 - **Chironium defines** the tables on its own base resources, with its organizations, permissions, history and GraphQL API. It links Schedule to `Practitioner` and Attendee to `Patient` with real foreign keys.

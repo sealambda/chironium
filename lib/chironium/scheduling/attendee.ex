@@ -3,7 +3,7 @@ defmodule Chironium.Scheduling.Attendee do
 
   use Chironium.Scheduling.Resource, type: :attendee
 
-  use Scheduling.Attendee,
+  use AshBookings.Attendee,
     appointment: Chironium.Scheduling.Appointment,
     client: {:patient, Chironium.Health.Patient}
 

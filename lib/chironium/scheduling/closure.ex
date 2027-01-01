@@ -2,7 +2,7 @@ defmodule Chironium.Scheduling.Closure do
   @moduledoc "Time off for one schedule, or a closure of the whole organization."
 
   use Chironium.Scheduling.Resource, type: :closure
-  use Scheduling.Closure, schedule: Chironium.Scheduling.Schedule
+  use AshBookings.Closure, schedule: Chironium.Scheduling.Schedule
 
   postgres do
     table "closures"

@@ -2,8 +2,8 @@ defmodule Chironium.Scheduling do
   @moduledoc """
   Appointments of an organization's patients. See docs/scheduling.md.
 
-  The `Scheduling` library in `lib/scheduling` provides the booking behavior;
-  these resources add Chironium's tables, permissions, history and API.
+  `AshBookings` provides the booking behavior. These resources add
+  Chironium's tables, permissions, history and API.
   """
 
   use Ash.Domain,

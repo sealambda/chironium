@@ -5,7 +5,7 @@ defmodule Chironium.Scheduling.BookingListener do
   leaves the emails out, for sample data with invented addresses.
   """
 
-  @behaviour Scheduling.Listener
+  @behaviour AshBookings.Listener
 
   alias Chironium.Health.CareTeams
   alias Chironium.Notifications

@@ -111,7 +111,7 @@ defmodule Chironium.SchedulingFixtures do
 
   def on(date, time, time_zone \\ @time_zone) do
     {:ok, instant} =
-      date |> NaiveDateTime.new!(time) |> Scheduling.LocalTime.to_instant(time_zone)
+      date |> NaiveDateTime.new!(time) |> AshBookings.LocalTime.to_instant(time_zone)
 
     instant
   end
@@ -213,7 +213,7 @@ defmodule Chironium.SchedulingFixtures do
   @doc "The code of the booking rule that refused a request."
   def error_code({:error, %{errors: errors}}) do
     Enum.find_value(errors, fn
-      %Scheduling.Error{code: code} -> code
+      %AshBookings.Error{code: code} -> code
       _other -> nil
     end)
   end

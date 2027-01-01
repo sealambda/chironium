@@ -7,7 +7,7 @@ defmodule Chironium.Scheduling.Appointment do
 
   use Chironium.Scheduling.Resource, type: :appointment
 
-  use Scheduling.Appointment,
+  use AshBookings.Appointment,
     service: Chironium.Scheduling.Service,
     service_read_action: :read_including_archived,
     series: Chironium.Scheduling.Series,

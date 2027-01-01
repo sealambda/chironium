@@ -19,7 +19,7 @@ defmodule Chironium.Scheduling.CancelLink do
 
     cond do
       attendee.status != :booked or appointment.status == :cancelled -> :closed
-      Scheduling.Rules.check_cancellation(appointment, appointment.service, now) == :ok -> :open
+      AshBookings.Rules.check_cancellation(appointment, appointment.service, now) == :ok -> :open
       true -> :too_late
     end
   end

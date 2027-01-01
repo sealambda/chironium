@@ -14,7 +14,7 @@ defmodule Chironium.Scheduling.PublicBooking.Catalog do
     case Switch.fetch_organization(slug) do
       {:ok, organization} ->
         scope =
-          Scheduling.Scope.new(Appointment, %{
+          AshBookings.Scope.new(Appointment, %{
             tenant: Authorization.tenant_for(organization.id),
             actor: nil
           })
@@ -34,7 +34,7 @@ defmodule Chironium.Scheduling.PublicBooking.Catalog do
     )
     |> Ash.Query.sort(:name)
     |> load_schedules()
-    |> Ash.read!(Scheduling.Scope.opts(scope))
+    |> Ash.read!(AshBookings.Scope.opts(scope))
     |> Enum.map(&offered_schedules(&1, scope))
     |> Enum.filter(fn service -> Enum.any?(service.schedules, &(&1.kind == :staff)) end)
   end
@@ -44,7 +44,7 @@ defmodule Chironium.Scheduling.PublicBooking.Catalog do
   defp offered_schedules(%{places: places} = service, _scope) when places > 1, do: service
 
   defp offered_schedules(service, scope) do
-    schedules = Enum.filter(service.schedules, &Scheduling.Rules.offered?(scope, service, &1))
+    schedules = Enum.filter(service.schedules, &AshBookings.Rules.offered?(scope, service, &1))
     %{service | schedules: schedules}
   end
 
@@ -52,9 +52,9 @@ defmodule Chironium.Scheduling.PublicBooking.Catalog do
     Service
     |> Ash.Query.filter(id == ^id and staff_only == false)
     |> load_schedules()
-    |> Ash.read_one!(Scheduling.Scope.opts(scope))
+    |> Ash.read_one!(AshBookings.Scope.opts(scope))
     |> case do
-      nil -> {:error, Scheduling.Error.exception(code: :not_bookable)}
+      nil -> {:error, AshBookings.Error.exception(code: :not_bookable)}
       service -> {:ok, service}
     end
   end

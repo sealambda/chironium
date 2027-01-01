@@ -3,7 +3,7 @@ defmodule Chironium.Scheduling.ServiceSchedule do
 
   use Chironium.Scheduling.Resource, type: :service_schedule
 
-  use Scheduling.ServiceSchedule,
+  use AshBookings.ServiceSchedule,
     service: Chironium.Scheduling.Service,
     schedule: Chironium.Scheduling.Schedule
 

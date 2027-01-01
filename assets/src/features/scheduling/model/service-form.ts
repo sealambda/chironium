@@ -32,7 +32,7 @@ interface NumberField {
   decimal?: boolean;
 }
 
-// The server has the same limits, in `lib/scheduling/service.ex`.
+// Keep these limits in sync with `lib/ash_bookings/service.ex`.
 export const SERVICE_NUMBERS: NumberField[] = [
   { key: "durationMinutes", label: m.scheduling_field_duration, min: 5, max: 720 },
   { key: "places", label: m.scheduling_field_places, min: 1, max: 500 },

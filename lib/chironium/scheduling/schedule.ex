@@ -7,7 +7,7 @@ defmodule Chironium.Scheduling.Schedule do
 
   use Chironium.Scheduling.Resource, type: :schedule, extensions: [AshArchival.Resource]
 
-  use Scheduling.Schedule,
+  use AshBookings.Schedule,
     service_schedule: Chironium.Scheduling.ServiceSchedule,
     working_hours: Chironium.Scheduling.WorkingHours,
     closure: Chironium.Scheduling.Closure

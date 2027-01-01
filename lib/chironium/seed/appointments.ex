@@ -121,7 +121,7 @@ defmodule Chironium.Seed.Appointments do
   defp at(day, hour, tenant) do
     day
     |> NaiveDateTime.new!(Time.new!(hour, 0, 0))
-    |> Scheduling.LocalTime.boundary(OrganizationCalendar.time_zone(tenant))
+    |> AshBookings.LocalTime.boundary(OrganizationCalendar.time_zone(tenant))
   end
 
   defp create!(resource, action, params, opts),

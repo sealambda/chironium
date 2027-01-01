@@ -2,7 +2,7 @@ defmodule Chironium.Scheduling.Series do
   @moduledoc "Appointments booked together, such as \"every Tuesday at 18:00, 10 times\"."
 
   use Chironium.Scheduling.Resource, type: :appointment_series
-  use Scheduling.Series, appointment: Chironium.Scheduling.Appointment
+  use AshBookings.Series, appointment: Chironium.Scheduling.Appointment
 
   postgres do
     table "appointment_series"

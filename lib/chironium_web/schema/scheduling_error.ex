@@ -1,4 +1,4 @@
-defimpl AshGraphql.Error, for: Scheduling.Error do
+defimpl AshGraphql.Error, for: AshBookings.Error do
   def to_error(error) do
     message = Exception.message(error)
 

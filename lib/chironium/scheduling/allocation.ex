@@ -8,7 +8,7 @@ defmodule Chironium.Scheduling.Allocation do
 
   use Chironium.Scheduling.Resource, type: :allocation
 
-  use Scheduling.Allocation,
+  use AshBookings.Allocation,
     table: "allocations",
     appointment: Chironium.Scheduling.Appointment,
     schedule: Chironium.Scheduling.Schedule,

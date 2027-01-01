@@ -52,7 +52,7 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
            {:ok, service} <- Catalog.fetch_service(scope, arguments.service_id) do
         {:ok,
          scope
-         |> Scheduling.client_free_times(
+         |> AshBookings.client_free_times(
            service,
            arguments[:schedule_id],
            arguments.from,
@@ -75,8 +75,8 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
            {:ok, service} <- Catalog.fetch_service(scope, arguments.service_id) do
         {:ok,
          scope
-         |> Scheduling.open_sessions(service)
-         |> Ash.load!([allocations: [schedule: :practitioner]], Scheduling.Scope.opts(scope))
+         |> AshBookings.open_sessions(service)
+         |> Ash.load!([allocations: [schedule: :practitioner]], AshBookings.Scope.opts(scope))
          |> Enum.filter(&Catalog.with_schedule?(&1, arguments[:schedule_id]))
          |> Enum.map(fn session ->
            %{
@@ -109,7 +109,7 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
       with {:ok, _organization, scope} <- Catalog.open(arguments.organization),
            :ok <- check_rate(arguments.email, context),
            {:ok, patient} <- Clients.find_or_create(arguments, scope.tenant),
-           opts = Scheduling.Scope.opts(scope),
+           opts = AshBookings.Scope.opts(scope),
            {:ok, appointment, attendee} <- book(arguments, patient, opts),
            :ok <- keep_details(attendee, patient, arguments.email, opts),
            do: {:ok, confirmation(appointment, scope)}
@@ -151,14 +151,14 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
     end
 
     defp book(_arguments, _patient, _opts),
-      do: {:error, Scheduling.Error.exception(code: :not_bookable)}
+      do: {:error, AshBookings.Error.exception(code: :not_bookable)}
 
     defp create(resource, action, opts, params),
       do: resource |> Ash.Changeset.for_create(action, params, opts) |> Ash.create()
 
     # A repeated request can arrive after its appointment was cancelled.
     defp check_kept(%{status: :cancelled}),
-      do: {:error, Scheduling.Error.exception(code: :not_open)}
+      do: {:error, AshBookings.Error.exception(code: :not_open)}
 
     defp check_kept(_attendee), do: :ok
 
@@ -204,7 +204,7 @@ defmodule Chironium.Scheduling.PublicBooking.Actions do
         Ash.load!(
           appointment,
           [allocations: [schedule: :practitioner]],
-          Scheduling.Scope.opts(scope)
+          AshBookings.Scope.opts(scope)
         )
 
       %{

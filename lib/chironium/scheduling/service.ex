@@ -7,7 +7,7 @@ defmodule Chironium.Scheduling.Service do
 
   use Chironium.Scheduling.Resource, type: :service, extensions: [AshArchival.Resource]
 
-  use Scheduling.Service,
+  use AshBookings.Service,
     schedule: Chironium.Scheduling.Schedule,
     service_schedule: Chironium.Scheduling.ServiceSchedule,
     accept: [:online, :video_links]
