@@ -19,7 +19,7 @@ import {
 import type { FeedEventKind } from "@/features/patients/types/activity-feed";
 import * as m from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
-import { cn } from "@/shared/utils/utils";
+import { FilterChip } from "@/shared/ui/filter-chip";
 
 type FilterValue = FeedEventKind | "all";
 
@@ -122,9 +122,6 @@ const CHIPS: readonly ChipConfig[] = [
   },
 ];
 
-const INACTIVE_BUTTON_CLASS =
-  "border-border bg-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
-
 export function FeedFilterChips({ active, onChange }: Readonly<FeedFilterChipsProps>) {
   const locale = getLocale();
   const collator = new Intl.Collator(locale);
@@ -146,24 +143,17 @@ export function FeedFilterChips({ active, onChange }: Readonly<FeedFilterChipsPr
       />
       <fieldset className="m-0 flex w-full min-w-0 [touch-action:pan-x] [scrollbar-width:none] flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain border-0 p-0 pe-6 [-ms-overflow-style:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden">
         <legend className="sr-only">{m.activity_filter_legend()}</legend>
-        {chips.map(({ value, label, icon: Icon, activeClass }) => {
-          const isActive = active === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              onClick={() => onChange(value)}
-              aria-pressed={isActive}
-              className={cn(
-                "flex shrink-0 items-center justify-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                isActive ? activeClass : INACTIVE_BUTTON_CLASS,
-              )}
-            >
-              <Icon className="size-3 shrink-0" aria-hidden />
-              <span>{label()}</span>
-            </button>
-          );
-        })}
+        {chips.map(({ value, label, icon, activeClass }) => (
+          <FilterChip
+            key={value}
+            icon={icon}
+            active={active === value}
+            activeClass={activeClass}
+            onClick={() => onChange(value)}
+          >
+            {label()}
+          </FilterChip>
+        ))}
       </fieldset>
     </div>
   );

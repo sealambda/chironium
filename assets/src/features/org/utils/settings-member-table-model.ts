@@ -63,9 +63,20 @@ function formatMemberRoleCell(params: {
   }
 
   if (params.hasPractitionerRole) {
-    return `${primary} (${m.settings_role_practitioner()})`;
+    return m.settings_role_with_practitioner({ role: primary });
   }
   return primary;
+}
+
+/** IDs of the practitioners that open invitations already give to someone. */
+export function invitedPractitionerIds(
+  organization: Pick<OrganizationSettingsData, "invitations"> | null | undefined,
+): Set<string> {
+  return new Set(
+    (organization?.invitations ?? [])
+      .filter(({ state }) => isPendingInvitationState(state))
+      .flatMap(({ principalGrants }) => activePractitionerIds(principalGrants)),
+  );
 }
 
 /**

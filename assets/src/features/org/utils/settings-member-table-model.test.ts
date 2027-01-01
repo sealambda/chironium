@@ -4,6 +4,7 @@ import type { OrganizationSettingsData } from "@/features/org/api/org-api";
 import {
   activePractitionerIds,
   buildSettingsMemberRows,
+  invitedPractitionerIds,
 } from "@/features/org/utils/settings-member-table-model";
 import * as m from "@/paraglide/messages";
 
@@ -64,6 +65,22 @@ describe("settings member rows", () => {
       invitationId: "legacy",
       expired: true,
     });
+  });
+});
+
+describe("invitedPractitionerIds", () => {
+  it("lists the practitioners of open invitations only", () => {
+    const invitation = (state: string, principalId: string) => ({
+      id: principalId,
+      email: `${principalId}@example.com`,
+      state,
+      role: "MEMBER" as const,
+      expiresAt: null,
+      principalGrants: [{ principalType: "PRACTITIONER" as const, principalId, active: true }],
+    });
+    const invitations = [invitation("PENDING", "invited"), invitation("REJECTED", "declined")];
+    expect([...invitedPractitionerIds({ invitations })]).toEqual(["invited"]);
+    expect(invitedPractitionerIds(null).size).toBe(0);
   });
 });
 

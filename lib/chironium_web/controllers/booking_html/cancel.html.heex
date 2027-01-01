@@ -1,0 +1,61 @@
+<.card>
+  <p class="text-sm text-auth-muted">{@organization.name}</p>
+  <h1 class="text-xl font-semibold">
+    <%= case @state do %>
+      <% :open -> %>
+        {if @keep,
+          do: gettext("Your appointment is still booked"),
+          else: gettext("Cancel your appointment?")}
+      <% :cancelled -> %>
+        {gettext("Your appointment is cancelled")}
+      <% :closed -> %>
+        {if @already_cancelled,
+          do: gettext("Your appointment is cancelled"),
+          else: gettext("This appointment can't be cancelled")}
+      <% :too_late -> %>
+        {gettext("It's too late to cancel online")}
+    <% end %>
+  </h1>
+  <p class="font-medium" data-testid="cancel-appointment-time">
+    {ChironiumWeb.AppointmentTime.format(@appointment.starts_at, @organization)}
+  </p>
+  <%= case @state do %>
+    <% :open when @keep -> %>
+      <p>{gettext("You can close this page.")}</p>
+    <% :open -> %>
+      <p>{gettext("Someone else can then book this time. This can't be undone.")}</p>
+      <form method="post" action={~p"/booking/cancel"}>
+        <input type="hidden" name="_csrf_token" value={get_csrf_token()} />
+        <input type="hidden" name="token" value={@token} />
+        <button
+          type="submit"
+          class="h-10 w-full rounded-md bg-red-700 text-sm font-medium text-white transition-colors hover:bg-red-800 focus:outline-none focus-visible:ring-3 focus-visible:ring-auth-ring/50"
+          data-testid="cancel-appointment-submit"
+        >
+          {gettext("Cancel appointment")}
+        </button>
+      </form>
+      <a
+        href={~p"/booking/cancel?#{[token: @token, keep: true]}"}
+        class="rounded-md border p-2 text-center text-sm font-medium"
+      >{gettext("Keep appointment")}</a>
+    <% :cancelled -> %>
+      <p>{gettext("You can close this page.")}</p>
+    <% :closed -> %>
+      <p :if={!@already_cancelled}>{gettext("This appointment is no longer open.")}</p>
+    <% :too_late -> %>
+      <p>{gettext("Please contact the clinic directly.")}</p>
+  <% end %>
+  <a
+    :if={@organization.booking_email}
+    class="break-all text-sm underline"
+    href={"mailto:" <> @organization.booking_email}
+  >{@organization.booking_email}</a>
+  <a
+    :if={@state == :cancelled or @already_cancelled}
+    href={~p"/book/#{@organization.slug}"}
+    class="rounded-md border p-2 text-center text-sm font-medium"
+  >
+    {gettext("Book another appointment")}
+  </a>
+</.card>

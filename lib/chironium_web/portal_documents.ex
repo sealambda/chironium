@@ -1,10 +1,11 @@
 defmodule ChironiumWeb.PortalDocuments do
   @moduledoc """
-  The persisted GraphQL documents the patient portal may run, and nothing else.
+  The persisted GraphQL documents the patient portal and the booking page may run,
+  and nothing else.
 
-  `/portal/gql` uses only this provider, never `Absinthe.Plug.DocumentProvider.Default`,
-  so a patient session cannot send arbitrary queries. The manifest is generated
-  from `assets/src/portal/api/portal-documents.ts` by `pnpm gql:persisted`, and
+  `/portal/gql` and `/book/gql` use only this provider, never `Absinthe.Plug.DocumentProvider.Default`,
+  so patients and visitors cannot send arbitrary queries. The manifest is generated
+  from `portal-documents.ts` and `booking-documents.ts` in `assets/src` by `pnpm gql:persisted`, and
   its documents are validated against the schema when this module compiles.
   """
 

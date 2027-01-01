@@ -10,7 +10,7 @@ defmodule Chironium.Workers.NotificationEmailWorker do
 
   alias Chironium.Accounts.GuestAccess
   alias Chironium.Accounts.Invitation
-  alias Chironium.Health.QuestionnaireRequests
+  alias Chironium.Health.PatientContact
   alias Chironium.Health.Task
   alias Chironium.Mailer
   alias Chironium.Mailer.Renderer
@@ -53,7 +53,7 @@ defmodule Chironium.Workers.NotificationEmailWorker do
              load: [:requester_name, :organization_name, :focus_questionnaire]
            ),
          email when is_binary(email) <-
-           QuestionnaireRequests.patient_email(access.principal_id, tenant),
+           PatientContact.email(access.principal_id, tenant),
          {:ok, url} <- GuestAccess.sign_in_url(access) do
       organization = organization(access.organization_id)
       locale = organization.preferred_locale
@@ -141,6 +141,16 @@ defmodule Chironium.Workers.NotificationEmailWorker do
     |> Swoosh.Email.html_body(html)
     |> Swoosh.Email.text_body(text)
   end
+
+  @appointment_emails %{
+    "appointment_booked" => :booked,
+    "appointment_moved" => :moved,
+    "appointment_cancelled" => :cancelled,
+    "appointment_reminder" => :reminder
+  }
+
+  defp build_email(type, params) when is_map_key(@appointment_emails, type),
+    do: Chironium.Scheduling.AppointmentMail.build(@appointment_emails[type], params)
 
   defp sendable(access) do
     if access.channel == :email and is_nil(access.claimed_at) and is_nil(access.revoked_at) and

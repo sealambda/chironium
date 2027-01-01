@@ -81,7 +81,7 @@ defmodule Chironium.Health.QuestionnaireRequests do
       # live credential.
       email_sent? =
         if Chironium.Notifications.email_enabled?() &&
-             patient_email(task.for_patient_id, tenant) do
+             Chironium.Health.PatientContact.email(task.for_patient_id, tenant) do
           email_access = issue.(:email)
 
           Chironium.Notifications.send(:questionnaire_requested, %{
@@ -123,44 +123,6 @@ defmodule Chironium.Health.QuestionnaireRequests do
       {:ok, claimed}
     end
   end
-
-  @doc "The patient's first email address, from their person record, or `nil`."
-  def patient_email(patient_id, tenant) do
-    case Ash.get(Chironium.Health.Patient, patient_id,
-           tenant: tenant,
-           authorize?: false,
-           load: [:person]
-         ) do
-      {:ok, %{person: %{telecom: telecom}}} when is_list(telecom) ->
-        Enum.find_value(telecom, fn
-          %{system: :email, value: value} when is_binary(value) and value != "" -> value
-          _ -> nil
-        end)
-
-      _ ->
-        nil
-    end
-  end
-
-  @doc "A display name from a FHIR `HumanName` list, or `nil`."
-  def display_name([name | _]) do
-    case name do
-      %{text: text} when is_binary(text) and text != "" ->
-        text
-
-      %{} ->
-        [name.prefix, name.given, name.family]
-        |> Enum.flat_map(&List.wrap/1)
-        |> Enum.reject(&(&1 in [nil, ""]))
-        |> Enum.join(" ")
-        |> case do
-          "" -> nil
-          display -> display
-        end
-    end
-  end
-
-  def display_name(_), do: nil
 
   defp latest(a, b), do: if(DateTime.compare(a, b) == :gt, do: a, else: b)
   defp earliest(a, b), do: if(DateTime.compare(a, b) == :lt, do: a, else: b)

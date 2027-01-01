@@ -60,7 +60,7 @@ defmodule ChironiumWeb.Emails.Components do
           }
           .email-button {
             display: inline-block;
-            background-color: #4f46e5;
+            background-color: #bc155f;
             color: #ffffff;
             font-size: 16px;
             font-weight: 600;

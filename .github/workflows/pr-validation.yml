@@ -169,6 +169,8 @@ jobs:
           --health-retries 5
     env:
       MIX_ENV: dev
+      # Turns email on. Outside production it stays in the local mailbox, which the tests read.
+      RESEND_API_KEY: ci-dummy-resend-key
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -37,6 +37,14 @@ defmodule Chironium.CRM.PersonListTest do
 
       assert list_ids(ctx, %{search: "%"}) == []
     end
+
+    test "patients_only leaves out contacts, so they never crowd out patients", ctx do
+      _contact = create_person(ctx, %{given: ["Ada"], family: "Lovelace"})
+      patient = create_patient(ctx)
+
+      assert length(list_ids(ctx, %{})) == 2
+      assert list_ids(ctx, %{patients_only: true}) == [patient.person_id]
+    end
   end
 
   describe "practitioner_ids" do

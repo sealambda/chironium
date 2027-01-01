@@ -8,5 +8,11 @@ const SettingsPage = lazy(() =>
 );
 
 export const Route = createFileRoute("/_app/settings")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: "members" | "scheduling" | "plans" } => {
+    const { tab } = search;
+    return tab === "members" || tab === "scheduling" || tab === "plans" ? { tab } : {};
+  },
   component: SettingsPage,
 });

@@ -60,4 +60,24 @@ defmodule Chironium.Datatypes.HumanName do
       public? true
     end
   end
+
+  @doc "A display name from a FHIR `HumanName` list, or `nil`."
+  def display_name([name | _]) do
+    case name do
+      %{text: text} when is_binary(text) and text != "" ->
+        text
+
+      %{} ->
+        [name.prefix, name.given, name.family]
+        |> Enum.flat_map(&List.wrap/1)
+        |> Enum.reject(&(&1 in [nil, ""]))
+        |> Enum.join(" ")
+        |> case do
+          "" -> nil
+          display -> display
+        end
+    end
+  end
+
+  def display_name(_), do: nil
 end

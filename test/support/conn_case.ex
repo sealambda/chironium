@@ -51,6 +51,7 @@ defmodule ChironiumWeb.ConnCase do
       manifest =
         PhoenixVite.Manifest.parse(%{
           "src/main.tsx" => %{"file" => "assets/main.js", "isEntry" => true},
+          "src/booking.tsx" => %{"file" => "assets/booking.js", "isEntry" => true},
           "js/app.js" => %{"file" => "assets/app.js", "isEntry" => true}
         })
 

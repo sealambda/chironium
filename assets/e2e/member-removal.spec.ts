@@ -43,7 +43,7 @@ async function recordOperations(page: Page, action: () => Promise<void>): Promis
 }
 
 async function openRemoveDialog(page: Page, email: string) {
-  await page.goto("/app/settings");
+  await page.goto("/app/settings?tab=members");
   await memberRow(page, email).locator('[data-testid^="member-actions-"]').click();
   await page.locator('[data-testid^="member-remove-"]').click();
 
@@ -73,7 +73,7 @@ test("removing a practitioner moves their patients and ends their access", async
   const successor = await createSessionContext(browser, page, successorEmail);
   await acceptInvitation(successor.page, successorInvitation);
 
-  await page.goto("/app/settings");
+  await page.goto("/app/settings?tab=members");
   await makePractitioner(page, leavingEmail, "Leaving", "Practitioner");
   await makePractitioner(page, successorEmail, "Successor", "Practitioner");
 

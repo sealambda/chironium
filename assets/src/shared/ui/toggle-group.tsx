@@ -47,6 +47,7 @@ const toggleGroupItemVariants = cva(
 );
 
 interface ToggleGroupProps extends VariantProps<typeof toggleGroupVariants> {
+  "aria-label"?: string;
   value: string;
   onValueChange: (value: string) => void;
   children: React.ReactNode;
@@ -59,6 +60,7 @@ interface ToggleGroupProps extends VariantProps<typeof toggleGroupVariants> {
  * Uses Base UI ToggleGroup under the hood.
  */
 function ToggleGroup({
+  "aria-label": label,
   value,
   onValueChange,
   size,
@@ -68,6 +70,7 @@ function ToggleGroup({
 }: ToggleGroupProps) {
   return (
     <ToggleGroupPrimitive
+      aria-label={label}
       value={[value]}
       onValueChange={(newValue) => {
         // For single selection, take the last item (the newly pressed one).

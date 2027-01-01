@@ -1,7 +1,8 @@
-import { BellRing, ClipboardList, CreditCard, Settings, Users } from "lucide-react";
+import { BellRing, CalendarDays, ClipboardList, Settings, Users } from "lucide-react";
 import type { ComponentType } from "react";
 
 import * as m from "@/paraglide/messages";
+import type { OrgModule } from "@/shared/session/org-modules";
 
 export interface NavItem {
   to: string;
@@ -9,6 +10,7 @@ export interface NavItem {
   icon: ComponentType<{ className?: string }>;
   /** Shows the number of pending items next to the label. */
   showsPendingCount?: boolean;
+  requiredModule?: OrgModule;
 }
 
 export const navItems: NavItem[] = [
@@ -16,6 +18,12 @@ export const navItems: NavItem[] = [
     to: "/patients",
     label: m.nav_patients,
     icon: Users,
+  },
+  {
+    to: "/schedule",
+    label: m.nav_schedule,
+    icon: CalendarDays,
+    requiredModule: "scheduling",
   },
   {
     to: "/pending",
@@ -27,11 +35,6 @@ export const navItems: NavItem[] = [
     to: "/questionnaires",
     label: m.nav_questionnaires,
     icon: ClipboardList,
-  },
-  {
-    to: "/subscriptions",
-    label: m.nav_subscriptions,
-    icon: CreditCard,
   },
   {
     to: "/settings",

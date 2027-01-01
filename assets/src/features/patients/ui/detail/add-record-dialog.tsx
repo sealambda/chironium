@@ -184,9 +184,7 @@ export function AddRecordDialog({
 
               return (
                 <div key={groupLabelText}>
-                  <p className="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
-                    {groupLabelText}
-                  </p>
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">{groupLabelText}</p>
                   <div className={tileGridClassName(types.length)}>
                     {types.map((type) => {
                       const {
@@ -226,9 +224,7 @@ export function AddRecordDialog({
                           >
                             <Icon className={cn("size-5", iconClassName)} aria-hidden />
                           </div>
-                          <p className="text-xs font-semibold tracking-wide text-foreground uppercase">
-                            {labelText}
-                          </p>
+                          <p className="text-xs font-semibold text-foreground">{labelText}</p>
                           <p className="mt-0.5 text-xs text-muted-foreground">{descText}</p>
                         </button>
                       );

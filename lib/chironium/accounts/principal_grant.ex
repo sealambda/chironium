@@ -70,6 +70,19 @@ defmodule Chironium.Accounts.PrincipalGrant do
       end
 
       change Chironium.Accounts.Validations.PrincipalExistsInOrg
+
+      # An invitation brings its principals back only when it is accepted.
+      change after_action(fn _changeset, grant, context ->
+               if grant.user_id && grant.active,
+                 do:
+                   Chironium.Accounts.ActorResolver.restore_principals(
+                     [grant],
+                     context.actor,
+                     context.tenant
+                   )
+
+               {:ok, grant}
+             end)
     end
 
     # Lightweight create used exclusively in the invitation accept after-action:

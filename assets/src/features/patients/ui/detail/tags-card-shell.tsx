@@ -1,8 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { PatientDetailEmptyCard } from "@/features/patients/ui/detail/patient-detail-empty-card";
 import { PatientDetailTagsCardSkeleton } from "@/features/patients/ui/detail/patient-detail-tags-card-skeleton";
+import { PatientDetailEmptyCard } from "@/shared/ui/patient-detail-empty-card";
 import { cn } from "@/shared/utils/utils";
 
 interface TagsCardShellProps {

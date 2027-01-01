@@ -15,6 +15,7 @@ import { Route as AppPatientsRouteImport } from './routes/_app/patients'
 import { Route as AppPendingRouteImport } from './routes/_app/pending'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppQuestionnairesRouteImport } from './routes/_app/questionnaires'
+import { Route as AppScheduleRouteImport } from './routes/_app/schedule'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSubscriptionsRouteImport } from './routes/_app/subscriptions'
 import { Route as AppPatientsPersonIdRouteImport } from './routes/_app/patients_.$personId'
@@ -49,6 +50,11 @@ const AppQuestionnairesRoute = AppQuestionnairesRouteImport.update({
   path: '/questionnaires',
   getParentRoute: () => AppRoute,
 } as any)
+const AppScheduleRoute = AppScheduleRouteImport.update({
+  id: '/schedule',
+  path: '/schedule',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/pending': typeof AppPendingRoute
   '/profile': typeof AppProfileRoute
   '/questionnaires': typeof AppQuestionnairesRoute
+  '/schedule': typeof AppScheduleRoute
   '/settings': typeof AppSettingsRoute
   '/subscriptions': typeof AppSubscriptionsRoute
   '/patients/$personId': typeof AppPatientsPersonIdRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/pending': typeof AppPendingRoute
   '/profile': typeof AppProfileRoute
   '/questionnaires': typeof AppQuestionnairesRoute
+  '/schedule': typeof AppScheduleRoute
   '/settings': typeof AppSettingsRoute
   '/subscriptions': typeof AppSubscriptionsRoute
   '/patients/$personId': typeof AppPatientsPersonIdRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/_app/pending': typeof AppPendingRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/questionnaires': typeof AppQuestionnairesRoute
+  '/_app/schedule': typeof AppScheduleRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/subscriptions': typeof AppSubscriptionsRoute
   '/_app/patients_/$personId': typeof AppPatientsPersonIdRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/pending'
     | '/profile'
     | '/questionnaires'
+    | '/schedule'
     | '/settings'
     | '/subscriptions'
     | '/patients/$personId'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
     | '/pending'
     | '/profile'
     | '/questionnaires'
+    | '/schedule'
     | '/settings'
     | '/subscriptions'
     | '/patients/$personId'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '/_app/pending'
     | '/_app/profile'
     | '/_app/questionnaires'
+    | '/_app/schedule'
     | '/_app/settings'
     | '/_app/subscriptions'
     | '/_app/patients_/$personId'
@@ -192,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppQuestionnairesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/schedule': {
+      id: '/_app/schedule'
+      path: '/schedule'
+      fullPath: '/schedule'
+      preLoaderRoute: typeof AppScheduleRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -228,6 +247,7 @@ interface AppRouteChildren {
   AppPendingRoute: typeof AppPendingRoute
   AppProfileRoute: typeof AppProfileRoute
   AppQuestionnairesRoute: typeof AppQuestionnairesRoute
+  AppScheduleRoute: typeof AppScheduleRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSubscriptionsRoute: typeof AppSubscriptionsRoute
   AppPatientsPersonIdRoute: typeof AppPatientsPersonIdRoute
@@ -239,6 +259,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPendingRoute: AppPendingRoute,
   AppProfileRoute: AppProfileRoute,
   AppQuestionnairesRoute: AppQuestionnairesRoute,
+  AppScheduleRoute: AppScheduleRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSubscriptionsRoute: AppSubscriptionsRoute,
   AppPatientsPersonIdRoute: AppPatientsPersonIdRoute,

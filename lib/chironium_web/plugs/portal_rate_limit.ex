@@ -1,6 +1,6 @@
 defmodule ChironiumWeb.Plugs.PortalRateLimit do
   @moduledoc """
-  Rate-limits the patient portal's entry points and emailed sign-in links by client IP.
+  Rate-limits the patient portal, the public booking page and emailed sign-in links by client IP.
 
   Guest sign-in (`/auth/guest/*`), the confirm page, the portal API and staff
   email sign-in (`/auth/user/magic_link/*`) are reachable without an account, so
@@ -22,9 +22,19 @@ defmodule ChironiumWeb.Plugs.PortalRateLimit do
 
   import Plug.Conn
 
-  @sign_in_prefixes [["auth", "guest"], ["portal", "sign-in"], ["auth", "user", "magic_link"]]
+  @sign_in_prefixes [
+    ["auth", "guest"],
+    ["portal", "sign-in"],
+    ["auth", "user", "magic_link"],
+    ["booking"]
+  ]
 
-  @defaults [scale_ms: 60_000, sign_in_limit: 20, api_limit: 120, trusted_proxies: 1]
+  @defaults [
+    scale_ms: 60_000,
+    sign_in_limit: 20,
+    api_limit: 120,
+    trusted_proxies: 1
+  ]
 
   @impl true
   def init(opts), do: opts
@@ -38,6 +48,7 @@ defmodule ChironiumWeb.Plugs.PortalRateLimit do
   end
 
   defp bucket(["portal", "gql" | _]), do: :api
+  defp bucket(["book" | _]), do: :api
 
   defp bucket(path_info) do
     if Enum.any?(@sign_in_prefixes, &List.starts_with?(path_info, &1)), do: :sign_in
@@ -47,7 +58,7 @@ defmodule ChironiumWeb.Plugs.PortalRateLimit do
     config = config()
     limit = Keyword.fetch!(config, :"#{bucket}_limit")
 
-    case ChironiumWeb.RateLimit.hit({bucket, client_ip(conn)}, config[:scale_ms], limit) do
+    case Chironium.RateLimit.hit({bucket, client_ip(conn)}, config[:scale_ms], limit) do
       {:allow, _count} ->
         conn
 

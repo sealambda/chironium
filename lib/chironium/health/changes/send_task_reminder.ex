@@ -6,7 +6,7 @@ defmodule Chironium.Health.Changes.SendTaskReminder do
 
   use Ash.Resource.Change
 
-  alias Chironium.Health.QuestionnaireRequests
+  alias Chironium.Datatypes.HumanName
 
   @impl true
   def change(changeset, _opts, context) do
@@ -60,12 +60,12 @@ defmodule Chironium.Health.Changes.SendTaskReminder do
 
     case patient.person do
       nil -> "Patient"
-      person -> QuestionnaireRequests.display_name(person.name)
+      person -> HumanName.display_name(person.name)
     end
   end
 
   defp resolve_practitioner_name(practitioner) do
-    QuestionnaireRequests.display_name(practitioner.name)
+    HumanName.display_name(practitioner.name)
   end
 
   defp resolve_practitioner_contact(practitioner, tenant) do

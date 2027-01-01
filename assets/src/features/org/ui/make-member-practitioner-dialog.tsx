@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { createPrincipalGrant } from "@/features/org/api/org-api";
+import { ReturningPractitionerField } from "@/features/org/ui/returning-practitioner-field";
 import { createPractitioner } from "@/features/practitioners/api/practitioners-api";
 import * as m from "@/paraglide/messages";
 import { Button } from "@/shared/ui/button";
@@ -46,12 +47,14 @@ export function MakeMemberPractitionerDialog({
 }: Readonly<MakeMemberPractitionerDialogProps>) {
   const [givenName, setGivenName] = useState("");
   const [familyName, setFamilyName] = useState("");
+  const [returningId, setReturningId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const reset = () => {
     setGivenName("");
     setFamilyName("");
+    setReturningId(null);
     setError(null);
     setSaving(false);
   };
@@ -77,31 +80,30 @@ export function MakeMemberPractitionerDialog({
     }
     const g = givenName.trim();
     const f = familyName.trim();
-    if (!g && !f) {
+    if (!returningId && !g && !f) {
       setError(m.practitioner_create_error_name());
       return;
     }
     setError(null);
     setSaving(true);
     try {
-      const practitioner = await createPractitioner(organizationId, {
-        givenName: g,
-        familyName: f,
-        birthDate: "",
-      });
+      const principalId =
+        returningId ??
+        (await createPractitioner(organizationId, { givenName: g, familyName: f, birthDate: "" }))
+          .id;
       const grantParams =
         target.type === "user"
           ? {
               organizationId,
               userId: target.userId,
               principalType: "PRACTITIONER" as const,
-              principalId: practitioner.id,
+              principalId,
             }
           : {
               organizationId,
               invitationId: target.invitationId,
               principalType: "PRACTITIONER" as const,
-              principalId: practitioner.id,
+              principalId,
             };
       await createPrincipalGrant(grantParams);
       toast.success(m.settings_member_practitioner_linked());
@@ -123,26 +125,34 @@ export function MakeMemberPractitionerDialog({
         </DialogHeader>
 
         <FieldGroup>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field>
-              <FieldLabel required>{m.practitioner_create_given_label()}</FieldLabel>
-              <Input
-                data-testid="make-practitioner-given-name-input"
-                value={givenName}
-                onChange={(e) => setGivenName(e.target.value)}
-                autoComplete="given-name"
-              />
-            </Field>
-            <Field>
-              <FieldLabel required>{m.practitioner_create_family_label()}</FieldLabel>
-              <Input
-                data-testid="make-practitioner-family-name-input"
-                value={familyName}
-                onChange={(e) => setFamilyName(e.target.value)}
-                autoComplete="family-name"
-              />
-            </Field>
-          </div>
+          <ReturningPractitionerField
+            organizationId={organizationId}
+            value={returningId}
+            onChange={setReturningId}
+            isInvitation={target?.type === "invitation"}
+          />
+          {returningId ? null : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel required>{m.practitioner_create_given_label()}</FieldLabel>
+                <Input
+                  data-testid="make-practitioner-given-name-input"
+                  value={givenName}
+                  onChange={(e) => setGivenName(e.target.value)}
+                  autoComplete="given-name"
+                />
+              </Field>
+              <Field>
+                <FieldLabel required>{m.practitioner_create_family_label()}</FieldLabel>
+                <Input
+                  data-testid="make-practitioner-family-name-input"
+                  value={familyName}
+                  onChange={(e) => setFamilyName(e.target.value)}
+                  autoComplete="family-name"
+                />
+              </Field>
+            </div>
+          )}
         </FieldGroup>
 
         {error ? (

@@ -95,6 +95,8 @@ module.exports = {
           "^src/features/questionnaires/ui/request/(questionnaire-request-actions|questionnaire-link-dialog|send-questionnaire-dialog)\\.tsx$",
           "^src/features/questionnaires/ui/fill/questionnaire-fill-dialog\\.tsx$",
           "^src/features/questionnaires/ui/detail/response-answers\\.tsx$",
+          "^src/features/scheduling/ui/settings/scheduling-settings\\.tsx$", // public: section of the settings page
+          "^src/features/scheduling/ui/patient/patient-appointments-card\\.tsx$", // public: card on the patient page
         ],
       },
     },

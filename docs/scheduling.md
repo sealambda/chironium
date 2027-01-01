@@ -1,6 +1,6 @@
 # Scheduling Module — Plan
 
-Status: proposed. Nothing here is built yet.
+Version 1 is built. The [AshBookings library](../lib/ash_bookings/README.md) provides the booking rules. Chironium's domain lives in `lib/chironium/scheduling` and its UI in `assets/src/features/scheduling`.
 
 A scheduling module that lets an organization run its appointments in Chironium: set working hours, book, move and cancel, without ever double-booking a person or a room.
 
@@ -15,6 +15,7 @@ A scheduling module that lets an organization run its appointments in Chironium:
 7. **Online booking page:** clients book without signing in, and cancel from a private link in their email. The link opens a page with a confirm button, because email scanners open links automatically.
 8. **Rules per service:** minimum notice, cancellation deadline, and "staff can book only".
 9. **Emails:** confirmation, change, cancellation and reminder. Booking a series sends one confirmation listing all its dates. They leave out sensitive details, such as the service name.
+10. **Online services:** instead of in person, a service can take place by video call. Each practitioner has their own link per service, and clients join with a button in their emails.
 
 ## Entities
 
@@ -28,21 +29,21 @@ A scheduling module that lets an organization run its appointments in Chironium:
 - **Attendee:** one client's place in an appointment, with its own status (booked, arrived, cancelled or no-show). An individual appointment has one attendee.
 - **Allocation:** the time an appointment takes from each schedule, including setup and cleanup. A database constraint rejects overlaps, even when two people book at the same moment. Cancelling frees the time.
 
-Free times are calculated on request and never stored, so they can't go stale.
+The calendar requests free times for all visible schedules in one weekly query. Booking checks availability again under lock.
 
 A group session takes the instructor and the room once, however many clients attend, so the overlap rule is the same for individual and group appointments. Booking a place locks the appointment while counting attendees, so a session can't be overfilled.
 
 Before a series is booked, staff see which dates are not free and skip them or pick another time. The series is then booked all at once or not at all. Moving or cancelling applies to one appointment, or to it and all later ones.
 
-Weekly hours and series use the organization's local time, so 18:00 stays 18:00 all year. When the clocks change, a time that is skipped is not offered, and a time that occurs twice is offered once, at its first occurrence.
+Weekly hours and series use the organization's local time, so 18:00 stays 18:00 all year. When the clocks change, a time that is skipped is not offered, and a time that occurs twice is offered once, at its first occurrence. The calendar shows both occurrences with their UTC offsets so an appointment spanning the clock change stays visible.
 
 ## Booking Rules
 
 - **Back to back:** an appointment ending at 11:00 doesn't conflict with one starting at 11:00. Times are stored in UTC.
-- **Overlaps:** the database constraint ignores cancelled appointments. It needs the PostgreSQL extension `btree_gist`, which Chironium doesn't enable yet.
+- **Overlaps:** the database constraint ignores cancelled appointments. It needs the PostgreSQL extension `btree_gist`.
 - **All or nothing:** booking, moving and cancelling each happen in one transaction. If a move fails, the original appointment stays as it was.
 - **Repeated requests:** sending the same booking twice, for example with a double click, creates one appointment. A client can take only one place in a session.
-- **Simultaneous edits:** if two staff members change the same appointment, the second sees a warning instead of overwriting the first change.
+- **Simultaneous edits:** if two staff members change the same appointment, the second sees a warning instead of overwriting the first change. For a series edit, the server locks the affected appointments and checks their IDs, versions and permissions against the preview before changing any of them.
 - **Clear errors:** a conflict returns its own error, such as "This time was just taken.", never a generic failure.
 - **Reminders:** moving an appointment reschedules its reminder, and cancelling stops it.
 - **Settings changes:** changing a service or working hours never changes existing appointments.
@@ -58,9 +59,9 @@ The tables are our own, designed to be translated to FHIR R4 later.
 
 ## Isolation
 
-The module can be reused outside healthcare: "Haircut, 30 min" with a barber and a chair works like a consultation with a practitioner and a room.
+`AshBookings` works outside healthcare, too. Booking a haircut with a barber and a chair works like booking a consultation with a practitioner and a room.
 
-It is a library that adds booking behavior to tables the application owns, the way `ash_state_machine` adds states to a resource.
+The library adds booking behavior to resources the application owns, the way `ash_state_machine` adds states to a resource.
 
 - **The library provides** the standard fields, the overlap rule, the free time calculation, and the book, repeat, move and cancel actions.
 - **Chironium defines** the tables on its own base resources, with its organizations, permissions, history and GraphQL API. It links Schedule to `Practitioner` and Attendee to `Patient` with real foreign keys.
@@ -114,6 +115,43 @@ The form asks for name, email and, optionally, phone number. If the name and ema
 The page extends the existing rate limiter, to slow down bots and email flooding.
 
 The screens reuse the existing components and add no calendar library. Demo organizations get sample appointments.
+
+## Decisions
+
+Product decisions:
+
+- **Reminder:** one email, 24 hours before. An appointment booked later than that only gets the confirmation.
+- **Permissions:** owners and admins do everything. Other practitioners book, move, cancel and mark arrivals on their own schedule only, and see colleagues as "Busy". Only owners and admins change services, rooms, hours and closures.
+- **Limits for staff:** staff skip the minimum notice, the cancellation deadline and the booking horizon. They stay inside working hours and outside closures. Nobody can double-book.
+- **Defaults:** a new service needs 2 hours of notice and can be cancelled until 24 hours before. "Anyone available" picks the free practitioner with the fewest appointments that day. A whole series is with one practitioner: whoever is free on most of its dates, and among those the one with the fewest appointments on them. An appointment is fulfilled once a client is marked arrived. The booking page and its emails use the organization's language.
+
+Smaller choices:
+
+- A room or piece of equipment without weekly hours is always open. A practitioner without hours is never bookable.
+- Setup and cleanup must also fit inside the working hours.
+- Moving "this and all later ones" shifts the later ones by the same number of local days and hours, or changes nothing if one doesn't fit.
+- A practitioner can't change "this and all later ones" when a colleague has one of the later ones.
+- Moving an appointment clears a no-show, because the client is expected again.
+- An appointment with a client marked as a no-show can't be cancelled until staff undo the mark, so the record isn't lost.
+- A service needs a practitioner. With only a room, it is not offered.
+- Clients can't join a session whose practitioner or room is gone, or that falls in a closure. Staff move or cancel it.
+- A client who corrects their details after a connection error keeps the same appointment, under the new details. If it was cancelled meanwhile, the page says so and offers other times.
+- A contact who books online with the same name and email becomes a patient, without a second record.
+- Changing only the practitioner or room sends no email, because the emails only tell the time.
+- An online service needs a video link for each of its practitioners, and no room. All clients of a practitioner use the same link, so the settings ask for a waiting room.
+- The join button goes through Chironium, which opens the room of whoever has the appointment at that moment. An email sent earlier stays right when the practitioner or their link changes. It works until an hour after the end, and not after a cancellation.
+- An appointment stays in person or online as it was booked, even if the service changes later. Only new bookings follow the service.
+- Practitioners removed from an online service keep their link for the appointments they still have. If an online appointment's practitioner has no link, staff see a warning on it.
+- A practitioner can lack a link for an online service, for example when it was saved while they were away. Clients then can't book them for it, and the settings show whose link is missing. Staff still can, and send a link themselves.
+- A practitioner who left can get their old record back, in an invitation or once they are a member again. They can be booked again when they accept the invitation, or right away as a member.
+- When a room is deleted and the service has no other, its appointments can move without one.
+- Emails about an online booking go to the address typed in the form, while the patient still has it.
+- The booking page's queries work only at the page's own address, which limits requests.
+- A client who books a session again gets the place they already have. The answer never reveals who is a patient.
+- Online clients match an existing patient only when both name and email match, ignoring case.
+- A cancel link works until the cancellation deadline.
+- Transferring a booking to another patient revokes the previous patient's cancellation and join links, even if the booking later returns to them.
+- Online booking allows 10 attempts per minute per IP address and 10 per hour per email address.
 
 ## Build Order
 

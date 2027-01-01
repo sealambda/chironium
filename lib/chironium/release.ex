@@ -96,6 +96,22 @@ defmodule Chironium.Release do
     IO.puts("[Seed] Done. User email: #{user.email}")
   end
 
+  # -- Scheduling --
+  # Switch appointment scheduling on or off for an organization in production via:
+  #   ./chironium eval 'Chironium.Release.switch_scheduling("my-clinic", true)'
+
+  def switch_scheduling(slug, enabled?) when is_boolean(enabled?) do
+    start_app()
+
+    case Chironium.Scheduling.Switch.set(slug, enabled?) do
+      {:ok, organization} ->
+        IO.puts("[Scheduling] #{organization.name}: #{if enabled?, do: "on", else: "off"}.")
+
+      {:error, error} ->
+        raise "Could not switch scheduling: #{if is_binary(error), do: error, else: Exception.message(error)}"
+    end
+  end
+
   # -- Terminology imports --
   # Run as one-off commands in production via:
   #   ./chironium eval 'Chironium.Release.import_loinc("/data/loinc")'

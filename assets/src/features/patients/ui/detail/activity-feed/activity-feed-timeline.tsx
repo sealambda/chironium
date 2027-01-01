@@ -74,7 +74,7 @@ export function ActivityFeedTimeline({
           <time
             id={`feed-${group.isoDate}`}
             dateTime={group.isoDate}
-            className="mb-3 block text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+            className="mb-3 block text-xs font-semibold text-muted-foreground"
           >
             {group.label}
           </time>

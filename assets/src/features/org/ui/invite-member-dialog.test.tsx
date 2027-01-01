@@ -1,19 +1,26 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InviteMemberDialog } from "@/features/org/ui/invite-member-dialog";
 import * as m from "@/paraglide/messages";
+import { renderWithQueryClient } from "@/test/render-with-query-client";
 
 const {
   inviteUserToOrganization,
   inviteUserWithPrincipalGrants,
   createPractitioner,
+  fetchPractitionersList,
+  fetchOrganizationSettings,
+  useOrg,
   isEmailEnabled,
 } = vi.hoisted(() => ({
   inviteUserToOrganization: vi.fn(),
   inviteUserWithPrincipalGrants: vi.fn(),
   createPractitioner: vi.fn(),
+  fetchPractitionersList: vi.fn(),
+  fetchOrganizationSettings: vi.fn(),
+  useOrg: vi.fn(),
   isEmailEnabled: vi.fn(() => false),
 }));
 
@@ -26,16 +33,21 @@ const LINK = {
 vi.mock("@/features/org/api/org-api", () => ({
   inviteUserToOrganization,
   inviteUserWithPrincipalGrants,
+  fetchOrganizationSettings,
 }));
 
-vi.mock("@/features/practitioners/api/practitioners-api", () => ({
-  createPractitioner,
-}));
+vi.mock("@/shared/session/use-org", () => ({ useOrg }));
+
+vi.mock("@/features/practitioners/api/practitioners-api", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/practitioners/api/practitioners-api")>();
+  return { ...actual, createPractitioner, fetchPractitionersList };
+});
 
 vi.mock("@/shared/utils/email-enabled", () => ({ isEmailEnabled }));
 
 function renderDialog() {
-  return render(
+  return renderWithQueryClient(
     <InviteMemberDialog
       open
       onOpenChange={vi.fn()}
@@ -62,6 +74,12 @@ describe("InviteMemberDialog", () => {
     expect(option).toBeDefined();
     return option as HTMLElement;
   };
+
+  beforeEach(() => {
+    fetchPractitionersList.mockResolvedValue([]);
+    fetchOrganizationSettings.mockResolvedValue({ invitations: [] });
+    useOrg.mockReturnValue({ selectedOrg: { schedulingEnabled: true } });
+  });
 
   afterEach(() => {
     vi.clearAllMocks();
@@ -113,7 +131,7 @@ describe("InviteMemberDialog", () => {
     const user = userEvent.setup();
     inviteUserToOrganization.mockResolvedValue(LINK);
 
-    render(
+    renderWithQueryClient(
       <InviteMemberDialog
         open
         onOpenChange={onOpenChange}
@@ -142,7 +160,7 @@ describe("InviteMemberDialog", () => {
     const user = userEvent.setup();
     inviteUserToOrganization.mockResolvedValue(LINK);
 
-    render(
+    renderWithQueryClient(
       <InviteMemberDialog
         open
         onOpenChange={onOpenChange}
@@ -172,7 +190,7 @@ describe("InviteMemberDialog", () => {
     createPractitioner.mockResolvedValue({ id: "prac_new" });
     inviteUserWithPrincipalGrants.mockResolvedValue(LINK);
 
-    render(
+    renderWithQueryClient(
       <InviteMemberDialog
         open
         onOpenChange={onOpenChange}
@@ -219,7 +237,7 @@ describe("InviteMemberDialog", () => {
     createPractitioner.mockResolvedValue({ id: "prac_mgr" });
     inviteUserWithPrincipalGrants.mockResolvedValue(LINK);
 
-    render(
+    renderWithQueryClient(
       <InviteMemberDialog
         open
         onOpenChange={onOpenChange}
@@ -251,5 +269,64 @@ describe("InviteMemberDialog", () => {
         principalGrants: [{ principalType: "PRACTITIONER", principalId: "prac_mgr" }],
       });
     });
+  });
+
+  it("invites a practitioner who left with their old record", async () => {
+    const user = userEvent.setup();
+    const name = (given: string) => [{ given: [given], family: "Test", text: `${given} Test` }];
+    fetchPractitionersList.mockResolvedValue([
+      { id: "prac_here", name: name("Hanna"), active: true },
+      { id: "prac_left", name: name("Rosa"), active: false },
+    ]);
+    inviteUserWithPrincipalGrants.mockResolvedValue(LINK);
+    renderDialog();
+
+    const dialog = getDialog();
+    await user.type(within(dialog).getByTestId("invite-member-email-input"), "rosa@example.com");
+    await user.click(within(dialog).getByTestId("invite-member-practitioner-checkbox"));
+    await user.click(await within(dialog).findByTestId("returning-practitioner-trigger"));
+    expect(screen.queryByRole("option", { name: /Hanna/ })).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("option", {
+        name: m.settings_invite_practitioner_returning({ name: "Rosa Test" }),
+      }),
+    );
+    expect(
+      within(dialog).queryByTestId("invite-member-practitioner-given-name-input"),
+    ).not.toBeInTheDocument();
+    await user.click(within(dialog).getByTestId("invite-member-submit-button"));
+
+    await waitFor(() => {
+      expect(inviteUserWithPrincipalGrants).toHaveBeenCalledWith({
+        organizationId: "org_test",
+        email: "rosa@example.com",
+        role: "MEMBER",
+        principalGrants: [{ principalType: "PRACTITIONER", principalId: "prac_left" }],
+      });
+    });
+    expect(createPractitioner).not.toHaveBeenCalled();
+  });
+
+  it("warns about a practitioner someone was already invited as, and mentions booking only with scheduling", async () => {
+    const user = userEvent.setup();
+    const name = [{ given: ["Rosa"], family: "Test", text: "Rosa Test" }];
+    fetchPractitionersList.mockResolvedValue([{ id: "prac_left", name, active: false }]);
+    const grant = { principalType: "PRACTITIONER", principalId: "prac_left", active: true };
+    fetchOrganizationSettings.mockResolvedValue({
+      invitations: [{ state: "PENDING", principalGrants: [grant] }],
+    });
+    useOrg.mockReturnValue({ selectedOrg: { schedulingEnabled: false } });
+    renderDialog();
+
+    const dialog = getDialog();
+    await user.click(within(dialog).getByTestId("invite-member-practitioner-checkbox"));
+    await user.click(await within(dialog).findByTestId("returning-practitioner-trigger"));
+    await user.click(
+      await screen.findByRole("option", {
+        name: m.settings_invite_practitioner_returning_invited({ name: "Rosa Test" }),
+      }),
+    );
+    expect(dialog).toHaveTextContent(m.settings_invite_practitioner_returning_hint());
+    expect(dialog).not.toHaveTextContent(m.settings_practitioner_returning_scheduling_hint());
   });
 });
