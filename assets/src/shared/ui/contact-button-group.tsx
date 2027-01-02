@@ -1,15 +1,9 @@
 import { SiGmail, SiInstagram, SiWhatsapp } from "@icons-pack/react-simple-icons";
 
 import { Button } from "@/shared/ui/button";
-import {
-  formatInstagramDisplay,
-  getEmailUrl,
-  getInstagramUrl,
-  getWhatsAppUrl,
-} from "@/shared/utils/contact-utils";
+import { getEmailUrl, getInstagramProfile, getWhatsAppUrl } from "@/shared/utils/contact-utils";
 import { formatPhoneDisplay } from "@/shared/utils/phone-utils";
-
-import { cn } from "../utils/utils";
+import { cn } from "@/shared/utils/utils";
 
 interface ContactButtonGroupProps {
   email?: string;
@@ -32,7 +26,7 @@ export function ContactButtonGroup({
   className,
 }: Readonly<ContactButtonGroupProps>) {
   const phoneDisplay = phone ? formatPhoneDisplay(phone) : undefined;
-  const instagramDisplay = instagram ? formatInstagramDisplay(instagram) : undefined;
+  const profile = instagram ? getInstagramProfile(instagram) : undefined;
 
   const handleClick = (url: string) => (e: React.MouseEvent) => {
     if (stopPropagation) {
@@ -70,10 +64,10 @@ export function ContactButtonGroup({
         variant="ghost"
         size="icon"
         className="size-auto text-muted-foreground hover:text-pink-500 disabled:opacity-30"
-        disabled={!instagram}
-        onClick={instagram ? handleClick(getInstagramUrl(instagram)) : undefined}
+        disabled={!profile}
+        onClick={profile ? handleClick(profile.url) : undefined}
         aria-label={`Instagram ${personName}`}
-        title={instagramDisplay}
+        title={profile?.display}
       >
         <SiInstagram size={20} />
       </Button>
