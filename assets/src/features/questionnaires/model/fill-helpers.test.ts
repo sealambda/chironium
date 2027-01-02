@@ -59,6 +59,72 @@ describe("isEnabled", () => {
     expect(isEnabled(item, { pain: [{ valueInteger: 8 }] })).toBe(true);
   });
 
+  it("supports valid ISO date and dateTime ordering comparisons", () => {
+    const afterItem: QuestionnaireItem = {
+      linkId: "followup",
+      type: "text",
+      enableWhen: [{ question: "onset", operator: ">", answerDate: "2026-05-10" }],
+    };
+    expect(isEnabled(afterItem, { onset: [{ valueDate: "2026-05-11" }] })).toBe(true);
+    expect(isEnabled(afterItem, { onset: [{ valueDate: "2026-05-10" }] })).toBe(false);
+    expect(isEnabled(afterItem, { onset: [{ valueDate: "2026-05-09" }] })).toBe(false);
+
+    const leapDayItem: QuestionnaireItem = {
+      linkId: "leap",
+      type: "text",
+      enableWhen: [{ question: "onset", operator: "<=", answerDate: "2024-02-29" }],
+    };
+    expect(isEnabled(leapDayItem, { onset: [{ valueDate: "2024-02-29" }] })).toBe(true);
+    expect(isEnabled(leapDayItem, { onset: [{ valueDate: "2024-03-01" }] })).toBe(false);
+
+    const dateTimeItem: QuestionnaireItem = {
+      linkId: "dt",
+      type: "text",
+      enableWhen: [{ question: "onset", operator: ">", answerDate: "2026-05-10" }],
+    };
+    expect(isEnabled(dateTimeItem, { onset: [{ valueDateTime: "2026-05-10T23:59:59Z" }] })).toBe(
+      false,
+    );
+    expect(isEnabled(dateTimeItem, { onset: [{ valueDateTime: "2026-05-11T00:00:00Z" }] })).toBe(
+      true,
+    );
+    const sameDayLte: QuestionnaireItem = {
+      linkId: "dtLte",
+      type: "text",
+      enableWhen: [{ question: "onset", operator: "<=", answerDate: "2026-05-10" }],
+    };
+    expect(isEnabled(sameDayLte, { onset: [{ valueDateTime: "2026-05-10T23:59:59Z" }] })).toBe(true);
+  });
+
+  it("does not compare dates against numeric values", () => {
+    const item: QuestionnaireItem = {
+      linkId: "followup",
+      type: "text",
+      enableWhen: [{ question: "onset", operator: ">", answerInteger: 7 }],
+    };
+    expect(isEnabled(item, { onset: [{ valueDate: "2026-05-10" }] })).toBe(false);
+    expect(isEnabled(item, { onset: [{ valueDateTime: "2026-05-10T12:00:00Z" }] })).toBe(false);
+
+    const reverseItem: QuestionnaireItem = {
+      linkId: "reverse",
+      type: "text",
+      enableWhen: [{ question: "pain", operator: "<", answerDate: "2026-05-10" }],
+    };
+    expect(isEnabled(reverseItem, { pain: [{ valueInteger: 7 }] })).toBe(false);
+  });
+
+  it("rejects invalid calendar dates and malformed date strings", () => {
+    const item: QuestionnaireItem = {
+      linkId: "followup",
+      type: "text",
+      enableWhen: [{ question: "onset", operator: ">", answerDate: "2026-02-01" }],
+    };
+    expect(isEnabled(item, { onset: [{ valueDate: "2026-02-31" }] })).toBe(false);
+    expect(isEnabled(item, { onset: [{ valueDate: "2025-02-29" }] })).toBe(false);
+    expect(isEnabled(item, { onset: [{ valueDate: "2026-05-01junk" }] })).toBe(false);
+    expect(isEnabled(item, { onset: [{ valueDateTime: "2026-05-01T25:00:00Z" }] })).toBe(false);
+  });
+
   it("matches when any of several answers satisfies the condition", () => {
     const item: QuestionnaireItem = {
       linkId: "followup",
