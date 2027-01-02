@@ -58,6 +58,24 @@ function answerValue(answer: Answer | undefined): unknown {
   );
 }
 
+/** Normalize a numeric or ISO date/dateTime operand for ordering comparisons. */
+function toComparable(value: unknown, dateOnly: boolean): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+      const normalized = dateOnly ? trimmed.slice(0, 10) : trimmed;
+      const ts = Date.parse(normalized);
+      return Number.isNaN(ts) ? null : ts;
+    }
+    const num = Number(trimmed);
+    return trimmed !== "" && Number.isFinite(num) ? num : null;
+  }
+  return null;
+}
+
 /** Whether one captured answer satisfies a comparison condition. */
 function matches(answer: Answer, condition: EnableWhen): boolean {
   const left = answerValue(answer);
@@ -68,13 +86,29 @@ function matches(answer: Answer, condition: EnableWhen): boolean {
     case "!=":
       return left !== right;
     case ">":
-      return Number(left) > Number(right);
     case "<":
-      return Number(left) < Number(right);
     case ">=":
-      return Number(left) >= Number(right);
-    case "<=":
-      return Number(left) <= Number(right);
+    case "<=": {
+      const dateOnly =
+        typeof left === "string" &&
+        typeof right === "string" &&
+        (/^\d{4}-\d{2}-\d{2}$/.test(left.trim()) || /^\d{4}-\d{2}-\d{2}$/.test(right.trim()));
+      const leftNum = toComparable(left, dateOnly);
+      const rightNum = toComparable(right, dateOnly);
+      if (leftNum === null || rightNum === null) {
+        return false;
+      }
+      if (condition.operator === ">") {
+        return leftNum > rightNum;
+      }
+      if (condition.operator === "<") {
+        return leftNum < rightNum;
+      }
+      if (condition.operator === ">=") {
+        return leftNum >= rightNum;
+      }
+      return leftNum <= rightNum;
+    }
     default:
       return true;
   }
